@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_RELEASE_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,22 +31,39 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      - name: Build signed release APK
+        if: env.HAS_RELEASE_KEY == 'true'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks
+          ./gradlew assembleRelease --stacktrace
+          rm -f release.jks
+
       - name: Rename APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/debug/*.apk out/CricketScoreZPro-debug.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk out/CricketScoreZPro-release.apk
+          else
+            echo "::warning::Release key secrets নেই — শুধু debug APK তৈরি হলো"
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CricketScoreZPro-debug
-          path: out/CricketScoreZPro-debug.apk
+          name: CricketScoreZPro-apks
+          path: out/*.apk
 
       - name: Release (tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/CricketScoreZPro-debug.apk
+          files: out/*.apk
           generate_release_notes: true
 
       - name: Release (latest build)
@@ -55,4 +74,4 @@ jobs:
           name: Latest build
           prerelease: true
           make_latest: false
-          files: out/CricketScoreZPro-debug.apk
+          files: out/*.apk

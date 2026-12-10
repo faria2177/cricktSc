@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// ── Release signing ────────────────────────────────────────────────
+// CI: GitHub Secrets থেকে release.jks তৈরি হয় + env-এ পাসওয়ার্ড আসে।
+// লোকাল (AndroidIDE): প্রজেক্ট রুটে release.jks ও keystore.properties রাখুন
+//   (storePassword=..., keyAlias=..., keyPassword=...) — দুটোই .gitignore-এ আছে।
+def releaseKeystoreFile = rootProject.file("release.jks")
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file("keystore.properties")
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def signProp = { String key, String env -> keystoreProps.getProperty(key) ?: System.getenv(env) }
+def hasReleaseKey = releaseKeystoreFile.exists() && signProp("storePassword", "RELEASE_STORE_PASSWORD")
+
 android {
     namespace "com.cricketscorez.proapp"
     compileSdk 36
@@ -13,6 +24,14 @@ android {
     }
 
     signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile releaseKeystoreFile
+                storePassword signProp("storePassword", "RELEASE_STORE_PASSWORD")
+                keyAlias signProp("keyAlias", "RELEASE_KEY_ALIAS")
+                keyPassword signProp("keyPassword", "RELEASE_KEY_PASSWORD")
+            }
+        }
         debug {
             storeFile file("${rootDir}/debug.keystore")
             storePassword "android"
@@ -23,6 +42,7 @@ android {
 
     buildTypes {
         release {
+            if (hasReleaseKey) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

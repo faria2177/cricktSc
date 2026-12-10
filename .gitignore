@@ -46,3 +46,7 @@ google-services.json
 .DS_Store
 Thumbs.db
 .acside/
+
+# Release signing (never commit)
+release.jks
+keystore.properties
