@@ -105,12 +105,14 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="20dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:layout_marginEnd="14dp"
-                    android:text="🤖"
-                    android:textSize="28sp" />
+                    android:src="@drawable/ic_ui_sparkles"
+                    android:tint="#FFFFFF"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -161,12 +163,14 @@
                 android:orientation="horizontal"
                 android:paddingHorizontal="20dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_marginEnd="14dp"
-                    android:text="📝"
-                    android:textSize="22sp" />
+                    android:src="@drawable/ic_ui_note"
+                    android:tint="#16A34A"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"

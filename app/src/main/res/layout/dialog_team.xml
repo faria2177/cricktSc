@@ -76,15 +76,15 @@
                     android:visibility="gone" />
 
                 <!-- Small camera overlay pill -->
-                <TextView
+                <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:layout_gravity="bottom|end"
-                    android:gravity="center"
-                    android:text="📷"
-                    android:textSize="12sp"
-                    android:background="@drawable/bg_circle_white"
-                    android:elevation="3dp" />
+                    android:src="@drawable/ic_ui_camera"
+                    android:tint="#16A34A"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="5dp" />
 
             </FrameLayout>
 

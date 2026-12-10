@@ -76,12 +76,14 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
+                <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:text="📈"
-                    android:textSize="26sp"
-                    android:gravity="center" />
+                    android:src="@drawable/ic_ui_trending"
+                    android:tint="#2563EB"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -129,12 +131,14 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
+                <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:text="📊"
-                    android:textSize="26sp"
-                    android:gravity="center" />
+                    android:src="@drawable/ic_ui_bar_chart"
+                    android:tint="#7C3AED"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -182,12 +186,14 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
+                <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:text="🪱"
-                    android:textSize="26sp"
-                    android:gravity="center" />
+                    android:src="@drawable/ic_ui_activity"
+                    android:tint="#16A34A"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -235,12 +241,14 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
+                <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:text="📋"
-                    android:textSize="26sp"
-                    android:gravity="center" />
+                    android:src="@drawable/ic_ui_clipboard"
+                    android:tint="#F59E0B"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <LinearLayout
                     android:layout_width="0dp"

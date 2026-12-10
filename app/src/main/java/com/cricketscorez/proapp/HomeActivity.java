@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,7 +32,13 @@ public class HomeActivity extends Activity {
     // Views
     private SwipeRefreshLayout swipeRefreshHome;
     private ScrollView rootScrollView;
-    private TextView tvAppTitle, tvGreeting, tvThemeIcon;
+    private TextView tvAppTitle, tvGreeting;
+    private ImageView ivThemeIcon;
+    // Modern dashboard extras
+    private TextView tvHeroChip, tvSubStartNewMatch, tvSectionActions, tvRecentLabel, tvFooterHint;
+    private TextView tvSubTournament, tvSubTeams, tvSubHistory, tvSubMatchSetting;
+    private View heroPlayCircle, badgeTournament, badgeTeams, badgeHistory, badgeMatchSetting, badgeRecent;
+    private ImageView ivRecentShare;
     private View btnTheme, btnAbout, btnShare;
 
     // Main Menu Pill Buttons
@@ -70,7 +78,23 @@ public class HomeActivity extends Activity {
         tvAppTitle             = findViewById(R.id.tvAppTitle);
         tvGreeting             = findViewById(R.id.tvGreeting);
         btnTheme               = findViewById(R.id.btnTheme);
-        tvThemeIcon            = findViewById(R.id.tvThemeIcon);
+        ivThemeIcon            = findViewById(R.id.ivThemeIcon);
+        tvHeroChip             = findViewById(R.id.tvHeroChip);
+        tvSubStartNewMatch     = findViewById(R.id.tvSubStartNewMatch);
+        tvSectionActions       = findViewById(R.id.tvSectionActions);
+        tvRecentLabel          = findViewById(R.id.tvRecentLabel);
+        tvFooterHint           = findViewById(R.id.tvFooterHint);
+        tvSubTournament        = findViewById(R.id.tvSubTournament);
+        tvSubTeams             = findViewById(R.id.tvSubTeams);
+        tvSubHistory           = findViewById(R.id.tvSubHistory);
+        tvSubMatchSetting      = findViewById(R.id.tvSubMatchSetting);
+        heroPlayCircle         = findViewById(R.id.heroPlayCircle);
+        badgeTournament        = findViewById(R.id.badgeTournament);
+        badgeTeams             = findViewById(R.id.badgeTeams);
+        badgeHistory           = findViewById(R.id.badgeHistory);
+        badgeMatchSetting      = findViewById(R.id.badgeMatchSetting);
+        badgeRecent            = findViewById(R.id.badgeRecent);
+        ivRecentShare          = findViewById(R.id.ivRecentShare);
         btnAbout               = findViewById(R.id.btnAbout);
         btnShare               = findViewById(R.id.btnShare);
 
@@ -218,52 +242,106 @@ public class HomeActivity extends Activity {
 
         int primaryText   = ThemeManager.getPrimaryTextColor(this);
         int secondaryText = ThemeManager.getSecondaryTextColor(this);
+        int mutedText     = ThemeManager.getMutedTextColor(this);
         int accent        = ThemeManager.getAccentColor(this);
-        int titleColor    = ThemeManager.getTitleDisplayColor(this);
         boolean isDark    = ThemeManager.isDarkVariant(this);
+        String theme      = ThemeManager.getResolvedTheme(this);
 
-        // Root Background
-        if (rootScrollView != null) {
-            rootScrollView.setBackground(ThemeManager.getCanvasBackground(this));
-        }
+        if (rootScrollView != null) rootScrollView.setBackground(ThemeManager.getCanvasBackground(this));
 
-        // Title styling
-        if (tvAppTitle != null) {
-            tvAppTitle.setTextColor(titleColor);
-        }
+        // Header
+        if (tvAppTitle != null) tvAppTitle.setTextColor(primaryText);
         if (tvGreeting != null) {
-            tvGreeting.setTextColor(secondaryText);
+            tvGreeting.setText(getGreetingText());
+            tvGreeting.setTextColor(mutedText);
+        }
+        if (ivThemeIcon != null) ivThemeIcon.setImageResource(isDark ? R.drawable.ic_ui_moon : R.drawable.ic_ui_sun);
+        styleCircleButton(btnTheme, primaryText);
+        styleCircleButton(btnShare, primaryText);
+        styleCircleButton(btnAbout, primaryText);
+        styleCircleButton(btnRecentShare, primaryText);
+
+        // Hero CTA — theme-tinted gradient
+        int[] heroColors;
+        switch (theme) {
+            case ThemeManager.THEME_NAVY:    heroColors = new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#0EA5E9")}; break;
+            case ThemeManager.THEME_EMERALD: heroColors = new int[]{Color.parseColor("#047857"), Color.parseColor("#14B8A6")}; break;
+            case ThemeManager.THEME_LIGHT:   heroColors = new int[]{Color.parseColor("#059669"), Color.parseColor("#0D9488")}; break;
+            default:                         heroColors = new int[]{Color.parseColor("#065F46"), Color.parseColor("#0F766E")}; break;
+        }
+        if (btnStartNewMatch != null) {
+            GradientDrawable hero = new GradientDrawable(GradientDrawable.Orientation.TL_BR, heroColors);
+            hero.setCornerRadius(dp(24));
+            btnStartNewMatch.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(Color.parseColor("#33FFFFFF")), hero, null));
+        }
+        if (heroPlayCircle != null) {
+            GradientDrawable c = new GradientDrawable();
+            c.setShape(GradientDrawable.OVAL);
+            c.setColor(Color.parseColor("#2EFFFFFF"));
+            c.setStroke(dp(1), Color.parseColor("#55FFFFFF"));
+            heroPlayCircle.setBackground(c);
+        }
+        if (tvHeroChip != null) {
+            GradientDrawable chip = new GradientDrawable();
+            chip.setCornerRadius(dp(20));
+            chip.setColor(Color.parseColor("#2EFFFFFF"));
+            tvHeroChip.setBackground(chip);
         }
 
-        // Theme Icon
-        if (tvThemeIcon != null) {
-            tvThemeIcon.setText(isDark ? "🌙" : "☀️");
+        // Section labels & footer
+        if (tvSectionActions != null) tvSectionActions.setTextColor(mutedText);
+        if (tvRecentLabel != null)    tvRecentLabel.setTextColor(mutedText);
+        if (tvFooterHint != null)     tvFooterHint.setTextColor(mutedText);
+
+        // Quick action tiles
+        styleTile(btnTournament,   badgeTournament,   tvTitleTournament,   tvSubTournament,   Color.parseColor("#F59E0B"), primaryText, secondaryText);
+        styleTile(btnTeams,        badgeTeams,        tvTitleTeams,        tvSubTeams,        Color.parseColor("#3B82F6"), primaryText, secondaryText);
+        styleTile(btnHistory,      badgeHistory,      tvTitleHistory,      tvSubHistory,      Color.parseColor("#8B5CF6"), primaryText, secondaryText);
+        styleTile(btnMatchSetting, badgeMatchSetting, tvTitleMatchSetting, tvSubMatchSetting, Color.parseColor("#14B8A6"), primaryText, secondaryText);
+
+        // Recent match card
+        if (cardRecentMatch != null) cardRecentMatch.setBackground(ThemeManager.getCardBackground(this, true));
+        if (badgeRecent != null)     badgeRecent.setBackground(makeBadge(accent));
+        if (tvRecentTeams != null)   tvRecentTeams.setTextColor(primaryText);
+        if (tvRecentScore != null)   tvRecentScore.setTextColor(secondaryText);
+        if (tvRecentResult != null)  tvRecentResult.setTextColor(accent);
+    }
+
+    private void styleTile(View tile, View badge, TextView title, TextView sub, int color, int primaryText, int secondaryText) {
+        if (tile != null)  tile.setBackground(ThemeManager.getCardBackground(this, true));
+        if (badge != null) badge.setBackground(makeBadge(color));
+        if (title != null) title.setTextColor(primaryText);
+        if (sub != null)   sub.setTextColor(secondaryText);
+    }
+
+    private GradientDrawable makeBadge(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(14));
+        g.setColor((color & 0x00FFFFFF) | 0x24000000); // ~14% alpha tint
+        return g;
+    }
+
+    private void styleCircleButton(View btn, int iconColor) {
+        if (btn == null) return;
+        Drawable bg = ThemeManager.getCardBackground(this, true);
+        if (bg instanceof android.graphics.drawable.RippleDrawable) {
+            Drawable inner = ((android.graphics.drawable.RippleDrawable) bg).getDrawable(0);
+            if (inner instanceof GradientDrawable) ((GradientDrawable) inner).setCornerRadius(dp(14));
         }
+        btn.setBackground(bg);
+        if (btn instanceof ViewGroup && ((ViewGroup) btn).getChildCount() > 0
+                && ((ViewGroup) btn).getChildAt(0) instanceof ImageView) {
+            ((ImageView) ((ViewGroup) btn).getChildAt(0)).setColorFilter(iconColor);
+        }
+    }
 
-        // Utility Buttons
-        if (btnTheme != null) btnTheme.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnAbout != null) btnAbout.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnShare != null) btnShare.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnRecentShare != null) btnRecentShare.setBackground(ThemeManager.getPillMenuBackground(this));
-
-        // Menu Pill Buttons Background & Text
-        if (btnStartNewMatch != null)   btnStartNewMatch.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnTournament != null)      btnTournament.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnTeams != null)           btnTeams.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnHistory != null)         btnHistory.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (btnMatchSetting != null)    btnMatchSetting.setBackground(ThemeManager.getPillMenuBackground(this));
-
-        if (tvTitleStartNewMatch != null)   tvTitleStartNewMatch.setTextColor(primaryText);
-        if (tvTitleTournament != null)      tvTitleTournament.setTextColor(primaryText);
-        if (tvTitleTeams != null)           tvTitleTeams.setTextColor(primaryText);
-        if (tvTitleHistory != null)         tvTitleHistory.setTextColor(primaryText);
-        if (tvTitleMatchSetting != null)    tvTitleMatchSetting.setTextColor(primaryText);
-
-        // Recent Match
-        if (cardRecentMatch != null)  cardRecentMatch.setBackground(ThemeManager.getPillMenuBackground(this));
-        if (tvRecentTeams != null)    tvRecentTeams.setTextColor(primaryText);
-        if (tvRecentScore != null)    tvRecentScore.setTextColor(secondaryText);
-        if (tvRecentResult != null)   tvRecentResult.setTextColor(accent);
+    private String getGreetingText() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (h >= 5 && h < 12)  return "Good morning";
+        if (h >= 12 && h < 17) return "Good afternoon";
+        if (h >= 17 && h < 21) return "Good evening";
+        return "Welcome back";
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -282,6 +360,7 @@ public class HomeActivity extends Activity {
             if (matches != null && !matches.isEmpty()) {
                 latestMatchData = matches.get(0);
                 cardRecentMatch.setVisibility(View.VISIBLE);
+                if (tvRecentLabel != null) tvRecentLabel.setVisibility(View.VISIBLE);
 
                 if (tvRecentTeams != null) {
                     String t1 = latestMatchData.team1Name != null ? latestMatchData.team1Name : "Team 1";
@@ -302,12 +381,13 @@ public class HomeActivity extends Activity {
                     if (latestMatchData.matchStatus != null && !latestMatchData.matchStatus.isEmpty()) {
                         tvRecentResult.setText(latestMatchData.matchStatus);
                     } else {
-                        tvRecentResult.setText("View ›");
+                        tvRecentResult.setText("View scorecard ›");
                     }
                 }
             } else {
                 latestMatchData = null;
                 cardRecentMatch.setVisibility(View.GONE);
+                if (tvRecentLabel != null) tvRecentLabel.setVisibility(View.GONE);
             }
         } catch (Exception e) {
             e.printStackTrace();

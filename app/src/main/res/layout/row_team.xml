@@ -87,11 +87,13 @@
             android:background="@drawable/bg_action_edit"
             android:layout_marginEnd="7dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="✏️"
-                android:textSize="14sp" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_ui_edit"
+                android:tint="#16A34A"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
 
         </LinearLayout>
 
@@ -103,11 +105,13 @@
             android:gravity="center"
             android:background="@drawable/bg_action_delete">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🗑️"
-                android:textSize="14sp" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_ui_trash"
+                android:tint="#DC2626"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
 
         </LinearLayout>
 

@@ -35,7 +35,7 @@ public class LoginActivity extends Activity {
     private ImageView  btnEyeToggle;
     private CheckBox   cbRememberMe;
     private TextView   tvForgotPassword;
-    private FrameLayout btnSignIn, btnGuest, btnViewer;
+    private FrameLayout btnSignIn, btnGuest;
 
     private FirebaseAuth     mAuth;
     private ProgressDialog   progressDialog;
@@ -79,7 +79,6 @@ public class LoginActivity extends Activity {
         tvForgotPassword = findViewById(R.id.tvForgotPassword);
         btnSignIn        = findViewById(R.id.btnSignIn);
         btnGuest         = findViewById(R.id.btnGuest);
-        btnViewer        = findViewById(R.id.btnViewer);
 
         if (tvForgotPassword != null) {
             tvForgotPassword.setOnClickListener(new View.OnClickListener() {
@@ -167,16 +166,6 @@ public class LoginActivity extends Activity {
             });
         }
 
-        // 4. Viewer Mode (Fans / Spectators)
-        if (btnViewer != null) {
-            btnViewer.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Toast.makeText(LoginActivity.this, "Entering Viewer Mode", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(LoginActivity.this, ViewerActivity.class));
-                }
-            });
-        }
 
     }
 

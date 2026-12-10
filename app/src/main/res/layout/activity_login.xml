@@ -147,23 +147,6 @@
                         android:layout_gravity="center" />
                 </FrameLayout>
 
-                <FrameLayout
-                    android:id="@+id/btnViewer"
-                    android:layout_height="48dp"
-                    android:layout_width="match_parent"
-                    android:background="@drawable/btn_viewer_modern"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_marginBottom="4dp">
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:textSize="14sp"
-                        android:textColor="#7DD3FC"
-                        android:textStyle="bold"
-                        android:text="👁 Continue as Viewer Mode"
-                        android:layout_gravity="center" />
-                </FrameLayout>
 
 
 

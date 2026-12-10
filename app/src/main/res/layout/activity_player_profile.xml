@@ -72,12 +72,14 @@
                      android:elevation="4dp"
                      android:id="@+id/btnCameraBadge">
 
-                    <TextView
-                         android:layout_height="wrap_content"
-                         android:layout_width="wrap_content"
-                         android:layout_gravity="center"
-                         android:text="📷"
-                         android:textSize="14sp" />
+                    <ImageView
+                        android:layout_height="15dp"
+                        android:layout_width="15dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_camera"
+                        android:tint="#16A34A"
+                        android:scaleType="fitCenter"
+                        android:importantForAccessibility="no" />
                 </FrameLayout>
 
             </FrameLayout>

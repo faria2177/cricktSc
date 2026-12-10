@@ -30,12 +30,13 @@
             android:paddingTop="10dp"
             android:paddingBottom="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📅 "
-                android:textSize="10sp"
-                android:textColor="#94A3B8" />
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_ui_calendar"
+                android:tint="#94A3B8"
+                android:scaleType="fitCenter"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/tvMatchDate"
@@ -85,13 +86,15 @@
                 android:orientation="vertical"
                 android:gravity="center">
 
-                <TextView
+                <ImageView
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:gravity="center"
-                    android:text="🏏"
-                    android:textSize="20sp"
-                    android:layout_gravity="center" />
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ui_cricket"
+                    android:tint="#16A34A"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <TextView
                     android:id="@+id/tvTeam1"
@@ -130,13 +133,15 @@
                 android:orientation="vertical"
                 android:gravity="center">
 
-                <TextView
+                <ImageView
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:gravity="center"
-                    android:text="🏏"
-                    android:textSize="20sp"
-                    android:layout_gravity="center" />
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ui_cricket"
+                    android:tint="#16A34A"
+                    android:scaleType="fitCenter"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp" />
 
                 <TextView
                     android:id="@+id/tvTeam2"
