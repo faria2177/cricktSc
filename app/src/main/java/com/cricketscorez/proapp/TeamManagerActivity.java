@@ -258,7 +258,8 @@ public class TeamManagerActivity extends Activity {
         currentDialogHintTv = tvPhotoHint;
 
         final boolean isEdit = (oldName != null);
-        tvTitle.setText(isEdit ? "✏️  Edit Team" : "🏆  Create New Team");
+        tvTitle.setText(isEdit ? "Edit Team" : "Create New Team");
+        UiIcons.setStart(tvTitle, isEdit ? R.drawable.ic_ui_edit : R.drawable.ic_ui_trophy, tvTitle.getCurrentTextColor(), 20, 10);
         if (isEdit) {
             etName.setText(oldName);
             etName.setSelection(oldName.length());
@@ -450,7 +451,8 @@ public class TeamManagerActivity extends Activity {
             TextView tvCount = row.findViewById(R.id.tvPlayerCount);
             ArrayList<String> players = DataManager.getPlayers(ctx, teamName);
             int pc = (players != null) ? players.size() : 0;
-            tvCount.setText("👤 " + pc + " player" + (pc != 1 ? "s" : ""));
+            tvCount.setText(pc + " player" + (pc != 1 ? "s" : ""));
+            UiIcons.setStart(tvCount, R.drawable.ic_ui_user, tvCount.getCurrentTextColor(), 13, 5);
 
             // Edit
             View btnEdit = row.findViewById(R.id.btnEdit);
@@ -460,7 +462,8 @@ public class TeamManagerActivity extends Activity {
             View btnDelete = row.findViewById(R.id.btnDelete);
             btnDelete.setOnClickListener(v ->
                 new AlertDialog.Builder(ctx)
-                    .setTitle("🗑️  Delete Team")
+                    .setTitle("Delete Team")
+                    .setIcon(UiIcons.get(ctx, R.drawable.ic_ui_trash, android.graphics.Color.parseColor("#DC2626"), 24))
                     .setMessage("Delete \"" + teamName + "\"?\nAll player data will be removed.")
                     .setPositiveButton("Delete", (dialog, which) -> {
                         DataManager.deleteTeam(ctx, teamName);

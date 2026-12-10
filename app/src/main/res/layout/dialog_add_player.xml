@@ -92,26 +92,32 @@
                     android:layout_height="44dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:text="🏏  Batsman"
+                    android:text="Batsman"
                     android:textSize="13sp"
                     android:textColor="@color/textPrimary"
                     android:paddingStart="12dp"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent" />
+                    android:button="@android:color/transparent"
+                    android:drawableStart="@drawable/ic_ui_cricket_18"
+                    android:drawableTint="#16A34A"
+                    android:drawablePadding="10dp" />
 
                 <CheckBox
                     android:id="@+id/cbBowler"
                     android:layout_width="0dp"
                     android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="⚡  Bowler"
+                    android:text="Bowler"
                     android:textSize="13sp"
                     android:textColor="@color/textPrimary"
                     android:paddingStart="12dp"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent" />
+                    android:button="@android:color/transparent"
+                    android:drawableStart="@drawable/ic_ui_target_18"
+                    android:drawableTint="#DC2626"
+                    android:drawablePadding="10dp" />
 
             </LinearLayout>
 
@@ -128,26 +134,32 @@
                     android:layout_height="44dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:text="🌟  All-Rounder"
+                    android:text="All-Rounder"
                     android:textSize="13sp"
                     android:textColor="@color/textPrimary"
                     android:paddingStart="12dp"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent" />
+                    android:button="@android:color/transparent"
+                    android:drawableStart="@drawable/ic_ui_sparkles_18"
+                    android:drawableTint="#8B5CF6"
+                    android:drawablePadding="10dp" />
 
                 <CheckBox
                     android:id="@+id/cbWicketKeeper"
                     android:layout_width="0dp"
                     android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="🧤  WK"
+                    android:text="WK"
                     android:textSize="13sp"
                     android:textColor="@color/textPrimary"
                     android:paddingStart="12dp"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent" />
+                    android:button="@android:color/transparent"
+                    android:drawableStart="@drawable/ic_ui_shield_18"
+                    android:drawableTint="#2563EB"
+                    android:drawablePadding="10dp" />
 
             </LinearLayout>
 
@@ -157,13 +169,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
                 android:layout_marginBottom="4dp"
-                android:text="⭐  Captain"
+                android:text="Captain"
                 android:textSize="13sp"
                 android:textColor="@color/textPrimary"
                 android:paddingStart="12dp"
                 android:gravity="center_vertical"
                 android:background="@drawable/bg_role_chip"
-                android:button="@android:color/transparent" />
+                android:button="@android:color/transparent"
+                android:drawableStart="@drawable/ic_ui_crown_18"
+                android:drawableTint="#F59E0B"
+                android:drawablePadding="10dp" />
 
         </LinearLayout>
 

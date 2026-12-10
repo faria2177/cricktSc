@@ -20,7 +20,7 @@
             android:id="@+id/btnTournamentsBack"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_ui_arrow_left"
             app:tint="#1E293B"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:clickable="true"

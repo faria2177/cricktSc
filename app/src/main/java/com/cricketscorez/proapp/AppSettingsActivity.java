@@ -50,8 +50,10 @@ public class AppSettingsActivity extends Activity {
 
         // --- View Binding ---
         btnBack          = findViewById(R.id.btnBack);
+        if (btnBack != null) UiIcons.setInline(btnBack, R.drawable.ic_ui_arrow_left, Color.WHITE, 22, "");
         btnSaveSettings  = findViewById(R.id.btnSaveSettings);
         btnClearHistory  = findViewById(R.id.btnClearHistory);
+        if (btnSaveSettings != null) UiIcons.setInline(btnSaveSettings, R.drawable.ic_ui_check_circle, Color.WHITE, 18, "Save Settings");
         etDefaultOvers   = findViewById(R.id.etDefaultOvers);
         swSoundEffects   = findViewById(R.id.swSoundEffects);
         swKeepScreenOn   = findViewById(R.id.swKeepScreenOn);
@@ -129,11 +131,7 @@ public class AppSettingsActivity extends Activity {
         container.setBackground(bgShape);
 
         // Warning icon
-        TextView iconView = new TextView(this);
-        iconView.setText("⚠️");
-        iconView.setTextSize(40);
-        iconView.setGravity(Gravity.CENTER);
-        container.addView(iconView);
+        container.addView(UiIcons.badge(this, R.drawable.ic_ui_alert, Color.parseColor("#F59E0B"), 64, 30, 20));
 
         // Title
         TextView title = new TextView(this);

@@ -20,7 +20,7 @@
             android:id="@+id/btnBackFav"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_ui_arrow_left"
             android:tint="#FFFFFF"
             android:layout_centerVertical="true"
             android:padding="6dp"

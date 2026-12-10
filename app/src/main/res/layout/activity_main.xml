@@ -30,7 +30,7 @@
                 android:background="@drawable/bg_header_action_circle"
                 android:clickable="true"
                 android:focusable="true"
-                android:src="@android:drawable/ic_menu_revert"
+                android:src="@drawable/ic_ui_arrow_left"
                 app:tint="#FFFFFF"
                 android:padding="8dp"
                 android:contentDescription="Back" />

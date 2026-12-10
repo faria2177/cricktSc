@@ -17,7 +17,7 @@
             android:id="@+id/btnBack"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_ui_arrow_left"
             android:tint="#FFFFFF"
             android:layout_centerVertical="true"
             android:padding="4dp"/>

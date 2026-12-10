@@ -135,7 +135,7 @@ public class HomeActivity extends Activity {
                 if (swipeRefreshHome != null) {
                     swipeRefreshHome.setRefreshing(false);
                 }
-                Toast.makeText(this, "⚡ Match scores and live updates refreshed", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Match scores refreshed", Toast.LENGTH_SHORT).show();
             }, 800);
         });
     }
@@ -369,12 +369,21 @@ public class HomeActivity extends Activity {
                 }
 
                 if (tvRecentScore != null) {
-                    String s1 = (latestMatchData.scoreInn1 != null ? latestMatchData.scoreInn1 : "0/0")
-                            + " (" + (latestMatchData.oversInn1 != null ? latestMatchData.oversInn1 : "0") + " ov)";
-                    String s2 = latestMatchData.isSecondInnings
-                            ? " • " + latestMatchData.getScoreString() + " (" + latestMatchData.getOversString() + " ov)"
-                            : "";
-                    tvRecentScore.setText(s1 + s2);
+                    String sc1 = latestMatchData.scoreInn1, ov1 = latestMatchData.oversInn1;
+                    boolean has1 = sc1 != null && !sc1.trim().isEmpty();
+                    if (!has1 && !latestMatchData.isSecondInnings) {
+                        // প্রথম ইনিংস চলাকালীন scoreInn1 খালি থাকে — চলমান স্কোর দেখানো
+                        sc1 = latestMatchData.getScoreString();
+                        ov1 = latestMatchData.getOversString();
+                        has1 = sc1 != null && !sc1.trim().isEmpty();
+                    }
+                    String line = has1
+                            ? sc1 + " (" + ((ov1 != null && !ov1.trim().isEmpty()) ? ov1 : "0") + " ov)"
+                            : "Not started yet";
+                    if (latestMatchData.isSecondInnings) {
+                        line += "  •  " + latestMatchData.getScoreString() + " (" + latestMatchData.getOversString() + " ov)";
+                    }
+                    tvRecentScore.setText(line);
                 }
 
                 if (tvRecentResult != null) {
@@ -432,11 +441,7 @@ public class HomeActivity extends Activity {
         hdrBg.setCornerRadii(new float[]{dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0});
         header.setBackground(hdrBg);
 
-        TextView tvHdrIcon = new TextView(this);
-        tvHdrIcon.setText("🎨");
-        tvHdrIcon.setTextSize(26);
-        tvHdrIcon.setGravity(Gravity.CENTER);
-        header.addView(tvHdrIcon);
+        header.addView(UiIcons.badge(this, R.drawable.ic_ui_palette, Color.parseColor("#8B5CF6"), 52, 26, 16));
 
         TextView tvHdrTitle = new TextView(this);
         tvHdrTitle.setText("App Theme");
@@ -467,11 +472,11 @@ public class HomeActivity extends Activity {
         String currentKey = ThemeManager.getSavedTheme(this);
 
         String[][] themeList = {
-            {ThemeManager.THEME_LIGHT,   "☀️", "Clean Light (Default)", "Crisp white & pastel sky"},
-            {ThemeManager.THEME_DARK,    "🌙", "Executive Dark",        "Slate & matte charcoal"},
-            {ThemeManager.THEME_EMERALD, "🌲", "Midnight Emerald",      "Deep stadium forest green"},
-            {ThemeManager.THEME_NAVY,    "🌊", "Royal Navy",            "Executive deep ocean blue"},
-            {ThemeManager.THEME_SYSTEM,  "📱", "System Default",        "Clean Light / OS Mode"}
+            {ThemeManager.THEME_LIGHT,   "sun", "Clean Light (Default)", "Crisp white & pastel sky"},
+            {ThemeManager.THEME_DARK,    "moon", "Executive Dark",        "Slate & matte charcoal"},
+            {ThemeManager.THEME_EMERALD, "leaf", "Midnight Emerald",      "Deep stadium forest green"},
+            {ThemeManager.THEME_NAVY,    "waves", "Royal Navy",            "Executive deep ocean blue"},
+            {ThemeManager.THEME_SYSTEM,  "phone", "System Default",        "Clean Light / OS Mode"}
         };
 
         for (String[] th : themeList) {
@@ -506,17 +511,22 @@ public class HomeActivity extends Activity {
             iconBubble.setGravity(Gravity.CENTER);
             GradientDrawable ibBg = new GradientDrawable();
             ibBg.setShape(GradientDrawable.OVAL);
-            ibBg.setColor(isSelected ? (isDark ? Color.parseColor("#2563EB") : Color.parseColor("#DBEAFE"))
-                                     : (isDark ? Color.parseColor("#20293A") : Color.parseColor("#E2E8F0")));
+            int icoRes, icoColor;
+            switch (icon) {
+                case "sun":   icoRes = R.drawable.ic_ui_sun;        icoColor = Color.parseColor("#F59E0B"); break;
+                case "moon":  icoRes = R.drawable.ic_ui_moon;       icoColor = Color.parseColor("#6366F1"); break;
+                case "leaf":  icoRes = R.drawable.ic_ui_leaf;       icoColor = Color.parseColor("#10B981"); break;
+                case "waves": icoRes = R.drawable.ic_ui_waves;      icoColor = Color.parseColor("#3B82F6"); break;
+                default:      icoRes = R.drawable.ic_ui_smartphone; icoColor = Color.parseColor("#64748B"); break;
+            }
+            ibBg.setShape(GradientDrawable.RECTANGLE);
+            ibBg.setCornerRadius(dp(12));
+            ibBg.setColor((icoColor & 0x00FFFFFF) | (isSelected ? 0x38000000 : 0x22000000));
             iconBubble.setBackground(ibBg);
             LinearLayout.LayoutParams ibLp = new LinearLayout.LayoutParams(dp(40), dp(40));
             ibLp.setMargins(0, 0, dp(12), 0);
             iconBubble.setLayoutParams(ibLp);
-            TextView tvIco = new TextView(this);
-            tvIco.setText(icon);
-            tvIco.setTextSize(18);
-            tvIco.setGravity(Gravity.CENTER);
-            iconBubble.addView(tvIco);
+            iconBubble.addView(UiIcons.image(this, icoRes, icoColor, 20));
             row.addView(iconBubble);
 
             // Text column
@@ -539,19 +549,26 @@ public class HomeActivity extends Activity {
 
             // Selected checkmark
             if (isSelected) {
-                TextView tvCheck = new TextView(this);
-                tvCheck.setText("✓");
-                tvCheck.setTextSize(16);
-                tvCheck.setTypeface(null, Typeface.BOLD);
-                tvCheck.setTextColor(isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"));
-                row.addView(tvCheck);
+                android.widget.FrameLayout checkDot = new android.widget.FrameLayout(this);
+                GradientDrawable cdBg = new GradientDrawable();
+                cdBg.setShape(GradientDrawable.OVAL);
+                cdBg.setColor(Color.parseColor("#2563EB"));
+                checkDot.setBackground(cdBg);
+                android.widget.FrameLayout.LayoutParams ckLp = new android.widget.FrameLayout.LayoutParams(dp(14), dp(14));
+                ckLp.gravity = Gravity.CENTER;
+                android.widget.ImageView ivCheck = new android.widget.ImageView(this);
+                ivCheck.setImageResource(R.drawable.ic_ui_check);
+                ivCheck.setColorFilter(Color.WHITE);
+                checkDot.addView(ivCheck, ckLp);
+                checkDot.setLayoutParams(new LinearLayout.LayoutParams(dp(24), dp(24)));
+                row.addView(checkDot);
             }
 
             row.setOnClickListener(v -> {
                 ThemeManager.setTheme(this, key);
                 applyThemeToUI();
                 dialog.dismiss();
-                Toast.makeText(this, icon + " " + title + " applied.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, title + " applied", Toast.LENGTH_SHORT).show();
             });
 
             body.addView(row);
@@ -641,11 +658,8 @@ public class HomeActivity extends Activity {
         LinearLayout.LayoutParams ringLp = new LinearLayout.LayoutParams(dp(76), dp(76));
         ringLp.gravity = Gravity.CENTER_HORIZONTAL;
         logoRing.setLayoutParams(ringLp);
-        TextView tvBall = new TextView(this);
-        tvBall.setText("🏏");
-        tvBall.setTextSize(32);
-        tvBall.setGravity(Gravity.CENTER);
-        logoRing.addView(tvBall);
+        logoRing.addView(UiIcons.image(this, R.drawable.ic_ui_cricket,
+                isDark ? Color.parseColor("#38BDF8") : Color.parseColor("#2563EB"), 36));
         hero.addView(logoRing);
 
         // App name
@@ -664,7 +678,8 @@ public class HomeActivity extends Activity {
 
         // PRO badge
         TextView tvBadge = new TextView(this);
-        tvBadge.setText("  ★ PRO EDITION  ");
+        tvBadge.setText("PRO EDITION");
+        UiIcons.setStart(tvBadge, R.drawable.ic_ui_crown, Color.parseColor("#10B981"), 12, 6);
         tvBadge.setTextSize(10);
         tvBadge.setTypeface(null, Typeface.BOLD);
         tvBadge.setTextColor(Color.parseColor("#10B981"));

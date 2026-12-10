@@ -15,7 +15,7 @@
         <ImageView
              android:layout_height="32dp"
              android:layout_width="32dp"
-             android:src="@android:drawable/ic_menu_revert"
+             android:src="@drawable/ic_ui_arrow_left"
              android:padding="4dp"
              android:tint="#FFFFFF"
              android:id="@+id/btnBackProfile" />

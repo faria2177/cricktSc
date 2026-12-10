@@ -209,7 +209,8 @@ public class TeamDetailActivity extends Activity {
         actionRow.setPadding(0, dp(4), 0, 0);
 
         btnChangeLogo = new TextView(this);
-        btnChangeLogo.setText("📷 Upload Team Photo");
+        btnChangeLogo.setText("Upload Team Photo");
+        UiIcons.setStart(btnChangeLogo, R.drawable.ic_ui_camera, Color.parseColor("#16A34A"), 14, 5);
         btnChangeLogo.setTextSize(12);
         btnChangeLogo.setTypeface(null, Typeface.BOLD);
         btnChangeLogo.setTextColor(Color.parseColor("#16A34A"));
@@ -218,7 +219,8 @@ public class TeamDetailActivity extends Activity {
         actionRow.addView(btnChangeLogo);
 
         btnRemoveLogo = new TextView(this);
-        btnRemoveLogo.setText("🗑️ Remove");
+        btnRemoveLogo.setText("Remove");
+        UiIcons.setStart(btnRemoveLogo, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 14, 5);
         btnRemoveLogo.setTextSize(12);
         btnRemoveLogo.setTextColor(Color.parseColor("#DC2626"));
         btnRemoveLogo.setPadding(0, dp(2), 0, dp(2));
@@ -242,11 +244,7 @@ public class TeamDetailActivity extends Activity {
         layoutEmpty.setPadding(dp(32), dp(48), dp(32), dp(48));
         layoutEmpty.setVisibility(View.GONE);
 
-        TextView emIcon = new TextView(this);
-        emIcon.setText("👤");
-        emIcon.setTextSize(40);
-        emIcon.setGravity(Gravity.CENTER);
-        layoutEmpty.addView(emIcon);
+        layoutEmpty.addView(UiIcons.badge(this, R.drawable.ic_ui_user_plus, Color.parseColor("#16A34A"), 72, 34, 22));
 
         TextView emTitle = new TextView(this);
         emTitle.setText("No players yet");
@@ -325,12 +323,12 @@ public class TeamDetailActivity extends Activity {
         String path = ImageStorageHelper.getTeamLogoPath(this, teamName);
         if (path != null) {
             ImageStorageHelper.loadTeamLogoInto(this, teamName, ivTeamLogo, tvTeamInitial);
-            if (btnChangeLogo != null) btnChangeLogo.setText("📷 Change Photo");
+            if (btnChangeLogo != null) btnChangeLogo.setText("Change Photo");
             if (btnRemoveLogo != null) btnRemoveLogo.setVisibility(View.VISIBLE);
         } else {
             ivTeamLogo.setVisibility(View.GONE);
             tvTeamInitial.setVisibility(View.VISIBLE);
-            if (btnChangeLogo != null) btnChangeLogo.setText("📷 Upload Team Photo");
+            if (btnChangeLogo != null) btnChangeLogo.setText("Upload Team Photo");
             if (btnRemoveLogo != null) btnRemoveLogo.setVisibility(View.GONE);
         }
     }
@@ -340,7 +338,7 @@ public class TeamDetailActivity extends Activity {
         if (path != null) {
             new AlertDialog.Builder(this)
                 .setTitle("Team Photo")
-                .setItems(new String[]{"🖼️  Choose New Photo from Gallery", "🗑️  Remove Photo", "Cancel"}, (dialog, which) -> {
+                .setItems(new String[]{"Choose New Photo from Gallery", "Remove Photo", "Cancel"}, (dialog, which) -> {
                     if (which == 0) {
                         openTeamGalleryPicker();
                     } else if (which == 1) {
@@ -470,7 +468,8 @@ public class TeamDetailActivity extends Activity {
         final CheckBox cbWK   = dlgView.findViewById(R.id.cbWicketKeeper);
         final CheckBox cbCap  = dlgView.findViewById(R.id.cbCaptain);
 
-        tvTitle.setText(oldName == null ? "➕  Add Player" : "✏️  Edit Player");
+        tvTitle.setText(oldName == null ? "Add Player" : "Edit Player");
+        UiIcons.setStart(tvTitle, oldName == null ? R.drawable.ic_ui_user_plus : R.drawable.ic_ui_edit, tvTitle.getCurrentTextColor(), 20, 10);
         btnSave.setText(oldName == null ? "Add" : "Save");
 
         if (oldName != null) {
@@ -640,7 +639,8 @@ public class TeamDetailActivity extends Activity {
             View btnDelete = row.findViewById(R.id.btnDelete);
             btnDelete.setOnClickListener(v ->
                 new AlertDialog.Builder(ctx)
-                    .setTitle("🗑️  Remove Player")
+                    .setTitle("Remove Player")
+                    .setIcon(UiIcons.get(ctx, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 24))
                     .setMessage("Remove \"" + pName + "\" from this team?")
                     .setPositiveButton("Remove", (dialog, which) -> {
                         playerList.remove(pName);

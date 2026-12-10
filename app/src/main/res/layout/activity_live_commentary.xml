@@ -23,7 +23,7 @@
             android:clickable="true"
             android:focusable="true"
             android:padding="8dp"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_ui_arrow_left"
             app:tint="#FFFFFF"
             android:layout_centerVertical="true"
             android:contentDescription="Back" />

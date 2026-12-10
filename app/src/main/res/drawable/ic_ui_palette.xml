@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modern line icon (CricketScoreZ UI set) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,22a10,10 0 1,1 10,-10c0,2.76 -2.24,4 -5,4h-1.5a1.5,1.5 0 0,0 -1.1,2.52c0.3,0.33 0.6,0.77 0.6,1.23c0,1.24 -1.66,2.25 -3,2.25z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5,11.5h0.01M9.5,7.5h0.01M14.5,7.5h0.01M17.5,11.5h0.01"/>
+</vector>

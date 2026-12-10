@@ -25,7 +25,7 @@
             android:clickable="true"
             android:focusable="true"
             android:padding="9dp"
-            android:src="@android:drawable/ic_menu_revert"
+            android:src="@drawable/ic_ui_arrow_left"
             app:tint="#FFFFFF"
             android:contentDescription="Back" />
 

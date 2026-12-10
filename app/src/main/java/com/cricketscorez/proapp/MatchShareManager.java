@@ -70,11 +70,7 @@ public class MatchShareManager {
         root.setBackground(bg);
 
         // Icon Header
-        TextView tvIcon = new TextView(activity);
-        tvIcon.setText("📤");
-        tvIcon.setTextSize(32);
-        tvIcon.setGravity(Gravity.CENTER);
-        root.addView(tvIcon);
+        root.addView(UiIcons.badge(activity, R.drawable.ic_ui_share, Color.parseColor("#2563EB"), 56, 26, 18));
 
         // Title
         TextView tvTitle = new TextView(activity);
@@ -101,7 +97,9 @@ public class MatchShareManager {
 
         // Option 1: Share as Image Card
         Button btnShareImage = new Button(activity);
-        btnShareImage.setText("🖼️  Share as Match Card (Image)");
+        UiIcons.setInline(btnShareImage, R.drawable.ic_ui_image, Color.WHITE, 20, "Share as Match Card");
+        btnShareImage.setGravity(Gravity.CENTER);
+        btnShareImage.setPadding(dp(activity, 18), 0, dp(activity, 18), 0);
         btnShareImage.setTextColor(Color.WHITE);
         btnShareImage.setTextSize(15);
         btnShareImage.setTypeface(null, Typeface.BOLD);
@@ -124,7 +122,10 @@ public class MatchShareManager {
 
         // Option 2: Share as Text Snippet
         Button btnShareText = new Button(activity);
-        btnShareText.setText("📝  Share as Text Snippet");
+        UiIcons.setInline(btnShareText, R.drawable.ic_ui_text,
+                isDark ? Color.parseColor("#E2E8F0") : Color.parseColor("#1E293B"), 20, "Share as Text");
+        btnShareText.setGravity(Gravity.CENTER);
+        btnShareText.setPadding(dp(activity, 18), 0, dp(activity, 18), 0);
         btnShareText.setTextColor(isDark ? Color.parseColor("#E2E8F0") : Color.parseColor("#1E293B"));
         btnShareText.setTextSize(15);
         btnShareText.setTypeface(null, Typeface.BOLD);
