@@ -56,7 +56,7 @@
                 android:paddingHorizontal="10dp"
                 android:text="PDF"
                 android:textSize="11sp"
-                android:textColor="#1B5E20"
+                android:textColor="#1D4ED8"
                 android:textStyle="bold"
                 android:background="@drawable/bg_btn_white_green"
                 android:includeFontPadding="false"

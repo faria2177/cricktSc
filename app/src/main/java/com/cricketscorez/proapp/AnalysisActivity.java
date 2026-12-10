@@ -127,7 +127,7 @@ public class AnalysisActivity extends Activity {
             tvS1.setText(s1 >= 0 ? String.valueOf(s1) : "—");
             tvS1.setTextSize(14f);
             tvS1.setTypeface(null, Typeface.BOLD);
-            tvS1.setTextColor(Color.parseColor("#1B5E20"));
+            tvS1.setTextColor(Color.parseColor("#1D4ED8"));
             tvS1.setGravity(Gravity.CENTER);
             row.addView(tvS1);
 
@@ -154,7 +154,7 @@ public class AnalysisActivity extends Activity {
                 tvDiff.setTextColor(Color.parseColor("#9E9E9E"));
             } else if (diff > 0) {
                 tvDiff.setText("+" + diff);
-                tvDiff.setTextColor(Color.parseColor("#1B5E20"));
+                tvDiff.setTextColor(Color.parseColor("#1D4ED8"));
             } else if (diff < 0) {
                 tvDiff.setText(String.valueOf(diff));
                 tvDiff.setTextColor(Color.parseColor("#C62828"));

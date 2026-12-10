@@ -53,9 +53,9 @@ public class TeamManagerActivity extends Activity {
 
     // Avatar colors — one per team based on name hashCode
     private static final int[] AVATAR_COLORS = {
-        0xFF1B5E20, 0xFF0D47A1, 0xFF880E4F,
-        0xFF4A148C, 0xFFE65100, 0xFF006064,
-        0xFF37474F, 0xFF558B2F
+        0xFF2563EB, 0xFF7C3AED, 0xFFDB2777,
+        0xFFEA580C, 0xFF0891B2, 0xFF16A34A,
+        0xFF4F46E5, 0xFFCA8A04
     };
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -435,8 +435,10 @@ public class TeamManagerActivity extends Activity {
 
             int colorIdx = Math.abs(teamName.hashCode()) % AVATAR_COLORS.length;
             GradientDrawable avatarBg = new GradientDrawable();
-            avatarBg.setShape(GradientDrawable.OVAL);
-            avatarBg.setColor(AVATAR_COLORS[colorIdx]);
+            avatarBg.setCornerRadius(dp(14));
+            int avColor = AVATAR_COLORS[colorIdx];
+            avatarBg.setColor((avColor & 0x00FFFFFF) | 0x22000000);   // soft tinted square
+            tvInitial.setTextColor(avColor);
             tvInitial.setBackground(avatarBg);
             tvInitial.setText(teamName.isEmpty()
                     ? "T" : String.valueOf(teamName.charAt(0)).toUpperCase());

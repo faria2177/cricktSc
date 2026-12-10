@@ -492,13 +492,13 @@ public class TournamentResultActivity extends Activity {
         Canvas canvas = page.getCanvas();
         Paint paint = new Paint(); paint.setAntiAlias(true);
 
-        paint.setColor(Color.parseColor("#1B5E20"));
+        paint.setColor(Color.parseColor("#1D4ED8"));
         canvas.drawRect(0, 0, 595, 80, paint);
         paint.setColor(Color.WHITE); paint.setTextSize(22);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         paint.setTextAlign(Paint.Align.CENTER);
         canvas.drawText(tournamentName, 297, 42, paint);
-        paint.setTextSize(11); paint.setColor(Color.parseColor("#A5D6A7"));
+        paint.setTextSize(11); paint.setColor(Color.parseColor("#BFDBFE"));
         canvas.drawText("MATCH SCOREBOARD", 297, 64, paint);
 
         int y = 100;
@@ -527,7 +527,7 @@ public class TournamentResultActivity extends Activity {
     }
 
     private int drawResultSection(Canvas c, Paint p, String title, JSONArray matches, String prefix, List<String> teams, JSONObject results, int startY) throws Exception {
-        p.setColor(Color.parseColor("#2E7D32")); c.drawRect(20, startY, 575, startY + 28, p);
+        p.setColor(Color.parseColor("#2563EB")); c.drawRect(20, startY, 575, startY + 28, p);
         p.setColor(Color.WHITE); p.setTextSize(12); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         p.setTextAlign(Paint.Align.LEFT); c.drawText("  " + title, 25, startY + 19, p); startY += 36;
         if (matches == null || matches.length() == 0) return startY + 10;
@@ -536,7 +536,7 @@ public class TournamentResultActivity extends Activity {
             JSONObject match = matches.getJSONObject(i);
             String t1 = teams.get(match.getInt("team1_idx")), t2 = teams.get(match.getInt("team2_idx"));
             String matchId = prefix + i;
-            p.setColor(alt ? Color.parseColor("#F1F8E9") : Color.WHITE);
+            p.setColor(alt ? Color.parseColor("#F8FAFC") : Color.WHITE);
             c.drawRect(20, startY - 14, 575, startY + 14, p); alt = !alt;
             p.setColor(Color.parseColor("#1A237E")); p.setTextSize(12); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextAlign(Paint.Align.LEFT);
             c.drawText(t1, 30, startY, p);
@@ -544,7 +544,7 @@ public class TournamentResultActivity extends Activity {
             p.setColor(Color.parseColor("#1A237E")); p.setTextSize(12); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextAlign(Paint.Align.RIGHT); c.drawText(t2, 565, startY, p);
             if (results.has(matchId)) {
                 JSONObject res = results.getJSONObject(matchId);
-                p.setColor(Color.parseColor("#2E7D32")); p.setTextSize(11); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)); p.setTextAlign(Paint.Align.LEFT); c.drawText(res.optString("s1","-"), 30, startY + 14, p);
+                p.setColor(Color.parseColor("#2563EB")); p.setTextSize(11); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)); p.setTextAlign(Paint.Align.LEFT); c.drawText(res.optString("s1","-"), 30, startY + 14, p);
                 p.setTextAlign(Paint.Align.RIGHT); c.drawText(res.optString("s2","-"), 565, startY + 14, p);
                 String txt = res.optString("txt","");
                 if (!txt.isEmpty()) { p.setColor(Color.parseColor("#546E7A")); p.setTextSize(9); p.setTextAlign(Paint.Align.CENTER); c.drawText(txt, 297, startY + 14, p); }

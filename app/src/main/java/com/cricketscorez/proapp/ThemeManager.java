@@ -104,11 +104,11 @@ public class ThemeManager {
     public static int getAccentColor(Context context) {
         String theme = getResolvedTheme(context);
         switch (theme) {
-            case THEME_LIGHT:   return Color.parseColor("#059669");
+            case THEME_LIGHT:   return Color.parseColor("#2563EB");
             case THEME_EMERALD: return Color.parseColor("#34D399");
             case THEME_NAVY:    return Color.parseColor("#38BDF8");
             case THEME_DARK:
-            default:            return Color.parseColor("#10B981");
+            default:            return Color.parseColor("#60A5FA");
         }
     }
 
@@ -293,7 +293,8 @@ public class ThemeManager {
         int strokeW = dp(context, 1);
 
         if (isSelected) {
-            shape.setColor(THEME_LIGHT.equals(theme) ? Color.parseColor("#DCFCE7") : Color.parseColor("#1A3D24"));
+            shape.setColor(THEME_LIGHT.equals(theme) ? Color.parseColor("#DBEAFE")
+                    : THEME_EMERALD.equals(theme) ? Color.parseColor("#1A3D24") : Color.parseColor("#1E3A5F"));
             shape.setStroke(dp(context, 2), getAccentColor(context));
         } else {
             switch (theme) {
@@ -367,8 +368,8 @@ public class ThemeManager {
             case THEME_LIGHT:
             case THEME_DARK:
             default:
-                shape.setColors(new int[]{Color.parseColor("#059669"), Color.parseColor("#10B981")});
-                shape.setStroke(dp(context, 1), Color.parseColor("#34D399"));
+                shape.setColors(new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
+                shape.setStroke(dp(context, 1), Color.parseColor("#60A5FA"));
                 break;
         }
 

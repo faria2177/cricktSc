@@ -73,7 +73,7 @@
                 android:layout_marginStart="6dp"
                 android:background="@drawable/bg_btn_white_green"
                 android:text="PDF"
-                android:textColor="#1B5E20"
+                android:textColor="#1D4ED8"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:includeFontPadding="false" />

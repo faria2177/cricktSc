@@ -209,14 +209,14 @@ public class PointTableActivity extends Activity {
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.VERTICAL); hdr.setGravity(Gravity.CENTER);
         GradientDrawable hdrBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         hdrBg.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),0,0,0,0});
         hdr.setBackground(hdrBg); hdr.setPadding(dp(20), dp(18), dp(20), dp(18));
         TextView tvH = new TextView(this); tvH.setText("✏️  Manual Point Entry");
         tvH.setTextSize(17); tvH.setTypeface(null, Typeface.BOLD);
         tvH.setTextColor(Color.WHITE); tvH.setGravity(Gravity.CENTER);
         TextView tvHSub = new TextView(this); tvHSub.setText("Select a group to edit");
-        tvHSub.setTextSize(11); tvHSub.setTextColor(Color.parseColor("#A5D6A7"));
+        tvHSub.setTextSize(11); tvHSub.setTextColor(Color.parseColor("#BFDBFE"));
         tvHSub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -249,7 +249,7 @@ public class PointTableActivity extends Activity {
                 grpBtnLp.setMargins(0, 0, 0, dp(10)); grpBtn.setLayoutParams(grpBtnLp);
 
                 GradientDrawable grpIcoBg = new GradientDrawable();
-                grpIcoBg.setColor(Color.parseColor("#1B5E20")); grpIcoBg.setCornerRadius(dp(8));
+                grpIcoBg.setColor(Color.parseColor("#1D4ED8")); grpIcoBg.setCornerRadius(dp(8));
                 TextView tvGIco = new TextView(this); tvGIco.setText("📋");
                 tvGIco.setTextSize(16); tvGIco.setPadding(dp(6), dp(4), dp(6), dp(4));
                 tvGIco.setBackground(grpIcoBg);
@@ -263,7 +263,7 @@ public class PointTableActivity extends Activity {
                 grpTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView tvGN = new TextView(this); tvGN.setText(gName);
                 tvGN.setTextSize(14); tvGN.setTypeface(null, Typeface.BOLD);
-                tvGN.setTextColor(Color.parseColor("#1B5E20"));
+                tvGN.setTextColor(Color.parseColor("#1D4ED8"));
                 TextView tvGSub = new TextView(this); tvGSub.setText(tArr.length() + " teams");
                 tvGSub.setTextSize(11); tvGSub.setTextColor(Color.parseColor("#64748B"));
                 grpTextCol.addView(tvGN); grpTextCol.addView(tvGSub);
@@ -322,14 +322,14 @@ public class PointTableActivity extends Activity {
         LinearLayout hdr = new LinearLayout(this);
         hdr.setOrientation(LinearLayout.VERTICAL); hdr.setGravity(Gravity.CENTER);
         GradientDrawable hdrBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         hdrBg.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),0,0,0,0});
         hdr.setBackground(hdrBg); hdr.setPadding(dp(20), dp(16), dp(20), dp(16));
         TextView tvH = new TextView(this); tvH.setText("✏️  " + groupName + " — Manual Entry");
         tvH.setTextSize(15); tvH.setTypeface(null, Typeface.BOLD);
         tvH.setTextColor(Color.WHITE); tvH.setGravity(Gravity.CENTER);
         TextView tvHSub = new TextView(this); tvHSub.setText("M · W · L · T · N/R · PTS · NRR");
-        tvHSub.setTextSize(10); tvHSub.setTextColor(Color.parseColor("#A5D6A7")); tvHSub.setGravity(Gravity.CENTER);
+        tvHSub.setTextSize(10); tvHSub.setTextColor(Color.parseColor("#BFDBFE")); tvHSub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sLp.setMargins(0, dp(4), 0, 0); tvHSub.setLayoutParams(sLp);
         hdr.addView(tvH); hdr.addView(tvHSub);
@@ -339,7 +339,7 @@ public class PointTableActivity extends Activity {
         LinearLayout colHdr = new LinearLayout(this);
         colHdr.setOrientation(LinearLayout.HORIZONTAL);
         colHdr.setGravity(Gravity.CENTER_VERTICAL);
-        colHdr.setBackgroundColor(Color.parseColor("#E8F5E9"));
+        colHdr.setBackgroundColor(Color.parseColor("#EFF6FF"));
         colHdr.setPadding(dp(12), dp(8), dp(12), dp(8));
         addColLabel(colHdr, "TEAM", 0, 1.8f);
         addColLabel(colHdr, "M",   dp(34), 0);
@@ -397,7 +397,7 @@ public class PointTableActivity extends Activity {
                 // Team name label
                 TextView tvTeam = new TextView(this); tvTeam.setText(tName);
                 tvTeam.setTextSize(11); tvTeam.setTypeface(null, Typeface.BOLD);
-                tvTeam.setTextColor(Color.parseColor("#1B5E20"));
+                tvTeam.setTextColor(Color.parseColor("#1D4ED8"));
                 tvTeam.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.8f));
                 tvTeam.setMaxLines(2); tvTeam.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 teamEntryRow.addView(tvTeam);
@@ -455,7 +455,7 @@ public class PointTableActivity extends Activity {
         Button btnSave = new Button(this); btnSave.setText("💾  Save Table"); btnSave.setAllCaps(false);
         btnSave.setTextColor(Color.WHITE); btnSave.setTypeface(null, Typeface.BOLD);
         GradientDrawable saveBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         saveBg.setCornerRadius(dp(10)); btnSave.setBackground(saveBg);
         btnSave.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1.5f));
         btnSave.setOnClickListener(v -> {
@@ -533,7 +533,7 @@ public class PointTableActivity extends Activity {
     private void addColLabel(LinearLayout parent, String text, int widthDp, float weight) {
         TextView tv = new TextView(this); tv.setText(text);
         tv.setTextSize(9); tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor("#1B5E20")); tv.setGravity(Gravity.CENTER);
+        tv.setTextColor(Color.parseColor("#1D4ED8")); tv.setGravity(Gravity.CENTER);
         if (weight > 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
             lp.setMargins(dp(2), 0, dp(2), 0); tv.setLayoutParams(lp);
@@ -577,7 +577,7 @@ public class PointTableActivity extends Activity {
         headerBar.setPadding(dp(16), dp(10), dp(16), dp(10));
         GradientDrawable headerBg = new GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#0D3B0E"), Color.parseColor("#2E7D32")});
+            new int[]{Color.parseColor("#1E3A8A"), Color.parseColor("#2563EB")});
         headerBg.setCornerRadii(new float[]{dp(12), dp(12), dp(12), dp(12), 0, 0, 0, 0});
         headerBar.setBackground(headerBg);
 
@@ -607,7 +607,7 @@ public class PointTableActivity extends Activity {
         TextView tvCount = new TextView(this);
         tvCount.setText(rows.size() + " teams");
         tvCount.setTextSize(10);
-        tvCount.setTextColor(Color.parseColor("#A5D6A7"));
+        tvCount.setTextColor(Color.parseColor("#BFDBFE"));
         tvCount.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         headerBar.addView(tvCount);
 
@@ -633,7 +633,7 @@ public class PointTableActivity extends Activity {
 
         // ── 1dp separator ─────────────────────────────────────────────────
         View sep = new View(this);
-        sep.setBackgroundColor(Color.parseColor("#C8E6C9"));
+        sep.setBackgroundColor(Color.parseColor("#DBEAFE"));
         sep.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         outerCard.addView(sep);
 
@@ -724,7 +724,7 @@ public class PointTableActivity extends Activity {
             // Row divider (not after last row)
             if (i < rows.size() - 1) {
                 View rowDiv = new View(this);
-                rowDiv.setBackgroundColor(Color.parseColor("#F0F4F0"));
+                rowDiv.setBackgroundColor(Color.parseColor("#F1F5F9"));
                 rowDiv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
                 outerCard.addView(rowDiv);
             }
@@ -744,7 +744,7 @@ public class PointTableActivity extends Activity {
         tv.setText(text);
         tv.setTextSize(10);
         tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor("#2E7D32"));
+        tv.setTextColor(Color.parseColor("#2563EB"));
         tv.setGravity(gravity);
         tv.setLetterSpacing(0.06f);
         if (weight > 0) {
@@ -1021,13 +1021,13 @@ public class PointTableActivity extends Activity {
         c = page.getCanvas();
 
         // ── Page header ───────────────────────────────────────────────────
-        p.setColor(Color.parseColor("#1B5E20"));
+        p.setColor(Color.parseColor("#1D4ED8"));
         c.drawRect(0, 0, PAGE_W, 70, p);
         p.setColor(Color.WHITE); p.setTextSize(20);
         p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText(tournamentName, PAGE_W / 2f, 38, p);
-        p.setTextSize(10); p.setColor(Color.parseColor("#A5D6A7"));
+        p.setTextSize(10); p.setColor(Color.parseColor("#BFDBFE"));
         p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         c.drawText("POINT TABLE", PAGE_W / 2f, 58, p);
 
@@ -1059,7 +1059,7 @@ public class PointTableActivity extends Activity {
             if (isHeader) {
                 // Group name bar
                 y += 8;
-                p.setColor(Color.parseColor("#0D3B0E"));
+                p.setColor(Color.parseColor("#1E3A8A"));
                 c.drawRect(MARGIN, y, MARGIN + TABLE_W, y + ROW_H + 4, p);
                 p.setColor(Color.WHITE); p.setTextSize(11);
                 p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
@@ -1068,11 +1068,11 @@ public class PointTableActivity extends Activity {
                 y += ROW_H + 4;
 
                 // Column headers
-                p.setColor(Color.parseColor("#E8F5E9"));
+                p.setColor(Color.parseColor("#EFF6FF"));
                 c.drawRect(MARGIN, y, MARGIN + TABLE_W, y + ROW_H, p);
                 float cx = MARGIN;
                 for (int col = 0; col < COL_HEADERS.length; col++) {
-                    p.setColor(Color.parseColor("#1B5E20")); p.setTextSize(8);
+                    p.setColor(Color.parseColor("#1D4ED8")); p.setTextSize(8);
                     p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
                     p.setTextAlign(col == 0 ? Paint.Align.LEFT : Paint.Align.CENTER);
                     float textX = col == 0 ? cx + 4 : cx + COL_W[col] / 2f;

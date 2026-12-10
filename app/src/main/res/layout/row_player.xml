@@ -98,7 +98,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:src="@drawable/ic_ui_edit"
-                android:tint="#16A34A"
+                android:tint="#475569"
                 android:scaleType="fitCenter"
                 android:importantForAccessibility="no" />
 

@@ -266,8 +266,8 @@ public class HomeActivity extends Activity {
         switch (theme) {
             case ThemeManager.THEME_NAVY:    heroColors = new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#0EA5E9")}; break;
             case ThemeManager.THEME_EMERALD: heroColors = new int[]{Color.parseColor("#047857"), Color.parseColor("#14B8A6")}; break;
-            case ThemeManager.THEME_LIGHT:   heroColors = new int[]{Color.parseColor("#059669"), Color.parseColor("#0D9488")}; break;
-            default:                         heroColors = new int[]{Color.parseColor("#065F46"), Color.parseColor("#0F766E")}; break;
+            case ThemeManager.THEME_LIGHT:   heroColors = new int[]{Color.parseColor("#2563EB"), Color.parseColor("#4F46E5")}; break;
+            default:                         heroColors = new int[]{Color.parseColor("#1E40AF"), Color.parseColor("#4338CA")}; break;
         }
         if (btnStartNewMatch != null) {
             GradientDrawable hero = new GradientDrawable(GradientDrawable.Orientation.TL_BR, heroColors);

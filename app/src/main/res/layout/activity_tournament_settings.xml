@@ -134,7 +134,7 @@
                             android:background="@drawable/btn_outline"
                             android:text="🖼️ Choose Logo"
                             android:textAllCaps="false"
-                            android:textColor="#1B5E20"
+                            android:textColor="#1D4ED8"
                             android:textSize="13sp" />
 
                         <Button

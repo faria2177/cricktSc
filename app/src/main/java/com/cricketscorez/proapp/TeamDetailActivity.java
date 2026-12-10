@@ -55,7 +55,7 @@ public class TeamDetailActivity extends Activity {
 
     // Avatar colors — consistent with TeamManagerActivity
     private static final int[] AVATAR_COLORS = {
-        0xFF1B5E20, 0xFF0D47A1, 0xFF880E4F,
+        0xFF1D4ED8, 0xFF0D47A1, 0xFF880E4F,
         0xFF4A148C, 0xFFE65100, 0xFF006064,
         0xFF37474F, 0xFF558B2F
     };
@@ -80,7 +80,7 @@ public class TeamDetailActivity extends Activity {
         header.setLayoutParams(hLp);
         GradientDrawable headerBg = new GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#0D3B0E"), Color.parseColor("#2E7D32")});
+            new int[]{Color.parseColor("#1E3A8A"), Color.parseColor("#2563EB")});
         header.setBackground(headerBg);
         header.setElevation(dp(6));
 
@@ -119,7 +119,7 @@ public class TeamDetailActivity extends Activity {
 
         tvPlayerCount = new TextView(this);
         tvPlayerCount.setTextSize(11);
-        tvPlayerCount.setTextColor(Color.parseColor("#A5D6A7"));
+        tvPlayerCount.setTextColor(Color.parseColor("#BFDBFE"));
         tvPlayerCount.setGravity(Gravity.CENTER);
         titleBlock.addView(tvPlayerCount);
         header.addView(titleBlock);
@@ -138,12 +138,12 @@ public class TeamDetailActivity extends Activity {
         GradientDrawable fabBg = new GradientDrawable();
         fabBg.setColor(Color.WHITE);
         fabBg.setCornerRadius(dp(16));
-        fabBg.setStroke(dp(1), Color.parseColor("#43A047"));
+        fabBg.setStroke(dp(1), Color.parseColor("#3B82F6"));
         fabBtn.setBackground(fabBg);
         fabBtn.setOnClickListener(v -> showPlayerDialog(null));
         TextView fabText = new TextView(this);
         fabText.setText("+ Add");
-        fabText.setTextColor(Color.parseColor("#1B5E20"));
+        fabText.setTextColor(Color.parseColor("#1D4ED8"));
         fabText.setTextSize(12);
         fabText.setTypeface(null, Typeface.BOLD);
         fabBtn.addView(fabText);

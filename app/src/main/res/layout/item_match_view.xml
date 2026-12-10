@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:text=""
                 android:textSize="10sp"
-                android:textColor="#A5D6A7"
+                android:textColor="#BFDBFE"
                 android:textStyle="bold" />
 
         </LinearLayout>

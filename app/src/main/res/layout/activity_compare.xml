@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:text="SELECT ANALYSIS TYPE"
                 android:textSize="11sp"
-                android:textColor="#2E7D32"
+                android:textColor="#2563EB"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
                 android:layout_marginBottom="12dp"
@@ -97,7 +97,7 @@
                         android:layout_height="wrap_content"
                         android:text="Run Rate Graph"
                         android:textSize="15sp"
-                        android:textColor="#1B5E20"
+                        android:textColor="#1D4ED8"
                         android:textStyle="bold" />
 
                     <TextView
@@ -113,7 +113,7 @@
                     android:layout_height="wrap_content"
                     android:text="›"
                     android:textSize="24sp"
-                    android:textColor="#2E7D32"
+                    android:textColor="#2563EB"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -152,7 +152,7 @@
                         android:layout_height="wrap_content"
                         android:text="Runs Per Over"
                         android:textSize="15sp"
-                        android:textColor="#1B5E20"
+                        android:textColor="#1D4ED8"
                         android:textStyle="bold" />
 
                     <TextView
@@ -168,7 +168,7 @@
                     android:layout_height="wrap_content"
                     android:text="›"
                     android:textSize="24sp"
-                    android:textColor="#2E7D32"
+                    android:textColor="#2563EB"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -207,7 +207,7 @@
                         android:layout_height="wrap_content"
                         android:text="Worm Graph"
                         android:textSize="15sp"
-                        android:textColor="#1B5E20"
+                        android:textColor="#1D4ED8"
                         android:textStyle="bold" />
 
                     <TextView
@@ -223,7 +223,7 @@
                     android:layout_height="wrap_content"
                     android:text="›"
                     android:textSize="24sp"
-                    android:textColor="#2E7D32"
+                    android:textColor="#2563EB"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -262,7 +262,7 @@
                         android:layout_height="wrap_content"
                         android:text="Scoring Breakdown"
                         android:textSize="15sp"
-                        android:textColor="#1B5E20"
+                        android:textColor="#1D4ED8"
                         android:textStyle="bold" />
 
                     <TextView
@@ -278,7 +278,7 @@
                     android:layout_height="wrap_content"
                     android:text="›"
                     android:textSize="24sp"
-                    android:textColor="#2E7D32"
+                    android:textColor="#2563EB"
                     android:textStyle="bold" />
             </LinearLayout>
 

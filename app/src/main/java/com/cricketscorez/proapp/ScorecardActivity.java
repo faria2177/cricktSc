@@ -319,7 +319,7 @@ public class ScorecardActivity extends Activity {
                     tvNotOut.setText("not out");
                     tvNotOut.setTextSize(11);
                     tvNotOut.setTypeface(null, Typeface.ITALIC);
-                    tvNotOut.setTextColor(Color.parseColor("#388E3C"));
+                    tvNotOut.setTextColor(Color.parseColor("#3B82F6"));
                     tvNotOut.setPadding(0, 2, 0, 0);
                     nameCol.addView(tvNotOut);
                 }
@@ -584,10 +584,10 @@ public class ScorecardActivity extends Activity {
         y += 38;
 
         // ── 5. Batting section label ──────────────────────────────────────
-        p.setColor(Color.parseColor("#E8F5E9"));
+        p.setColor(Color.parseColor("#EFF6FF"));
         canvas.drawRect(LEFT, y, RIGHT, y + 22, p);
 
-        pBold.setColor(Color.parseColor("#2E7D32"));
+        pBold.setColor(Color.parseColor("#2563EB"));
         pBold.setTextSize(11);
         canvas.drawText("Batting", COL_NAME, y + 15, pBold);
 
@@ -643,7 +643,7 @@ public class ScorecardActivity extends Activity {
                 pItal.setTextAlign(Paint.Align.LEFT);
                 canvas.drawText(dismissal, COL_NAME, y + 26, pItal);
             } else if (isNotOut) {
-                pItal.setColor(Color.parseColor("#388E3C"));
+                pItal.setColor(Color.parseColor("#3B82F6"));
                 pItal.setTextSize(9);
                 pItal.setTextAlign(Paint.Align.LEFT);
                 canvas.drawText("not out", COL_NAME, y + 26, pItal);
@@ -673,10 +673,10 @@ public class ScorecardActivity extends Activity {
         y += 18;
 
         // ── 9. Bowling section label ──────────────────────────────────────
-        p.setColor(Color.parseColor("#E8F5E9"));
+        p.setColor(Color.parseColor("#EFF6FF"));
         canvas.drawRect(LEFT, y, RIGHT, y + 22, p);
 
-        pBold.setColor(Color.parseColor("#2E7D32"));
+        pBold.setColor(Color.parseColor("#2563EB"));
         pBold.setTextSize(11);
         canvas.drawText("Bowling", COL_NAME, y + 15, pBold);
 

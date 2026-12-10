@@ -120,7 +120,7 @@ public class FixturesActivity extends Activity {
         header.setPadding(dp(20), dp(24), dp(20), dp(20));
         GradientDrawable hBg = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         hBg.setCornerRadii(new float[]{dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
         header.setBackground(hBg);
 
@@ -140,7 +140,7 @@ public class FixturesActivity extends Activity {
 
         TextView tvSub = new TextView(this);
         tvSub.setText(teams.size() + " teams detected • Smart balancing enabled");
-        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#A5D6A7")); tvSub.setGravity(Gravity.CENTER);
+        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#BFDBFE")); tvSub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         subLp.setMargins(0, dp(4), 0, 0);
@@ -161,8 +161,8 @@ public class FixturesActivity extends Activity {
         recBox.setGravity(Gravity.CENTER_VERTICAL);
         recBox.setPadding(dp(12), dp(10), dp(12), dp(10));
         GradientDrawable recBg = new GradientDrawable();
-        recBg.setColor(Color.parseColor("#E8F5E9"));
-        recBg.setStroke(dp(1), Color.parseColor("#A5D6A7"));
+        recBg.setColor(Color.parseColor("#EFF6FF"));
+        recBg.setStroke(dp(1), Color.parseColor("#BFDBFE"));
         recBg.setCornerRadius(dp(10));
         recBox.setBackground(recBg);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
@@ -177,7 +177,7 @@ public class FixturesActivity extends Activity {
         TextView tvRec = new TextView(this);
         tvRec.setText("  AI recommends: " + recommended);
         tvRec.setTextSize(13); tvRec.setTypeface(null, Typeface.BOLD);
-        tvRec.setTextColor(Color.parseColor("#1B5E20"));
+        tvRec.setTextColor(Color.parseColor("#1D4ED8"));
         recBox.addView(tvRec);
         body.addView(recBox);
 
@@ -370,7 +370,7 @@ public class FixturesActivity extends Activity {
         GradientDrawable statsBg = new GradientDrawable();
         statsBg.setColor(Color.parseColor("#F8FAFC"));
         statsRow.setBackground(statsBg);
-        statsRow.addView(makeStatChip("Teams",        String.valueOf(teams.size()),             "#1B5E20"));
+        statsRow.addView(makeStatChip("Teams",        String.valueOf(teams.size()),             "#1D4ED8"));
         statsRow.addView(makeStatChip("Groups",       String.valueOf(Math.max(1, teams.size()/4)), "#1565C0"));
         statsRow.addView(makeStatChip("Est. Matches", estimateMatches(teams.size()),            "#E65100"));
         root.addView(statsRow, new LinearLayout.LayoutParams(
@@ -397,7 +397,7 @@ public class FixturesActivity extends Activity {
         btnGenerate.setText("🤖  Generate Now"); btnGenerate.setTextColor(Color.WHITE);
         btnGenerate.setAllCaps(false); btnGenerate.setTypeface(null, Typeface.BOLD);
         GradientDrawable genBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         genBg.setCornerRadius(dp(12)); btnGenerate.setBackground(genBg);
         LinearLayout.LayoutParams genLp = new LinearLayout.LayoutParams(0, dp(50), 1.5f);
         genLp.setMargins(dp(8), 0, 0, 0);
@@ -654,7 +654,7 @@ public class FixturesActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("Fixtures Generated!");
         title.setTextSize(20); title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(Color.parseColor("#1B5E20")); title.setGravity(Gravity.CENTER);
+        title.setTextColor(Color.parseColor("#1D4ED8")); title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.setMargins(0, dp(8), 0, dp(4));
@@ -671,7 +671,7 @@ public class FixturesActivity extends Activity {
         ok.setText("View Fixtures"); ok.setTextColor(Color.WHITE);
         ok.setAllCaps(false); ok.setTypeface(null, Typeface.BOLD);
         GradientDrawable okBg = new GradientDrawable();
-        okBg.setColor(Color.parseColor("#1B5E20")); okBg.setCornerRadius(dp(12));
+        okBg.setColor(Color.parseColor("#1D4ED8")); okBg.setCornerRadius(dp(12));
         ok.setBackground(okBg);
         LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
@@ -729,7 +729,7 @@ public class FixturesActivity extends Activity {
         btnOk.setText("Create Group"); btnOk.setTextColor(Color.WHITE);
         btnOk.setAllCaps(false); btnOk.setTypeface(null, Typeface.BOLD);
         GradientDrawable okBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         okBg.setCornerRadius(dp(12)); btnOk.setBackground(okBg);
         LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
@@ -810,7 +810,7 @@ public class FixturesActivity extends Activity {
         header.setPadding(dp(20), dp(22), dp(20), dp(18));
         GradientDrawable hBg = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
         header.setBackground(hBg);
 
@@ -824,7 +824,7 @@ public class FixturesActivity extends Activity {
         tlp.setMargins(0, dp(6), 0, 0); tvTitle.setLayoutParams(tlp);
         header.addView(tvTitle);
         TextView tvSub = new TextView(this); tvSub.setText(teams.size() + " teams available");
-        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#A5D6A7")); tvSub.setGravity(Gravity.CENTER);
+        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#BFDBFE")); tvSub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.setMargins(0, dp(3), 0, 0); tvSub.setLayoutParams(slp);
         header.addView(tvSub);
@@ -862,7 +862,7 @@ public class FixturesActivity extends Activity {
         final List<Spinner[]> finalSpinners = new ArrayList<>();
 
         // ── GROUP STAGE section ──────────────────────────────────────────
-        addManualSectionHeader(body, "⚽  GROUP STAGE", "#1B5E20");
+        addManualSectionHeader(body, "⚽  GROUP STAGE", "#1D4ED8");
         int grpCount = Math.max(existingGroup.length(), 4);
         final int[] grpMatchCount = {grpCount};
         final LinearLayout grpContainer = new LinearLayout(this);
@@ -972,7 +972,7 @@ public class FixturesActivity extends Activity {
         Button btnSave2 = new Button(this); btnSave2.setText("💾  Save Fixtures"); btnSave2.setAllCaps(false);
         btnSave2.setTextColor(Color.WHITE); btnSave2.setTypeface(null, Typeface.BOLD);
         GradientDrawable saveBg2 = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         saveBg2.setCornerRadius(dp(10)); btnSave2.setBackground(saveBg2);
         btnSave2.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1.5f));
         btnSave2.setOnClickListener(v -> {
@@ -1089,7 +1089,7 @@ public class FixturesActivity extends Activity {
 
     private Button makeAddMatchBtn(String label) {
         Button btn = new Button(this); btn.setText(label); btn.setAllCaps(false);
-        btn.setTextColor(Color.parseColor("#1B5E20")); btn.setTextSize(12);
+        btn.setTextColor(Color.parseColor("#1D4ED8")); btn.setTextSize(12);
         btn.setTypeface(null, Typeface.BOLD);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor("#F0FDF4"));
@@ -1192,7 +1192,7 @@ public class FixturesActivity extends Activity {
         nameRow.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         GradientDrawable iconBg = new GradientDrawable();
-        iconBg.setColor(Color.parseColor("#E8F5E9")); iconBg.setCornerRadius(dp(8));
+        iconBg.setColor(Color.parseColor("#EFF6FF")); iconBg.setCornerRadius(dp(8));
         TextView tvIcon = new TextView(this); tvIcon.setText("📌");
         tvIcon.setTextSize(14); tvIcon.setPadding(dp(6), dp(4), dp(6), dp(4));
         tvIcon.setBackground(iconBg);
@@ -1201,7 +1201,7 @@ public class FixturesActivity extends Activity {
         TextView tvName = new TextView(this);
         tvName.setText("  " + name);
         tvName.setTextSize(14); tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(Color.parseColor("#1B5E20"));
+        tvName.setTextColor(Color.parseColor("#1D4ED8"));
         nameRow.addView(tvName);
         top.addView(nameRow);
 
@@ -1210,7 +1210,7 @@ public class FixturesActivity extends Activity {
         tvCount.setText(count + " teams");
         tvCount.setTextSize(10); tvCount.setTextColor(Color.WHITE);
         GradientDrawable chip = new GradientDrawable();
-        chip.setColor(Color.parseColor("#2E7D32")); chip.setCornerRadius(dp(20));
+        chip.setColor(Color.parseColor("#2563EB")); chip.setCornerRadius(dp(20));
         tvCount.setBackground(chip); tvCount.setPadding(dp(8), dp(3), dp(8), dp(3));
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1273,7 +1273,7 @@ public class FixturesActivity extends Activity {
             TextView tvNum = new TextView(this);
             tvNum.setText(String.valueOf(t + 1));
             tvNum.setTextSize(10); tvNum.setTypeface(null, Typeface.BOLD);
-            tvNum.setTextColor(Color.parseColor("#2E7D32"));
+            tvNum.setTextColor(Color.parseColor("#2563EB"));
             GradientDrawable numBg = new GradientDrawable();
             numBg.setColor(Color.parseColor("#DCFCE7")); numBg.setCornerRadius(dp(20));
             tvNum.setBackground(numBg); tvNum.setGravity(Gravity.CENTER);
@@ -1386,7 +1386,7 @@ public class FixturesActivity extends Activity {
         hdrLp.setMargins(0, 0, 0, dp(4)); hdrRow.setLayoutParams(hdrLp);
 
         GradientDrawable iconBg = new GradientDrawable();
-        iconBg.setColor(Color.parseColor("#E8F5E9")); iconBg.setCornerRadius(dp(10));
+        iconBg.setColor(Color.parseColor("#EFF6FF")); iconBg.setCornerRadius(dp(10));
         TextView tvIco = new TextView(this); tvIco.setText("➕");
         tvIco.setTextSize(20); tvIco.setPadding(dp(8), dp(6), dp(8), dp(6));
         tvIco.setBackground(iconBg);
@@ -1399,7 +1399,7 @@ public class FixturesActivity extends Activity {
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView tvTitle = new TextView(this); tvTitle.setText("Add Team");
         tvTitle.setTextSize(17); tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.parseColor("#1B5E20"));
+        tvTitle.setTextColor(Color.parseColor("#1D4ED8"));
         TextView tvGrpLabel = new TextView(this); tvGrpLabel.setText("to " + groupName);
         tvGrpLabel.setTextSize(11); tvGrpLabel.setTextColor(Color.parseColor("#64748B"));
         titleCol.addView(tvTitle); titleCol.addView(tvGrpLabel);
@@ -1446,7 +1446,7 @@ public class FixturesActivity extends Activity {
         btnAdd.setText("✅  Add Team"); btnAdd.setAllCaps(false);
         btnAdd.setTextColor(Color.WHITE); btnAdd.setTypeface(null, Typeface.BOLD);
         GradientDrawable addBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
         addBg.setCornerRadius(dp(10)); btnAdd.setBackground(addBg);
         btnAdd.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1.5f));
         btnAdd.setOnClickListener(v -> {
@@ -1505,7 +1505,7 @@ public class FixturesActivity extends Activity {
         TextView tvTitle = new TextView(this);
         tvTitle.setText("✏️  Edit Team Name");
         tvTitle.setTextSize(17); tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.parseColor("#1B5E20"));
+        tvTitle.setTextColor(Color.parseColor("#1D4ED8"));
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.setMargins(0, 0, 0, dp(16));
@@ -1539,7 +1539,7 @@ public class FixturesActivity extends Activity {
         btnSaveEdit.setText("Save"); btnSaveEdit.setAllCaps(false);
         btnSaveEdit.setTextColor(Color.WHITE); btnSaveEdit.setTypeface(null, Typeface.BOLD);
         GradientDrawable saveBg = new GradientDrawable();
-        saveBg.setColor(Color.parseColor("#1B5E20")); saveBg.setCornerRadius(dp(10));
+        saveBg.setColor(Color.parseColor("#1D4ED8")); saveBg.setCornerRadius(dp(10));
         btnSaveEdit.setBackground(saveBg);
         btnSaveEdit.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1.5f));
         btnSaveEdit.setOnClickListener(v -> {
@@ -1631,7 +1631,7 @@ public class FixturesActivity extends Activity {
 
         TextView tvInfo = new TextView(this);
         tvInfo.setText("✅ " + matches.length() + " " + stage + " matches scheduled");
-        tvInfo.setTextSize(13); tvInfo.setTextColor(Color.parseColor("#1B5E20"));
+        tvInfo.setTextSize(13); tvInfo.setTextColor(Color.parseColor("#1D4ED8"));
         tvInfo.setTypeface(null, Typeface.BOLD);
         card.addView(tvInfo);
         container.addView(card);
@@ -1683,7 +1683,7 @@ public class FixturesActivity extends Activity {
 
         TextView tvDesc = new TextView(this); tvDesc.setText(desc);
         tvDesc.setTextSize(11);
-        tvDesc.setTextColor(selected ? Color.parseColor("#A5D6A7") : Color.parseColor("#64748B"));
+        tvDesc.setTextColor(selected ? Color.parseColor("#BFDBFE") : Color.parseColor("#64748B"));
         tvDesc.setTag("desc");
 
         textCol.addView(tvLabel); textCol.addView(tvDesc); row.addView(textCol);
@@ -1701,7 +1701,7 @@ public class FixturesActivity extends Activity {
         ((TextView) row.findViewWithTag("label")).setTextColor(
             selected ? Color.WHITE : Color.parseColor("#1E293B"));
         ((TextView) row.findViewWithTag("desc")).setTextColor(
-            selected ? Color.parseColor("#A5D6A7") : Color.parseColor("#64748B"));
+            selected ? Color.parseColor("#BFDBFE") : Color.parseColor("#64748B"));
         ((TextView) row.findViewWithTag("check")).setText(selected ? "●" : "○");
         ((TextView) row.findViewWithTag("check")).setTextColor(
             selected ? Color.WHITE : Color.parseColor("#CBD5E1"));
@@ -1710,7 +1710,7 @@ public class FixturesActivity extends Activity {
     private void updateFormatBg(LinearLayout row, boolean selected) {
         GradientDrawable bg = new GradientDrawable();
         if (selected) {
-            bg.setColor(Color.parseColor("#1B5E20"));
+            bg.setColor(Color.parseColor("#1D4ED8"));
         } else {
             bg.setColor(Color.WHITE);
             bg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
@@ -1724,23 +1724,23 @@ public class FixturesActivity extends Activity {
         row.setGravity(Gravity.CENTER); row.setPadding(dp(10), dp(10), dp(10), dp(10));
         row.setClickable(true); row.setFocusable(true);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? Color.parseColor("#E8F5E9") : Color.parseColor("#F8FAFC"));
-        bg.setStroke(dp(1), selected ? Color.parseColor("#2E7D32") : Color.parseColor("#E2E8F0"));
+        bg.setColor(selected ? Color.parseColor("#EFF6FF") : Color.parseColor("#F8FAFC"));
+        bg.setStroke(dp(1), selected ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0"));
         bg.setCornerRadius(dp(10)); row.setBackground(bg);
         TextView tv = new TextView(this); tv.setText(label); tv.setTag("lbl");
         tv.setTextSize(12); tv.setTypeface(null, Typeface.BOLD); tv.setGravity(Gravity.CENTER);
-        tv.setTextColor(selected ? Color.parseColor("#1B5E20") : Color.parseColor("#64748B"));
+        tv.setTextColor(selected ? Color.parseColor("#1D4ED8") : Color.parseColor("#64748B"));
         row.addView(tv);
         return row;
     }
 
     private void setCompactSelected(LinearLayout row, boolean selected) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? Color.parseColor("#E8F5E9") : Color.parseColor("#F8FAFC"));
-        bg.setStroke(dp(1), selected ? Color.parseColor("#2E7D32") : Color.parseColor("#E2E8F0"));
+        bg.setColor(selected ? Color.parseColor("#EFF6FF") : Color.parseColor("#F8FAFC"));
+        bg.setStroke(dp(1), selected ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0"));
         bg.setCornerRadius(dp(10)); row.setBackground(bg);
         ((TextView) row.findViewWithTag("lbl")).setTextColor(
-            selected ? Color.parseColor("#1B5E20") : Color.parseColor("#64748B"));
+            selected ? Color.parseColor("#1D4ED8") : Color.parseColor("#64748B"));
     }
 
     private LinearLayout makeStatChip(String label, String value, String color) {
@@ -1785,8 +1785,8 @@ public class FixturesActivity extends Activity {
         row.setPadding(dp(12), dp(10), dp(12), dp(10));
         row.setClickable(true); row.setFocusable(true);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? Color.parseColor("#E8F5E9") : Color.parseColor("#F8FAFC"));
-        bg.setStroke(dp(1), selected ? Color.parseColor("#2E7D32") : Color.parseColor("#E2E8F0"));
+        bg.setColor(selected ? Color.parseColor("#EFF6FF") : Color.parseColor("#F8FAFC"));
+        bg.setStroke(dp(1), selected ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0"));
         bg.setCornerRadius(dp(10)); row.setBackground(bg);
 
         LinearLayout textCol = new LinearLayout(this);
@@ -1795,7 +1795,7 @@ public class FixturesActivity extends Activity {
 
         TextView tvLbl = new TextView(this); tvLbl.setText(label); tvLbl.setTag("lbl");
         tvLbl.setTextSize(13); tvLbl.setTypeface(null, Typeface.BOLD);
-        tvLbl.setTextColor(selected ? Color.parseColor("#1B5E20") : Color.parseColor("#1E293B"));
+        tvLbl.setTextColor(selected ? Color.parseColor("#1D4ED8") : Color.parseColor("#1E293B"));
 
         TextView tvDesc = new TextView(this); tvDesc.setText(desc); tvDesc.setTag("desc");
         tvDesc.setTextSize(10);
@@ -1805,26 +1805,26 @@ public class FixturesActivity extends Activity {
 
         TextView check = new TextView(this); check.setText(selected ? "●" : "○"); check.setTag("check");
         check.setTextSize(14);
-        check.setTextColor(selected ? Color.parseColor("#2E7D32") : Color.parseColor("#CBD5E1"));
+        check.setTextColor(selected ? Color.parseColor("#2563EB") : Color.parseColor("#CBD5E1"));
         row.addView(check);
         return row;
     }
 
     private void setCompactDescSelected(LinearLayout row, boolean selected) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? Color.parseColor("#E8F5E9") : Color.parseColor("#F8FAFC"));
-        bg.setStroke(dp(1), selected ? Color.parseColor("#2E7D32") : Color.parseColor("#E2E8F0"));
+        bg.setColor(selected ? Color.parseColor("#EFF6FF") : Color.parseColor("#F8FAFC"));
+        bg.setStroke(dp(1), selected ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0"));
         bg.setCornerRadius(dp(10)); row.setBackground(bg);
         View lbl = row.findViewWithTag("lbl");
         View desc = row.findViewWithTag("desc");
         View check = row.findViewWithTag("check");
         if (lbl instanceof TextView)
-            ((TextView) lbl).setTextColor(selected ? Color.parseColor("#1B5E20") : Color.parseColor("#1E293B"));
+            ((TextView) lbl).setTextColor(selected ? Color.parseColor("#1D4ED8") : Color.parseColor("#1E293B"));
         if (desc instanceof TextView)
             ((TextView) desc).setTextColor(selected ? Color.parseColor("#4CAF50") : Color.parseColor("#94A3B8"));
         if (check instanceof TextView) {
             ((TextView) check).setText(selected ? "●" : "○");
-            ((TextView) check).setTextColor(selected ? Color.parseColor("#2E7D32") : Color.parseColor("#CBD5E1"));
+            ((TextView) check).setTextColor(selected ? Color.parseColor("#2563EB") : Color.parseColor("#CBD5E1"));
         }
     }
 

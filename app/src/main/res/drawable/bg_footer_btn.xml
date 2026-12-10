@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- bg_footer_btn.xml — Pill-shaped footer button with ripple feedback -->
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1A1B5E20">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1A1D4ED8">
     <item>
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFF"/>

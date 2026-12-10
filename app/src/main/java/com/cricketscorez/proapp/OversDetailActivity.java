@@ -27,14 +27,14 @@ public class OversDetailActivity extends Activity {
     private static final String C_CARD       = "#FFFFFF";
     private static final String C_CARD_ALT   = "#F8FBFF";
     private static final String C_DIVIDER    = "#E8EDF2";
-    private static final String C_OV_LABEL   = "#1B5E20";
-    private static final String C_RUNS_CHIP  = "#E8F5E9";
-    private static final String C_RUNS_TEXT  = "#2E7D32";
+    private static final String C_OV_LABEL   = "#1D4ED8";
+    private static final String C_RUNS_CHIP  = "#EFF6FF";
+    private static final String C_RUNS_TEXT  = "#2563EB";
     private static final String C_PLAYER_TXT = "#37474F";
     private static final String C_GRAY_TXT   = "#90A4AE";
 
     // Ball palette
-    private static final String B_SIX    = "#1B5E20";
+    private static final String B_SIX    = "#1D4ED8";
     private static final String B_FOUR   = "#E65100";
     private static final String B_WICKET = "#B71C1C";
     private static final String B_WIDE   = "#546E7A";
@@ -131,7 +131,7 @@ public class OversDetailActivity extends Activity {
         topStrip.setLayoutParams(stripLp);
         GradientDrawable stripBg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#4CAF50")});
+                new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#4CAF50")});
         stripBg.setCornerRadii(new float[]{dp(16), dp(16), dp(16), dp(16), 0, 0, 0, 0});
         topStrip.setBackground(stripBg);
         wrapper.addView(topStrip);
@@ -226,7 +226,7 @@ public class OversDetailActivity extends Activity {
             playerRow.setLayoutParams(prLp);
 
             if (!bowlerName.isEmpty()) {
-                playerRow.addView(makeTag(bowlerName, "#E8F5E9", "#1B5E20"));
+                playerRow.addView(makeTag(bowlerName, "#EFF6FF", "#1D4ED8"));
             }
             if (!bowlerName.isEmpty() && !batsmanName.isEmpty()) {
                 TextView tvArrow = new TextView(this);

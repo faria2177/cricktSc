@@ -9,7 +9,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="14dp"
-    android:paddingBottom="6dp">
+    android:paddingBottom="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,18 +17,17 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="14dp"
-        android:paddingEnd="10dp"
-        android:paddingTop="13dp"
-        android:paddingBottom="13dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
         android:background="@drawable/bg_team_card"
-        android:elevation="2dp"
         android:descendantFocusability="blocksDescendants">
 
         <!-- Avatar circle — Team logo or initial letter -->
         <FrameLayout
             android:layout_width="46dp"
             android:layout_height="46dp"
-            android:layout_marginEnd="13dp">
+            android:layout_marginEnd="14dp">
 
             <TextView
                 android:id="@+id/tvTeamInitial"
@@ -37,7 +36,7 @@
                 android:gravity="center"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="#2563EB"
                 android:background="@drawable/bg_avatar_circle" />
 
             <ImageView
@@ -61,8 +60,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Team Name"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
                 android:textColor="#0F172A"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -81,17 +81,17 @@
         <!-- Edit button — green outline circle -->
         <LinearLayout
             android:id="@+id/btnEdit"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:gravity="center"
             android:background="@drawable/bg_action_edit"
-            android:layout_marginEnd="7dp">
+            android:layout_marginEnd="8dp">
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_ui_edit"
-                android:tint="#16A34A"
+                android:tint="#475569"
                 android:scaleType="fitCenter"
                 android:importantForAccessibility="no" />
 
@@ -100,14 +100,14 @@
         <!-- Delete button — red outline circle -->
         <LinearLayout
             android:id="@+id/btnDelete"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:gravity="center"
             android:background="@drawable/bg_action_delete">
 
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_ui_trash"
                 android:tint="#DC2626"
                 android:scaleType="fitCenter"

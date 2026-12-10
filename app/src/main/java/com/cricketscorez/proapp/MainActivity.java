@@ -382,7 +382,7 @@ public class MainActivity extends Activity {
         header.setPadding(dp(24), dp(28), dp(24), dp(22));
         GradientDrawable headerBg = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#2E7D32")}
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#2563EB")}
         );
         headerBg.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
         header.setBackground(headerBg);
@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
         tvBadge.setText("TOURNAMENT MATCH");
         tvBadge.setTextSize(11);
         tvBadge.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvBadge.setTextColor(Color.parseColor("#A5D6A7"));
+        tvBadge.setTextColor(Color.parseColor("#BFDBFE"));
         tvBadge.setLetterSpacing(0.15f);
         tvBadge.setGravity(android.view.Gravity.CENTER);
         LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
@@ -532,7 +532,7 @@ public class MainActivity extends Activity {
         btnYes.setAllCaps(false);
         GradientDrawable yesBg = new GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#388E3C")}
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")}
         );
         yesBg.setCornerRadius(dp(14));
         btnYes.setBackground(yesBg);
@@ -1318,7 +1318,7 @@ public class MainActivity extends Activity {
         headerStrip.setGravity(Gravity.CENTER);
         headerStrip.setPadding(dp(20), dp(20), dp(20), dp(20));
         GradientDrawable hBg = new GradientDrawable();
-        hBg.setColor(Color.parseColor("#1B5E20"));
+        hBg.setColor(Color.parseColor("#1D4ED8"));
         int[] radii = {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0};
         hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
         headerStrip.setBackground(hBg);
@@ -1350,7 +1350,7 @@ public class MainActivity extends Activity {
         sbLp.setMargins(0, dp(18), 0, 0);
         scoreBox.setLayoutParams(sbLp);
         GradientDrawable sbBg = new GradientDrawable();
-        sbBg.setColor(Color.parseColor("#F1F8E9"));
+        sbBg.setColor(Color.parseColor("#F8FAFC"));
         sbBg.setCornerRadius(dp(12));
         scoreBox.setBackground(sbBg);
         scoreBox.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -1359,7 +1359,7 @@ public class MainActivity extends Activity {
         tvTeam.setText(battingTeam);
         tvTeam.setTextSize(13);
         tvTeam.setTypeface(null, Typeface.BOLD);
-        tvTeam.setTextColor(Color.parseColor("#2E7D32"));
+        tvTeam.setTextColor(Color.parseColor("#2563EB"));
         tvTeam.setGravity(Gravity.CENTER);
         scoreBox.addView(tvTeam);
 
@@ -1367,7 +1367,7 @@ public class MainActivity extends Activity {
         tvScore.setText(score + "/" + wickets);
         tvScore.setTextSize(36);
         tvScore.setTypeface(null, Typeface.BOLD);
-        tvScore.setTextColor(Color.parseColor("#1B5E20"));
+        tvScore.setTextColor(Color.parseColor("#1D4ED8"));
         tvScore.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         scLp.setMargins(0, dp(2), 0, 0);
@@ -1424,7 +1424,7 @@ public class MainActivity extends Activity {
         btnStart.setGravity(Gravity.CENTER);
         btnStart.setPadding(dp(20), dp(14), dp(20), dp(14));
         GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(Color.parseColor("#1B5E20"));
+        btnBg.setColor(Color.parseColor("#1D4ED8"));
         btnBg.setCornerRadius(dp(12));
         btnStart.setBackground(btnBg);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1514,7 +1514,7 @@ public class MainActivity extends Activity {
         root.setBackground(rootBg);
 
         boolean isTied = message.toLowerCase().contains("tied");
-        int headerColor = isTied ? Color.parseColor("#E65100") : Color.parseColor("#1B5E20");
+        int headerColor = isTied ? Color.parseColor("#E65100") : Color.parseColor("#1D4ED8");
 
         // Header strip
         LinearLayout headerStrip = new LinearLayout(this);
@@ -1552,7 +1552,7 @@ public class MainActivity extends Activity {
         rbLp.setMargins(0, dp(20), 0, 0);
         resultBox.setLayoutParams(rbLp);
         GradientDrawable rbBg = new GradientDrawable();
-        rbBg.setColor(isTied ? Color.parseColor("#FFF3E0") : Color.parseColor("#F1F8E9"));
+        rbBg.setColor(isTied ? Color.parseColor("#FFF3E0") : Color.parseColor("#F8FAFC"));
         rbBg.setCornerRadius(dp(12));
         resultBox.setBackground(rbBg);
         resultBox.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -1560,7 +1560,7 @@ public class MainActivity extends Activity {
         tvResult.setText(message);
         tvResult.setTextSize(17);
         tvResult.setTypeface(null, Typeface.BOLD);
-        tvResult.setTextColor(isTied ? Color.parseColor("#E65100") : Color.parseColor("#1B5E20"));
+        tvResult.setTextColor(isTied ? Color.parseColor("#E65100") : Color.parseColor("#1D4ED8"));
         tvResult.setGravity(Gravity.CENTER);
         resultBox.addView(tvResult);
         root.addView(resultBox);
@@ -1574,7 +1574,7 @@ public class MainActivity extends Activity {
         String inn1Score = (matchData.scoreInn1 != null && !matchData.scoreInn1.isEmpty())
                 ? matchData.scoreInn1 + "\n(" + matchData.oversInn1 + ")" : matchData.getScoreString();
         String inn2Score = matchData.getScoreString() + "\n(" + matchData.getOversString() + ")";
-        LinearLayout b1 = makeInfoBlock(matchData.teamBattingFirst, inn1Score, "#1B5E20", "#F1F8E9");
+        LinearLayout b1 = makeInfoBlock(matchData.teamBattingFirst, inn1Score, "#1D4ED8", "#F8FAFC");
         scoresRow.addView(b1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         View gap = new View(this);
         gap.setLayoutParams(new LinearLayout.LayoutParams(dp(10), 0));

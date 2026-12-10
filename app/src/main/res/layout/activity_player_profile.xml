@@ -3,7 +3,7 @@
      xmlns:android="http://schemas.android.com/apk/res/android"
      android:layout_height="match_parent"
      android:layout_width="match_parent"
-     android:background="#F0F4F0"
+     android:background="#F1F5F9"
      android:orientation="vertical">
 
     <RelativeLayout
@@ -132,7 +132,7 @@
              android:background="@android:color/transparent"
              android:textSize="12sp"
              android:stateListAnimator="@null"
-             android:textColor="#2E7D32"
+             android:textColor="#2563EB"
              android:letterSpacing="0.06"
              android:layout_weight="1"
              android:id="@+id/tabBowling"
@@ -145,7 +145,7 @@
              android:background="@android:color/transparent"
              android:textSize="12sp"
              android:stateListAnimator="@null"
-             android:textColor="#2E7D32"
+             android:textColor="#2563EB"
              android:letterSpacing="0.06"
              android:layout_weight="1"
              android:id="@+id/tabFielding"

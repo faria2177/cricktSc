@@ -214,7 +214,7 @@ public class PdfManager {
         ArrayList<String[]> bowlers =
                 (inningsNum == 1) ? matchData.bowlerHistoryInn1 : matchData.getAllBowlingStats();
 
-        paint.setColor(Color.parseColor("#1B5E20"));
+        paint.setColor(Color.parseColor("#1D4ED8"));
         canvas.drawRect(10, y, PAGE_WIDTH - 10, y + 25, paint);
         paint.setColor(Color.WHITE);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
@@ -257,7 +257,7 @@ public class PdfManager {
                 20, y, paint);
         y += 30;
 
-        paint.setColor(Color.parseColor("#81C784"));
+        paint.setColor(Color.parseColor("#93C5FD"));
         canvas.drawRect(10, y, PAGE_WIDTH - 10, y + 25, paint);
         paint.setColor(Color.BLACK);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));

@@ -34,45 +34,54 @@ public class MatchHistoryActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#F0F4F8"));
+        root.setBackgroundColor(Color.parseColor("#F1F5F9"));
+        ThemeManager.applyStatusBar(this);
 
-        // ─── Header ───────────────────────────────────────────
+        // ─── Header (light, modern) ───────────────────────────
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setBackgroundColor(Color.parseColor("#1B5E20"));
+        header.setBackgroundColor(Color.WHITE);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(14), dp(16), dp(14));
+        header.setPadding(dp(12), dp(12), dp(16), dp(12));
+        header.setElevation(dp(1));
 
-        TextView btnBack = new TextView(this);
-        btnBack.setText("\u2190");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(22);
-        btnBack.setPadding(0, 0, dp(12), 0);
+        android.widget.FrameLayout btnBack = new android.widget.FrameLayout(this);
+        btnBack.setBackground(pill(Color.parseColor("#F1F5F9"), 12));
+        android.widget.ImageView ivBack = UiIcons.image(this, R.drawable.ic_ui_arrow_left, Color.parseColor("#0F172A"), 20);
+        btnBack.addView(ivBack, new android.widget.FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        backLp.setMargins(0, 0, dp(12), 0);
+        btnBack.setLayoutParams(backLp);
+        btnBack.setContentDescription("Back");
         btnBack.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
         header.addView(btnBack);
 
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        titleCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView tvTitle = new TextView(this);
         tvTitle.setText("Match History");
-        tvTitle.setTextSize(20);
-        tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.WHITE);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tvTitle.setLayoutParams(titleLp);
-        header.addView(tvTitle);
+        tvTitle.setTextSize(19);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvTitle.setTextColor(Color.parseColor("#0F172A"));
+        titleCol.addView(tvTitle);
+        tvSummary = new TextView(this);
+        tvSummary.setTextColor(Color.parseColor("#64748B"));
+        tvSummary.setTextSize(12);
+        titleCol.addView(tvSummary);
+        header.addView(titleCol);
 
-        // Clear All button in header
+        // Clear All — soft red pill with trash icon
         TextView btnClearAll = new TextView(this);
-        btnClearAll.setText("🗑 Clear All");
-        btnClearAll.setTextColor(Color.parseColor("#FFCDD2"));
+        UiIcons.setInline(btnClearAll, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 15, "Clear");
+        btnClearAll.setTextColor(Color.parseColor("#DC2626"));
         btnClearAll.setTextSize(13);
         btnClearAll.setTypeface(null, Typeface.BOLD);
-        btnClearAll.setPadding(dp(10), dp(6), dp(10), dp(6));
-        GradientDrawable clearBtnBg = new GradientDrawable();
-        clearBtnBg.setColor(Color.parseColor("#B71C1C"));
-        clearBtnBg.setCornerRadius(dp(10));
-        btnClearAll.setBackground(clearBtnBg);
+        btnClearAll.setGravity(Gravity.CENTER);
+        btnClearAll.setPadding(dp(12), dp(8), dp(14), dp(8));
+        btnClearAll.setBackground(pill(Color.parseColor("#FEF2F2"), 12));
         btnClearAll.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 showPremiumClearAllDialog();
@@ -82,20 +91,10 @@ public class MatchHistoryActivity extends Activity {
 
         root.addView(header, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // ─── Summary strip ────────────────────────────────────
-        LinearLayout strip = new LinearLayout(this);
-        strip.setBackgroundColor(Color.parseColor("#2E7D32"));
-        strip.setPadding(dp(16), dp(8), dp(16), dp(10));
-        tvSummary = new TextView(this);
-        tvSummary.setTextColor(Color.parseColor("#A5D6A7"));
-        tvSummary.setTextSize(12);
-        strip.addView(tvSummary);
-        root.addView(strip, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
         // ─── Empty state ──────────────────────────────────────
         tvEmpty = new TextView(this);
         tvEmpty.setText("No matches recorded yet.\nStart a new match to see history here.");
-        tvEmpty.setTextColor(Color.parseColor("#90A4AE"));
+        tvEmpty.setTextColor(Color.parseColor("#94A3B8"));
         tvEmpty.setTextSize(15);
         tvEmpty.setGravity(Gravity.CENTER);
         tvEmpty.setPadding(dp(32), dp(80), dp(32), dp(80));
@@ -107,7 +106,7 @@ public class MatchHistoryActivity extends Activity {
         listHistory.setDivider(null);
         listHistory.setDividerHeight(0);
         listHistory.setBackgroundColor(Color.TRANSPARENT);
-        listHistory.setPadding(dp(12), dp(10), dp(12), dp(12));
+        listHistory.setPadding(dp(14), dp(14), dp(14), dp(16));
         listHistory.setClipToPadding(false);
         root.addView(listHistory, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -126,7 +125,7 @@ public class MatchHistoryActivity extends Activity {
             listHistory.setVisibility(View.VISIBLE);
             int completed = 0, inProgress = 0;
             for (MatchData m : matchList) { if (isCompleted(m)) completed++; else inProgress++; }
-            tvSummary.setText(matchList.size() + " matches  \u2022  " + completed + " completed  \u2022  " + inProgress + " in progress");
+            tvSummary.setText(matchList.size() + " matches · " + completed + " completed · " + inProgress + " in progress");
             adapter = new HistoryAdapter(this, matchList);
             listHistory.setAdapter(adapter);
         }
@@ -164,11 +163,7 @@ public class MatchHistoryActivity extends Activity {
         container.setBackground(bgShape);
 
         // Warning icon
-        TextView iconView = new TextView(this);
-        iconView.setText("⚠️");
-        iconView.setTextSize(40);
-        iconView.setGravity(Gravity.CENTER);
-        container.addView(iconView);
+        container.addView(UiIcons.badge(this, R.drawable.ic_ui_alert, Color.parseColor("#F59E0B"), 64, 30, 20));
 
         // Title
         TextView title = new TextView(this);
@@ -282,14 +277,14 @@ public class MatchHistoryActivity extends Activity {
             LinearLayout card = new LinearLayout(ctx);
             card.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cardLp.setMargins(0, 0, 0, dp(10));
+            cardLp.setMargins(0, 0, 0, dp(12));
             card.setLayoutParams(cardLp);
-            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setPadding(dp(16), dp(14), dp(16), dp(14));
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setColor(Color.WHITE);
-            cardBg.setCornerRadius(dp(14));
+            cardBg.setCornerRadius(dp(18));
+            cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
             card.setBackground(cardBg);
-            card.setElevation(dp(2));
 
             // ── Row 1: Date + Badge ───────────────────────────
             LinearLayout row1 = new LinearLayout(ctx);
@@ -297,9 +292,10 @@ public class MatchHistoryActivity extends Activity {
             row1.setGravity(Gravity.CENTER_VERTICAL);
 
             TextView tvDate = new TextView(ctx);
-            tvDate.setText(match.matchDate != null ? "\uD83D\uDCC5  " + match.matchDate : "\uD83D\uDCC5  Unknown date");
-            tvDate.setTextSize(11);
-            tvDate.setTextColor(Color.parseColor("#78909C"));
+            tvDate.setText(match.matchDate != null ? match.matchDate : "Unknown date");
+            tvDate.setTextSize(12);
+            tvDate.setTextColor(Color.parseColor("#64748B"));
+            UiIcons.setStart(tvDate, R.drawable.ic_ui_calendar, Color.parseColor("#94A3B8"), 14, 6);
             LinearLayout.LayoutParams dateLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             tvDate.setLayoutParams(dateLp);
             row1.addView(tvDate);
@@ -307,12 +303,13 @@ public class MatchHistoryActivity extends Activity {
             // Tournament badge
             if (match.isTournamentMatch) {
                 TextView tourBadge = new TextView(ctx);
-                tourBadge.setText("\uD83C\uDFC6 Tournament");
-                tourBadge.setTextSize(10);
+                tourBadge.setText("Tournament");
+                tourBadge.setTextSize(11);
                 tourBadge.setTypeface(null, Typeface.BOLD);
-                tourBadge.setTextColor(Color.WHITE);
-                tourBadge.setBackground(pill(Color.parseColor("#1565C0"), 10));
-                tourBadge.setPadding(dp(7), dp(3), dp(7), dp(3));
+                tourBadge.setTextColor(Color.parseColor("#1D4ED8"));
+                UiIcons.setStart(tourBadge, R.drawable.ic_ui_trophy, Color.parseColor("#1D4ED8"), 12, 4);
+                tourBadge.setBackground(pill(Color.parseColor("#DBEAFE"), 20));
+                tourBadge.setPadding(dp(9), dp(4), dp(10), dp(4));
                 LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 tbLp.setMargins(0, 0, dp(6), 0);
                 tourBadge.setLayoutParams(tbLp);
@@ -322,22 +319,24 @@ public class MatchHistoryActivity extends Activity {
             // Status badge
             TextView tvBadge = new TextView(ctx);
             if (completed) {
-                tvBadge.setText("\u2714 Completed");
-                tvBadge.setTextColor(Color.WHITE);
-                tvBadge.setBackground(pill(Color.parseColor("#2E7D32"), 10));
+                tvBadge.setText("Completed");
+                tvBadge.setTextColor(Color.parseColor("#15803D"));
+                UiIcons.setStart(tvBadge, R.drawable.ic_ui_check_circle, Color.parseColor("#15803D"), 12, 4);
+                tvBadge.setBackground(pill(Color.parseColor("#DCFCE7"), 20));
             } else {
-                tvBadge.setText("\u25CF In Progress");
-                tvBadge.setTextColor(Color.WHITE);
-                tvBadge.setBackground(pill(Color.parseColor("#BF360C"), 10));
+                tvBadge.setText("In Progress");
+                tvBadge.setTextColor(Color.parseColor("#B45309"));
+                UiIcons.setStart(tvBadge, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 12, 4);
+                tvBadge.setBackground(pill(Color.parseColor("#FEF3C7"), 20));
             }
-            tvBadge.setTextSize(10);
+            tvBadge.setTextSize(11);
             tvBadge.setTypeface(null, Typeface.BOLD);
-            tvBadge.setPadding(dp(8), dp(3), dp(8), dp(3));
+            tvBadge.setPadding(dp(9), dp(4), dp(10), dp(4));
             row1.addView(tvBadge);
             card.addView(row1);
 
             // ── Thin divider ──────────────────────────────────
-            card.addView(makeDivider(dp(6), dp(8)));
+            card.addView(makeDivider(dp(12), dp(12)));
 
             // ── Row 2: Teams & Scores ─────────────────────────
             LinearLayout teamsRow = new LinearLayout(ctx);
@@ -352,16 +351,17 @@ public class MatchHistoryActivity extends Activity {
             LinearLayout t1nr = new LinearLayout(ctx);
             t1nr.setOrientation(LinearLayout.HORIZONTAL);
             t1nr.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t1ic = makeCircleIcon(match.team1Name, Color.parseColor("#1B5E20"));
-            LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(28), dp(28));
-            icLp.setMargins(0, 0, dp(6), 0);
+            TextView t1ic = makeCircleIcon(match.team1Name, Color.parseColor("#2563EB"));
+            LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(32), dp(32));
+            icLp.setMargins(0, 0, dp(8), 0);
             t1ic.setLayoutParams(icLp);
             t1nr.addView(t1ic);
             TextView tvT1n = new TextView(ctx);
             tvT1n.setText(match.team1Name != null ? match.team1Name : "Team 1");
             tvT1n.setTextSize(13);
             tvT1n.setTypeface(null, Typeface.BOLD);
-            tvT1n.setTextColor(Color.parseColor("#1A237E"));
+            tvT1n.setTextColor(Color.parseColor("#334155"));
+            tvT1n.setTextSize(14);
             tvT1n.setMaxLines(1);
             t1nr.addView(tvT1n);
             t1.addView(t1nr);
@@ -371,20 +371,22 @@ public class MatchHistoryActivity extends Activity {
                     : match.totalRuns + "/" + match.totalWickets + "  (" + match.currentOvers + "." + match.currentBalls + ")";
             TextView tvT1s = new TextView(ctx);
             tvT1s.setText(t1Score);
-            tvT1s.setTextSize(17);
-            tvT1s.setTypeface(null, Typeface.BOLD);
-            tvT1s.setTextColor(Color.parseColor("#1B5E20"));
+            tvT1s.setTextSize(18);
+            tvT1s.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tvT1s.setTextColor(Color.parseColor("#0F172A"));
             LinearLayout.LayoutParams s1Lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            s1Lp.setMargins(dp(34), dp(2), 0, 0);
+            s1Lp.setMargins(dp(40), dp(2), 0, 0);
             tvT1s.setLayoutParams(s1Lp);
             t1.addView(tvT1s);
             teamsRow.addView(t1);
 
             TextView tvVs = new TextView(ctx);
             tvVs.setText("vs");
-            tvVs.setTextSize(11);
+            tvVs.setTextSize(10);
             tvVs.setTypeface(null, Typeface.BOLD);
-            tvVs.setTextColor(Color.parseColor("#90A4AE"));
+            tvVs.setTextColor(Color.parseColor("#64748B"));
+            tvVs.setBackground(pill(Color.parseColor("#F1F5F9"), 20));
+            tvVs.setPadding(dp(8), dp(3), dp(8), dp(3));
             LinearLayout.LayoutParams vsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             vsLp.setMargins(dp(8), 0, dp(8), 0);
             tvVs.setLayoutParams(vsLp);
@@ -403,14 +405,15 @@ public class MatchHistoryActivity extends Activity {
             tvT2n.setText(match.team2Name != null ? match.team2Name : "Team 2");
             tvT2n.setTextSize(13);
             tvT2n.setTypeface(null, Typeface.BOLD);
-            tvT2n.setTextColor(Color.parseColor("#1A237E"));
+            tvT2n.setTextColor(Color.parseColor("#334155"));
+            tvT2n.setTextSize(14);
             tvT2n.setMaxLines(1);
             LinearLayout.LayoutParams t2nLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             t2nLp.setMargins(0, 0, dp(6), 0);
             tvT2n.setLayoutParams(t2nLp);
             t2nr.addView(tvT2n);
-            TextView t2ic = makeCircleIcon(match.team2Name, Color.parseColor("#1565C0"));
-            t2ic.setLayoutParams(new LinearLayout.LayoutParams(dp(28), dp(28)));
+            TextView t2ic = makeCircleIcon(match.team2Name, Color.parseColor("#7C3AED"));
+            t2ic.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(32)));
             t2nr.addView(t2ic);
             t2.addView(t2nr);
 
@@ -419,12 +422,13 @@ public class MatchHistoryActivity extends Activity {
                     : "Yet to bat";
             TextView tvT2s = new TextView(ctx);
             tvT2s.setText(t2Score);
-            tvT2s.setTextSize(17);
-            tvT2s.setTypeface(null, Typeface.BOLD);
-            tvT2s.setTextColor(Color.parseColor("#1565C0"));
+            boolean t2Batted = match.isSecondInnings;
+            tvT2s.setTextSize(t2Batted ? 18 : 14);
+            tvT2s.setTypeface(t2Batted ? Typeface.create("sans-serif-medium", Typeface.BOLD) : Typeface.DEFAULT);
+            tvT2s.setTextColor(Color.parseColor(t2Batted ? "#0F172A" : "#94A3B8"));
             tvT2s.setGravity(Gravity.END);
             LinearLayout.LayoutParams s2Lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            s2Lp.setMargins(0, dp(2), dp(34), 0);
+            s2Lp.setMargins(0, dp(2), dp(40), 0);
             tvT2s.setLayoutParams(s2Lp);
             t2.addView(tvT2s);
             teamsRow.addView(t2);
@@ -434,40 +438,41 @@ public class MatchHistoryActivity extends Activity {
             // ── Result banner ────────────────────────────────
             if (completed && match.matchStatus != null && !match.matchStatus.isEmpty()) {
                 TextView tvResult = new TextView(ctx);
-                tvResult.setText("\uD83C\uDFC6  " + match.matchStatus);
-                tvResult.setTextSize(12);
+                UiIcons.setInline(tvResult, R.drawable.ic_ui_trophy, Color.parseColor("#15803D"), 15, match.matchStatus);
+                tvResult.setTextSize(13);
                 tvResult.setTypeface(null, Typeface.BOLD);
-                tvResult.setTextColor(Color.parseColor("#1B5E20"));
+                tvResult.setTextColor(Color.parseColor("#15803D"));
                 tvResult.setGravity(Gravity.CENTER);
                 GradientDrawable rb = new GradientDrawable();
-                rb.setColor(Color.parseColor("#E8F5E9"));
-                rb.setCornerRadius(dp(8));
+                rb.setColor(Color.parseColor("#F0FDF4"));
+                rb.setCornerRadius(dp(12));
                 tvResult.setBackground(rb);
                 LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.setMargins(0, dp(8), 0, dp(2));
+                rLp.setMargins(0, dp(12), 0, dp(2));
                 tvResult.setLayoutParams(rLp);
-                tvResult.setPadding(dp(10), dp(7), dp(10), dp(7));
+                tvResult.setPadding(dp(12), dp(9), dp(12), dp(9));
                 card.addView(tvResult);
             } else if (!completed) {
                 TextView tvResult = new TextView(ctx);
-                tvResult.setText("⏳  Match Incomplete — In Progress (Over " + match.currentOvers + "." + match.currentBalls + ")");
-                tvResult.setTextSize(12);
+                UiIcons.setInline(tvResult, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 15,
+                        "Incomplete · Over " + match.currentOvers + "." + match.currentBalls);
+                tvResult.setTextSize(13);
                 tvResult.setTypeface(null, Typeface.BOLD);
-                tvResult.setTextColor(Color.parseColor("#BF360C"));
+                tvResult.setTextColor(Color.parseColor("#B45309"));
                 tvResult.setGravity(Gravity.CENTER);
                 GradientDrawable rb = new GradientDrawable();
-                rb.setColor(Color.parseColor("#FBE9E7"));
-                rb.setCornerRadius(dp(8));
+                rb.setColor(Color.parseColor("#FFFBEB"));
+                rb.setCornerRadius(dp(12));
                 tvResult.setBackground(rb);
                 LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.setMargins(0, dp(8), 0, dp(2));
+                rLp.setMargins(0, dp(12), 0, dp(2));
                 tvResult.setLayoutParams(rLp);
-                tvResult.setPadding(dp(10), dp(7), dp(10), dp(7));
+                tvResult.setPadding(dp(12), dp(9), dp(12), dp(9));
                 card.addView(tvResult);
             }
 
             // ── Thin divider ──────────────────────────────────
-            card.addView(makeDivider(dp(8), dp(6)));
+            card.addView(makeDivider(dp(12), dp(12)));
 
             // ── Action buttons row ────────────────────────────
             LinearLayout actRow = new LinearLayout(ctx);
@@ -475,8 +480,8 @@ public class MatchHistoryActivity extends Activity {
             actRow.setGravity(Gravity.CENTER_VERTICAL);
 
             // Scorecard button
-            Button btnSc = makeActionBtn("\uD83D\uDCCB  Scorecard",
-                    Color.parseColor("#1B5E20"), Color.parseColor("#E8F5E9"), Color.parseColor("#A5D6A7"));
+            TextView btnSc = makeActionBtn(R.drawable.ic_ui_clipboard, "Scorecard",
+                    Color.parseColor("#0F172A"), Color.parseColor("#F1F5F9"), Color.parseColor("#E2E8F0"));
             LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             scLp.setMargins(0, 0, dp(8), 0);
             btnSc.setLayoutParams(scLp);
@@ -491,8 +496,8 @@ public class MatchHistoryActivity extends Activity {
 
             // Resume button — ONLY for incomplete matches
             if (!completed) {
-                Button btnRes = makeActionBtn("\u25B6  Resume",
-                        Color.WHITE, Color.parseColor("#BF360C"), Color.parseColor("#BF360C"));
+                TextView btnRes = makeActionBtn(R.drawable.ic_ui_play_solid, "Resume",
+                        Color.WHITE, Color.parseColor("#2563EB"), Color.parseColor("#2563EB"));
                 btnRes.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 btnRes.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
@@ -511,9 +516,10 @@ public class MatchHistoryActivity extends Activity {
             actRow.addView(spacer);
 
             // Delete button (Premium Dialog Trigger)
-            Button btnDel = makeActionBtn("\uD83D\uDDD1",
-                    Color.parseColor("#B71C1C"), Color.parseColor("#FFEBEE"), Color.parseColor("#FFCDD2"));
-            btnDel.setLayoutParams(new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView btnDel = makeActionBtn(R.drawable.ic_ui_trash, "",
+                    Color.parseColor("#DC2626"), Color.parseColor("#FEF2F2"), Color.parseColor("#FEE2E2"));
+            btnDel.setContentDescription("Delete match");
+            btnDel.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
             btnDel.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     showPremiumDeleteDialog(ctx, match, position);
@@ -542,11 +548,7 @@ public class MatchHistoryActivity extends Activity {
             container.setBackground(bgShape);
 
             // Warning Icon
-            TextView iconView = new TextView(ctx);
-            iconView.setText("🗑️");
-            iconView.setTextSize(36);
-            iconView.setGravity(Gravity.CENTER);
-            container.addView(iconView);
+            container.addView(UiIcons.badge(ctx, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 64, 30, 20));
 
             // Dialog Title
             TextView title = new TextView(ctx);
@@ -630,7 +632,7 @@ public class MatchHistoryActivity extends Activity {
                             if (isCompleted(m)) completed++; 
                             else inProgress++; 
                         }
-                        tvSummary.setText(list.size() + " matches  \u2022  " + completed + " completed  \u2022  " + inProgress + " in progress");
+                        tvSummary.setText(list.size() + " matches · " + completed + " completed · " + inProgress + " in progress");
                     }
                     
                     Toast.makeText(ctx, "Match deleted", Toast.LENGTH_SHORT).show();
@@ -658,29 +660,34 @@ public class MatchHistoryActivity extends Activity {
             TextView ic = new TextView(ctx);
             String initial = (teamName != null && teamName.length() > 0) ? teamName.substring(0, 1).toUpperCase() : "?";
             ic.setText(initial);
-            ic.setTextSize(12);
-            ic.setTextColor(Color.WHITE);
+            ic.setTextSize(13);
+            ic.setTextColor(color);
             ic.setTypeface(null, Typeface.BOLD);
             ic.setGravity(Gravity.CENTER);
             GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(color);
+            bg.setCornerRadius(dp(10));
+            bg.setColor((color & 0x00FFFFFF) | 0x22000000);
             ic.setBackground(bg);
             return ic;
         }
 
-        private Button makeActionBtn(String label, int textColor, int bgColor, int borderColor) {
-            Button btn = new Button(ctx);
-            btn.setText(label);
-            btn.setTextSize(11);
+        private TextView makeActionBtn(int iconRes, String label, int textColor, int bgColor, int borderColor) {
+            TextView btn = new TextView(ctx);
+            UiIcons.setInline(btn, iconRes, textColor, 15, label);
+            btn.setTextSize(13);
             btn.setTextColor(textColor);
             btn.setTypeface(null, Typeface.BOLD);
+            btn.setGravity(Gravity.CENTER);
+            btn.setMinHeight(dp(40));
+            btn.setClickable(true);
+            btn.setFocusable(true);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(bgColor);
-            bg.setCornerRadius(dp(8));
+            bg.setCornerRadius(dp(12));
             bg.setStroke(dp(1), borderColor);
-            btn.setBackground(bg);
-            btn.setPadding(dp(12), dp(6), dp(12), dp(6));
+            btn.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(Color.parseColor("#1A000000")), bg, null));
+            btn.setPadding(label.isEmpty() ? 0 : dp(14), 0, label.isEmpty() ? 0 : dp(16), 0);
             return btn;
         }
 
@@ -689,7 +696,7 @@ public class MatchHistoryActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1);
             lp.setMargins(0, topMargin, 0, bottomMargin);
             d.setLayoutParams(lp);
-            d.setBackgroundColor(Color.parseColor("#ECEFF1"));
+            d.setBackgroundColor(Color.parseColor("#F1F5F9"));
             return d;
         }
     }

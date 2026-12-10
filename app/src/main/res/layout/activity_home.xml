@@ -172,7 +172,7 @@
                         android:layout_marginTop="4dp"
                         android:text="Teams, overs &amp; toss — then score live"
                         android:textSize="13sp"
-                        android:textColor="#D1FAE5" />
+                        android:textColor="#DBEAFE" />
                 </LinearLayout>
 
                 <FrameLayout

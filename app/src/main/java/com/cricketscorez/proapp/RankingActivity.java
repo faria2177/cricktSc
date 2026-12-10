@@ -67,25 +67,25 @@ public class RankingActivity extends Activity {
 
     private void updateTabUI() {
         GradientDrawable activeBg = new GradientDrawable();
-        activeBg.setColor(Color.parseColor("#1B5E20"));
+        activeBg.setColor(Color.parseColor("#1D4ED8"));
         activeBg.setCornerRadius(dp(24));
 
         GradientDrawable inactiveBg = new GradientDrawable();
-        inactiveBg.setColor(Color.parseColor("#E8F5E9"));
+        inactiveBg.setColor(Color.parseColor("#EFF6FF"));
         inactiveBg.setCornerRadius(dp(24));
 
         if (showingBatsmen) {
             tabBat.setBackground(activeBg);
             ((TextView) tabBat.findViewWithTag("label")).setTextColor(Color.WHITE);
             tabBowl.setBackground(inactiveBg);
-            ((TextView) tabBowl.findViewWithTag("label")).setTextColor(Color.parseColor("#1B5E20"));
+            ((TextView) tabBowl.findViewWithTag("label")).setTextColor(Color.parseColor("#1D4ED8"));
             containerTopBatsmen.setVisibility(View.VISIBLE);
             containerTopBowlers.setVisibility(View.GONE);
         } else {
             tabBowl.setBackground(activeBg);
             ((TextView) tabBowl.findViewWithTag("label")).setTextColor(Color.WHITE);
             tabBat.setBackground(inactiveBg);
-            ((TextView) tabBat.findViewWithTag("label")).setTextColor(Color.parseColor("#1B5E20"));
+            ((TextView) tabBat.findViewWithTag("label")).setTextColor(Color.parseColor("#1D4ED8"));
             containerTopBatsmen.setVisibility(View.GONE);
             containerTopBowlers.setVisibility(View.VISIBLE);
         }
@@ -160,9 +160,9 @@ public class RankingActivity extends Activity {
             LinearLayout row = makeRow(rowBg, isTop);
 
             addCell(row, medal,                    40,  isTop ? Color.parseColor("#B8860B") : Color.parseColor("#94A3B8"), true,  Gravity.CENTER);
-            addCell(row, p.name,                    0,  isTop ? Color.parseColor("#1B5E20") : Color.parseColor("#1E293B"), true,  Gravity.START, 1f);
+            addCell(row, p.name,                    0,  isTop ? Color.parseColor("#1D4ED8") : Color.parseColor("#1E293B"), true,  Gravity.START, 1f);
             addCell(row, String.valueOf(p.inns),   38,  Color.parseColor("#64748B"),                                       false, Gravity.CENTER);
-            addCell(row, String.valueOf(p.runs),   48,  isTop ? Color.parseColor("#C62828") : Color.parseColor("#1B5E20"), true,  Gravity.CENTER);
+            addCell(row, String.valueOf(p.runs),   48,  isTop ? Color.parseColor("#C62828") : Color.parseColor("#1D4ED8"), true,  Gravity.CENTER);
             addCell(row, String.valueOf(p.balls),  48,  Color.parseColor("#64748B"),                                       false, Gravity.CENTER);
             addCell(row, String.valueOf(p.fours),  38,  Color.parseColor("#1565C0"),                                       false, Gravity.CENTER);
             addCell(row, String.valueOf(p.sixes),  38,  Color.parseColor("#6A1B9A"),                                       false, Gravity.CENTER);
@@ -195,7 +195,7 @@ public class RankingActivity extends Activity {
             addCell(row, String.valueOf(b.inns),      38,  Color.parseColor("#64748B"),                                       false, Gravity.CENTER);
             addCell(row, String.valueOf(b.wickets),   48,  isTop ? Color.parseColor("#C62828") : Color.parseColor("#1565C0"), true,  Gravity.CENTER);
             addCell(row, String.valueOf(b.runs),      48,  Color.parseColor("#64748B"),                                       false, Gravity.CENTER);
-            addCell(row, String.format("%.1f", avg),  52,  Color.parseColor("#2E7D32"),                                       false, Gravity.CENTER);
+            addCell(row, String.format("%.1f", avg),  52,  Color.parseColor("#2563EB"),                                       false, Gravity.CENTER);
             addCell(row, String.format("%.2f", eco),  52,  Color.parseColor("#E65100"),                                       false, Gravity.CENTER);
 
             containerTopBowlers.addView(row);
@@ -210,7 +210,7 @@ public class RankingActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(12), dp(10), dp(12), dp(10));
         GradientDrawable hBg = new GradientDrawable();
-        hBg.setColor(Color.parseColor("#1B5E20"));
+        hBg.setColor(Color.parseColor("#1D4ED8"));
         hBg.setCornerRadii(new float[]{dp(12),dp(12),dp(12),dp(12),0,0,0,0});
         header.setBackground(hBg);
 
@@ -219,7 +219,7 @@ public class RankingActivity extends Activity {
         for (int i = 0; i < cols.length; i++) {
             TextView tv = new TextView(this);
             tv.setText(cols[i]);
-            tv.setTextColor(Color.parseColor("#A5D6A7"));
+            tv.setTextColor(Color.parseColor("#BFDBFE"));
             tv.setTextSize(11);
             tv.setTypeface(null, Typeface.BOLD);
             tv.setGravity(i == 1 ? Gravity.START : Gravity.CENTER);
@@ -273,7 +273,7 @@ public class RankingActivity extends Activity {
     private void addDivider(LinearLayout container) {
         View v = new View(this);
         v.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        v.setBackgroundColor(Color.parseColor("#E8F5E9"));
+        v.setBackgroundColor(Color.parseColor("#EFF6FF"));
         container.addView(v);
     }
 

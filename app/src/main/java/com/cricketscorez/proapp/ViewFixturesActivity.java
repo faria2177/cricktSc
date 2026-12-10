@@ -102,7 +102,7 @@ public class ViewFixturesActivity extends Activity {
             addTournamentHeader();
 
             // Sections
-            addSectionHeader("⚽  Group Stage", "#1B5E20");
+            addSectionHeader("⚽  Group Stage", "#1D4ED8");
             displayMatches(savedData.optJSONArray("MatchesGroup"));
 
             addSectionHeader("⚡  Quarter Finals", "#1565C0");
@@ -139,7 +139,7 @@ public class ViewFixturesActivity extends Activity {
         msg.setText("No Fixtures Saved Yet");
         msg.setTextSize(18);
         msg.setTypeface(null, Typeface.BOLD);
-        msg.setTextColor(Color.parseColor("#1B5E20"));
+        msg.setTextColor(Color.parseColor("#1D4ED8"));
         msg.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(12), 0, dp(6));
@@ -166,7 +166,7 @@ public class ViewFixturesActivity extends Activity {
 
         GradientDrawable hBg = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1B5E20"), Color.parseColor("#2E7D32")});
+            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#2563EB")});
         hBg.setCornerRadius(dp(16));
         header.setBackground(hBg);
         header.setPadding(dp(20), dp(20), dp(20), dp(20));
@@ -196,7 +196,7 @@ public class ViewFixturesActivity extends Activity {
         TextView tvSub = new TextView(this);
         tvSub.setText("MATCH FIXTURES");
         tvSub.setTextSize(11);
-        tvSub.setTextColor(Color.parseColor("#A5D6A7"));
+        tvSub.setTextColor(Color.parseColor("#BFDBFE"));
         tvSub.setGravity(Gravity.CENTER);
         tvSub.setTypeface(null, Typeface.BOLD);
         tvSub.setLetterSpacing(0.15f);
@@ -357,10 +357,10 @@ public class ViewFixturesActivity extends Activity {
         paint.setAntiAlias(true);
 
         // Header
-        paint.setColor(Color.parseColor("#1B5E20"));
+        paint.setColor(Color.parseColor("#1D4ED8"));
         canvas.drawRect(0, 0, 595, 80, paint);
 
-        paint.setColor(Color.parseColor("#A5D6A7"));
+        paint.setColor(Color.parseColor("#BFDBFE"));
         paint.setTextSize(11);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
@@ -395,7 +395,7 @@ public class ViewFixturesActivity extends Activity {
     }
 
     private int drawSectionToPdf(Canvas canvas, Paint paint, String title, JSONArray matches, int startY) throws Exception {
-        paint.setColor(Color.parseColor("#2E7D32"));
+        paint.setColor(Color.parseColor("#2563EB"));
         canvas.drawRect(20, startY, 575, startY + 26, paint);
         paint.setColor(Color.WHITE);
         paint.setTextSize(12);
@@ -424,7 +424,7 @@ public class ViewFixturesActivity extends Activity {
             String t2 = (idx2 > 0 && idx2 < allTeams.size()) ? allTeams.get(idx2) : "TBD";
             num++;
 
-            paint.setColor(alt ? Color.parseColor("#F1F8E9") : Color.parseColor("#FAFAFA"));
+            paint.setColor(alt ? Color.parseColor("#F8FAFC") : Color.parseColor("#FAFAFA"));
             canvas.drawRect(20, startY - 14, 575, startY + 14, paint);
             alt = !alt;
 
@@ -458,7 +458,7 @@ public class ViewFixturesActivity extends Activity {
             paint.setTextAlign(Paint.Align.LEFT);
             canvas.drawText(t2, 385, startY, paint);
 
-            paint.setColor(Color.parseColor("#E8F5E9"));
+            paint.setColor(Color.parseColor("#EFF6FF"));
             paint.setStrokeWidth(1);
             canvas.drawLine(20, startY + 14, 575, startY + 14, paint);
             startY += 30;

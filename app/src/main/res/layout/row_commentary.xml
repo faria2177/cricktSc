@@ -17,14 +17,14 @@
         android:text="0.1"
         android:textSize="11sp"
         android:textStyle="bold"
-        android:textColor="#2E7D32"
+        android:textColor="#2563EB"
         android:gravity="center"
         android:background="@drawable/bg_stat_pill"/>
 
     <View
         android:layout_width="1dp"
         android:layout_height="36dp"
-        android:background="#E8F5E9"
+        android:background="#EFF6FF"
         android:layout_marginHorizontal="12dp"/>
 
     <TextView
