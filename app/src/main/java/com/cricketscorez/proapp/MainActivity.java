@@ -944,6 +944,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        syncTeamRosters(false);   // ম্যাচ মাঝপথে ছেড়ে দিলেও খেলোয়াড়রা দলে থাকবে
         // 🔥 BUG FIX: matchStatus এ "won"/"Tied" থাকলে Incomplete লেখা হবে না
         String status = matchData.matchStatus;
         boolean isMatchOver = status != null && (
@@ -1006,6 +1007,7 @@ public class MainActivity extends Activity {
 				if (newBowler != null) {
 					if (requestCode == REQUEST_CODE_NEW_BOWLER) {
 						matchData.saveBowler();
+						syncTeamRosters(false);   // আগের বোলার দলে যোগ (নতুনজন পরের সিঙ্কে)
 						matchData.isOverFinished = false;
 						setScoringButtonsEnabled(true);
 						swapBatsmenNames();
@@ -1111,6 +1113,7 @@ public class MainActivity extends Activity {
 				}
 
 				matchData.fallOfWickets.add(matchData.getScoreString() + " (" + outBat + ", " + matchData.getOversString() + ")");
+				syncTeamRosters(false);   // নতুন ব্যাটার দলে যোগ
 
 				cbWide.setChecked(false);
 				cbNoBall.setChecked(false);
@@ -1321,170 +1324,197 @@ public class MainActivity extends Activity {
     }
 
     private void showInningsBreakDialog() {
-        String bowlingTeam = matchData.teamBattingSecond;
+        syncTeamRosters(true);   // ইনিংসে আসা সব ব্যাটার/বোলার দলে যোগ
+
+        String chasingTeam = matchData.teamBattingSecond;
         String battingTeam = matchData.teamBattingFirst;
-        int score         = matchData.totalRuns;
-        int wickets       = matchData.totalWickets;
-        int target        = score + 1;
-        String overs      = matchData.totalOvers;
-        String scored     = matchData.getOversString();
-        // ✅ FIX #5: totalOvers string parse করতে গিয়ে crash হতে পারে — try-catch দিয়ে সুরক্ষিত করা হয়েছে।
-        int totalOversInt = 20;
-        try { totalOversInt = Integer.parseInt(overs); } catch (NumberFormatException ignored) {}
+        int target         = matchData.totalRuns + 1;
+        int totalOversInt  = 20;
+        try { totalOversInt = Integer.parseInt(matchData.totalOvers); } catch (NumberFormatException ignored) {}
+        int balls = totalOversInt * 6;
         double rrr = totalOversInt > 0 ? (double) target / totalOversInt : 0.0;
 
-        // ── Custom Dialog ────────────────────────────────────────────────
         final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCancelable(false);
 
-        // Root card
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24), dp(0), dp(24), dp(24));
+        LinearLayout root = mdCard();
+        root.addView(mdBadge(R.drawable.ic_ui_cricket, 0xFF2563EB));
+        root.addView(mdTag("INNINGS BREAK", 0xFF1D4ED8, 0xFFDBEAFE));
+        root.addView(mdTitle("1st Innings Complete"));
 
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE);
-        rootBg.setCornerRadius(dp(20));
-        root.setBackground(rootBg);
-
-        // ── Green header strip ──────────────────────────────────────────
-        LinearLayout headerStrip = new LinearLayout(this);
-        headerStrip.setOrientation(LinearLayout.VERTICAL);
-        headerStrip.setGravity(Gravity.CENTER);
-        headerStrip.setPadding(dp(20), dp(20), dp(20), dp(20));
-        GradientDrawable hBg = new GradientDrawable();
-        hBg.setColor(Color.parseColor("#1D4ED8"));
-        int[] radii = {dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0};
-        hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
-        headerStrip.setBackground(hBg);
-
-        TextView tvIcon = new TextView(this);
-        tvIcon.setText("🏏");
-        tvIcon.setTextSize(36);
-        tvIcon.setGravity(Gravity.CENTER);
-        headerStrip.addView(tvIcon);
-
-        TextView tvTitle = new TextView(this);
-        tvTitle.setText("1st Innings Complete!");
-        tvTitle.setTextSize(18);
-        tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.WHITE);
-        tvTitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.setMargins(0, dp(6), 0, 0);
-        tvTitle.setLayoutParams(titleLp);
-        headerStrip.addView(tvTitle);
-
-        root.addView(headerStrip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // ── Score summary box ───────────────────────────────────────────
+        // Score block
         LinearLayout scoreBox = new LinearLayout(this);
         scoreBox.setOrientation(LinearLayout.VERTICAL);
         scoreBox.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbLp.setMargins(0, dp(18), 0, 0);
-        scoreBox.setLayoutParams(sbLp);
-        GradientDrawable sbBg = new GradientDrawable();
-        sbBg.setColor(Color.parseColor("#F8FAFC"));
-        sbBg.setCornerRadius(dp(12));
-        scoreBox.setBackground(sbBg);
+        scoreBox.setBackground(mdRound(0xFFF8FAFC, 16, 0xFFE2E8F0));
         scoreBox.setPadding(dp(16), dp(14), dp(16), dp(14));
-
-        TextView tvTeam = new TextView(this);
-        tvTeam.setText(battingTeam);
-        tvTeam.setTextSize(13);
-        tvTeam.setTypeface(null, Typeface.BOLD);
-        tvTeam.setTextColor(Color.parseColor("#2563EB"));
-        tvTeam.setGravity(Gravity.CENTER);
-        scoreBox.addView(tvTeam);
-
-        TextView tvScore = new TextView(this);
-        tvScore.setText(score + "/" + wickets);
-        tvScore.setTextSize(36);
-        tvScore.setTypeface(null, Typeface.BOLD);
-        tvScore.setTextColor(Color.parseColor("#1D4ED8"));
-        tvScore.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scLp.setMargins(0, dp(2), 0, 0);
-        tvScore.setLayoutParams(scLp);
+        scoreBox.addView(mdText(battingTeam, 14, 0xFF64748B, true));
+        TextView tvScore = mdText(matchData.totalRuns + "/" + matchData.totalWickets, 38, 0xFF0F172A, true);
+        tvScore.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         scoreBox.addView(tvScore);
+        scoreBox.addView(mdText(oversOnly(matchData.getOversString()) + " overs", 13, 0xFF64748B, false));
+        LinearLayout.LayoutParams sbLp = mdFull();
+        sbLp.setMargins(0, dp(18), 0, 0);
+        root.addView(scoreBox, sbLp);
 
-        TextView tvOvers = new TextView(this);
-        tvOvers.setText("(" + scored + " overs)");
-        tvOvers.setTextSize(12);
-        tvOvers.setTextColor(Color.parseColor("#558B2F"));
-        tvOvers.setGravity(Gravity.CENTER);
-        scoreBox.addView(tvOvers);
+        // Target / Req. rate tiles
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tLp = mdFull();
+        tLp.setMargins(0, dp(12), 0, 0);
+        root.addView(tiles, tLp);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l1.setMargins(0, 0, dp(6), 0);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l2.setMargins(dp(6), 0, 0, 0);
+        tiles.addView(mdStatTile(R.drawable.ic_ui_target, "Target", String.valueOf(target), 0xFFD97706, 0xFFFFFBEB), l1);
+        tiles.addView(mdStatTile(R.drawable.ic_ui_trending, "Req. rate", String.format(java.util.Locale.US, "%.2f", rrr), 0xFF2563EB, 0xFFEFF6FF), l2);
 
-        root.addView(scoreBox);
+        TextView tvChase = mdText(chasingTeam + " need " + target + " runs from " + balls + " balls", 14, 0xFF475569, false);
+        tvChase.setPadding(0, dp(14), 0, 0);
+        root.addView(tvChase, mdFull());
 
-        // ── Target row ──────────────────────────────────────────────────
-        LinearLayout targetRow = new LinearLayout(this);
-        targetRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trLp.setMargins(0, dp(14), 0, 0);
-        targetRow.setLayoutParams(trLp);
-
-        // Target block
-        LinearLayout tBlock = makeInfoBlock("🎯 Target", String.valueOf(target), "#E65100", "#FFF3E0");
-        targetRow.addView(tBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        View sep = new View(this);
-        sep.setLayoutParams(new LinearLayout.LayoutParams(dp(10), 0));
-        targetRow.addView(sep);
-
-        // RRR block
-        LinearLayout rrrBlock = makeInfoBlock("⚡ Req. Rate", String.format("%.2f", rrr), "#1565C0", "#E3F2FD");
-        targetRow.addView(rrrBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        root.addView(targetRow);
-
-        // ── Chasing team label ──────────────────────────────────────────
-        TextView tvChase = new TextView(this);
-        tvChase.setText(bowlingTeam + " need " + target + " runs in " + overs + " overs");
-        tvChase.setTextSize(13);
-        tvChase.setTextColor(Color.parseColor("#546E7A"));
-        tvChase.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cLp.setMargins(0, dp(14), 0, 0);
-        tvChase.setLayoutParams(cLp);
-        root.addView(tvChase);
-
-        // ── CTA Button ──────────────────────────────────────────────────
-        TextView btnStart = new TextView(this);
-        btnStart.setText("Start 2nd Innings  ▶");
-        btnStart.setTextSize(15);
-        btnStart.setTypeface(null, Typeface.BOLD);
-        btnStart.setTextColor(Color.WHITE);
-        btnStart.setGravity(Gravity.CENTER);
-        btnStart.setPadding(dp(20), dp(14), dp(20), dp(14));
-        GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(Color.parseColor("#1D4ED8"));
-        btnBg.setCornerRadius(dp(12));
-        btnStart.setBackground(btnBg);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        btnLp.setMargins(0, dp(20), 0, 0);
-        btnStart.setLayoutParams(btnLp);
-        btnStart.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                dialog.dismiss();
-                Intent i = new Intent(MainActivity.this, PlayerSelectionActivity.class);
-                i.putExtra("IS_SECOND_INNINGS", true);
-                i.putExtra("BATTING_TEAM", matchData.teamBattingSecond);
-                i.putExtra("BOWLING_TEAM", matchData.teamBattingFirst);
-                startActivityForResult(i, REQUEST_CODE_SECOND_INNINGS);
-            }
+        TextView btnStart = mdButton("Start 2nd Innings", R.drawable.ic_ui_play_solid, true);
+        btnStart.setOnClickListener(v -> {
+            dialog.dismiss();
+            Intent i = new Intent(MainActivity.this, PlayerSelectionActivity.class);
+            i.putExtra("IS_SECOND_INNINGS", true);
+            i.putExtra("BATTING_TEAM", matchData.teamBattingSecond);
+            i.putExtra("BOWLING_TEAM", matchData.teamBattingFirst);
+            startActivityForResult(i, REQUEST_CODE_SECOND_INNINGS);
         });
-        root.addView(btnStart);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        bLp.setMargins(0, dp(20), 0, 0);
+        root.addView(btnStart, bLp);
 
-        dialog.setContentView(root);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.88f), ViewGroup.LayoutParams.WRAP_CONTENT);
+        mdShow(dialog, root);
+    }
+
+    // ── Modern dialog helpers (innings break / match result) ───────────────
+    private GradientDrawable mdRound(int color, int radiusDp, int strokeColor) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) g.setStroke(dp(1), strokeColor);
+        return g;
+    }
+
+    private LinearLayout.LayoutParams mdFull() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private LinearLayout mdCard() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setBackground(mdRound(0xFFFFFFFF, 24, 0));       // background আগে
+        root.setPadding(dp(22), dp(24), dp(22), dp(20));      // padding পরে
+        return root;
+    }
+
+    private View mdBadge(int icon, int color) {
+        android.widget.FrameLayout b = UiIcons.badge(this, icon, color, 60, 30, 18);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(60), dp(60));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private View mdTag(String text, int fg, int bg) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(10);
+        t.setLetterSpacing(0.12f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(fg);
+        t.setBackground(mdRound(bg, 20, 0));
+        t.setPadding(dp(10), dp(3), dp(10), dp(3));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, dp(14), 0, 0);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private View mdTitle(String text) {
+        TextView t = mdText(text, 21, 0xFF0F172A, true);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        t.setPadding(0, dp(8), 0, 0);
+        t.setLayoutParams(mdFull());
+        return t;
+    }
+
+    private TextView mdText(String text, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
+    private LinearLayout mdStatTile(int icon, String label, String value, int color, int bg) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(mdRound(bg, 14, 0));
+        box.setPadding(dp(10), dp(12), dp(10), dp(12));
+        TextView tl = mdText("", 12, color, true);
+        UiIcons.setInline(tl, icon, color, 14, label);
+        box.addView(tl);
+        TextView tv = mdText(value, 24, color, true);
+        tv.setPadding(0, dp(2), 0, 0);
+        box.addView(tv);
+        return box;
+    }
+
+    private TextView mdButton(String text, int icon, boolean primary) {
+        TextView b = mdText("", 15, primary ? Color.WHITE : 0xFF334155, true);
+        UiIcons.setInline(b, icon, primary ? Color.WHITE : 0xFF334155, 16, text);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(primary ? 0x33FFFFFF : 0x1A0F172A),
+                mdRound(primary ? 0xFF2563EB : 0xFFF1F5F9, 14, 0), null));
+        b.setClickable(true);
+        return b;
+    }
+
+    private void mdShow(Dialog d, View root) {
+        d.setContentView(root);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.88f), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
-        dialog.show();
+        d.show();
+    }
+
+    /** "x.y / 20" → "x.y" */
+    private static String oversOnly(String overs) {
+        if (overs == null) return "0.0";
+        String o = overs.trim();
+        int slash = o.indexOf('/');
+        if (slash > 0) o = o.substring(0, slash).trim();
+        return o.isEmpty() ? "0.0" : o;
+    }
+
+    private LinearLayout mdTeamTile(String team, String score, String overs, boolean winner) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(mdRound(winner ? 0xFFEFF6FF : 0xFFF8FAFC, 16, winner ? 0xFF93C5FD : 0xFFE2E8F0));
+        box.setPadding(dp(10), dp(12), dp(10), dp(12));
+        TextView tTeam = mdText(team, 13, winner ? 0xFF1D4ED8 : 0xFF64748B, true);
+        tTeam.setSingleLine(true);
+        tTeam.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (winner) UiIcons.setInline(tTeam, R.drawable.ic_ui_crown, 0xFFF59E0B, 13, team);
+        box.addView(tTeam);
+        TextView tScore = mdText(score, 24, 0xFF0F172A, true);
+        tScore.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tScore.setPadding(0, dp(4), 0, 0);
+        box.addView(tScore);
+        box.addView(mdText(overs + " ov", 12, 0xFF64748B, false));
+        return box;
     }
 
     // Helper: small info block card
@@ -1539,158 +1569,127 @@ public class MainActivity extends Activity {
         }
         FirebaseSync.saveMatchHistory(matchData, message);
 
+        syncTeamRosters(true);   // ম্যাচে আসা সব খেলোয়াড় দলে যোগ (Teams-এ দেখা যাবে)
+
         final Dialog resultDialog = new Dialog(this);
         resultDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         resultDialog.setCancelable(false);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(24), dp(0), dp(24), dp(24));
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE);
-        rootBg.setCornerRadius(dp(20));
-        root.setBackground(rootBg);
+        boolean isTied = message != null && message.toLowerCase(java.util.Locale.ROOT).contains("tie");
+        String result = message == null ? "" : message.trim();
+        if (result.endsWith("!")) result = result.substring(0, result.length() - 1);
 
-        boolean isTied = message.toLowerCase().contains("tied");
-        int headerColor = isTied ? Color.parseColor("#E65100") : Color.parseColor("#1D4ED8");
+        LinearLayout root = mdCard();
+        root.addView(mdBadge(isTied ? R.drawable.ic_ui_users : R.drawable.ic_ui_trophy, isTied ? 0xFF7C3AED : 0xFFD97706));
+        root.addView(mdTag(isTied ? "MATCH TIED" : "MATCH COMPLETE", isTied ? 0xFF6D28D9 : 0xFFB45309, isTied ? 0xFFEDE9FE : 0xFFFEF3C7));
+        root.addView(mdTitle(result));
 
-        // Header strip
-        LinearLayout headerStrip = new LinearLayout(this);
-        headerStrip.setOrientation(LinearLayout.VERTICAL);
-        headerStrip.setGravity(Gravity.CENTER);
-        headerStrip.setPadding(dp(20), dp(22), dp(20), dp(18));
-        GradientDrawable hBg = new GradientDrawable();
-        hBg.setColor(headerColor);
-        hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
-        headerStrip.setBackground(hBg);
+        String t1 = matchData.teamBattingFirst, t2 = matchData.teamBattingSecond;
+        String low = result.toLowerCase(java.util.Locale.ROOT);
+        boolean w1 = t1 != null && low.startsWith(t1.toLowerCase(java.util.Locale.ROOT) + " won");
+        boolean w2 = t2 != null && low.startsWith(t2.toLowerCase(java.util.Locale.ROOT) + " won");
 
-        TextView tvTrophy = new TextView(this);
-        tvTrophy.setText(isTied ? "\uD83E\uDD1D" : "\uD83C\uDFC6");
-        tvTrophy.setTextSize(44);
-        tvTrophy.setGravity(Gravity.CENTER);
-        headerStrip.addView(tvTrophy);
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tLp = mdFull();
+        tLp.setMargins(0, dp(18), 0, 0);
+        root.addView(tiles, tLp);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l1.setMargins(0, 0, dp(6), 0);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l2.setMargins(dp(6), 0, 0, 0);
+        tiles.addView(mdTeamTile(t1, matchData.scoreInn1, oversOnly(matchData.oversInn1), w1), l1);
+        tiles.addView(mdTeamTile(t2, matchData.getScoreString(), oversOnly(matchData.getOversString()), w2), l2);
 
-        TextView tvHeading = new TextView(this);
-        tvHeading.setText(isTied ? "Match Tied!" : "Match Complete!");
-        tvHeading.setTextSize(20);
-        tvHeading.setTypeface(null, Typeface.BOLD);
-        tvHeading.setTextColor(Color.WHITE);
-        tvHeading.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hLp.setMargins(0, dp(8), 0, 0);
-        tvHeading.setLayoutParams(hLp);
-        headerStrip.addView(tvHeading);
-        root.addView(headerStrip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView tvSaved = mdText("", 13, 0xFF64748B, false);
+        UiIcons.setInline(tvSaved, R.drawable.ic_ui_check_circle, 0xFF16A34A, 15, "Saved to match history");
+        tvSaved.setPadding(0, dp(14), 0, 0);
+        root.addView(tvSaved, mdFull());
 
-        // Result banner
-        LinearLayout resultBox = new LinearLayout(this);
-        resultBox.setOrientation(LinearLayout.VERTICAL);
-        resultBox.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rbLp.setMargins(0, dp(20), 0, 0);
-        resultBox.setLayoutParams(rbLp);
-        GradientDrawable rbBg = new GradientDrawable();
-        rbBg.setColor(isTied ? Color.parseColor("#FFF3E0") : Color.parseColor("#F8FAFC"));
-        rbBg.setCornerRadius(dp(12));
-        resultBox.setBackground(rbBg);
-        resultBox.setPadding(dp(16), dp(16), dp(16), dp(16));
-        TextView tvResult = new TextView(this);
-        tvResult.setText(message);
-        tvResult.setTextSize(17);
-        tvResult.setTypeface(null, Typeface.BOLD);
-        tvResult.setTextColor(isTied ? Color.parseColor("#E65100") : Color.parseColor("#1D4ED8"));
-        tvResult.setGravity(Gravity.CENTER);
-        resultBox.addView(tvResult);
-        root.addView(resultBox);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams aLp = mdFull();
+        aLp.setMargins(0, dp(20), 0, 0);
+        root.addView(actions, aLp);
 
-        // Score summary row
-        LinearLayout scoresRow = new LinearLayout(this);
-        scoresRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        srLp.setMargins(0, dp(14), 0, 0);
-        scoresRow.setLayoutParams(srLp);
-        String inn1Score = (matchData.scoreInn1 != null && !matchData.scoreInn1.isEmpty())
-                ? matchData.scoreInn1 + "\n(" + matchData.oversInn1 + ")" : matchData.getScoreString();
-        String inn2Score = matchData.getScoreString() + "\n(" + matchData.getOversString() + ")";
-        LinearLayout b1 = makeInfoBlock(matchData.teamBattingFirst, inn1Score, "#1D4ED8", "#F8FAFC");
-        scoresRow.addView(b1, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        View gap = new View(this);
-        gap.setLayoutParams(new LinearLayout.LayoutParams(dp(10), 0));
-        scoresRow.addView(gap);
-        LinearLayout b2 = makeInfoBlock(matchData.teamBattingSecond, inn2Score, "#1565C0", "#E3F2FD");
-        scoresRow.addView(b2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(scoresRow);
+        TextView btnShare = mdButton("Share", R.drawable.ic_ui_share, false);
+        btnShare.setOnClickListener(v -> MatchShareManager.showShareDialog(MainActivity.this, matchData));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+        sLp.setMargins(0, 0, dp(6), 0);
+        actions.addView(btnShare, sLp);
 
-        // Saved label
-        TextView tvSaved = new TextView(this);
-        tvSaved.setText("\u2705  Match saved to history");
-        tvSaved.setTextSize(12);
-        tvSaved.setTextColor(Color.parseColor("#78909C"));
-        tvSaved.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        svLp.setMargins(0, dp(14), 0, 0);
-        tvSaved.setLayoutParams(svLp);
-        root.addView(tvSaved);
-
-        // Action Buttons Row (Share Result + Done)
-        LinearLayout actionsRow = new LinearLayout(this);
-        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actLp.setMargins(0, dp(20), 0, 0);
-        actionsRow.setLayoutParams(actLp);
-
-        // Share Button
-        Button btnShareResult = new Button(this);
-        btnShareResult.setText("📤  Share");
-        btnShareResult.setTextSize(14);
-        btnShareResult.setTypeface(null, Typeface.BOLD);
-        btnShareResult.setTextColor(Color.parseColor("#1E293B"));
-        btnShareResult.setAllCaps(false);
-        GradientDrawable shareBg = new GradientDrawable();
-        shareBg.setColor(Color.parseColor("#F1F5F9"));
-        shareBg.setCornerRadius(dp(12));
-        shareBg.setStroke(dp(1), Color.parseColor("#CBD5E1"));
-        btnShareResult.setBackground(shareBg);
-        LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        shareLp.setMargins(0, 0, dp(8), 0);
-        btnShareResult.setLayoutParams(shareLp);
-        btnShareResult.setOnClickListener(v -> MatchShareManager.showShareDialog(MainActivity.this, matchData));
-        actionsRow.addView(btnShareResult);
-
-        // OK button
-        Button btnOk = new Button(this);
-        btnOk.setText("Done  ✔");
-        btnOk.setTextSize(14);
-        btnOk.setTypeface(null, Typeface.BOLD);
-        btnOk.setTextColor(Color.WHITE);
-        btnOk.setAllCaps(false);
-        GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setColor(headerColor);
-        btnBg.setCornerRadius(dp(12));
-        btnOk.setBackground(btnBg);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(0, dp(48), 1.2f);
-        btnOk.setLayoutParams(btnLp);
-        btnOk.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                // Clear live match progress from Room on match completion
-                com.cricketscorez.proapp.room.LiveMatchProgressRepository.clearMatchProgress(MainActivity.this, matchData.matchId);
-                // 🔥 LIVE SCORE: Match শেষে Done চাপলে LiveScoreManager cleanup করুন
-                LiveScoreManager.getInstance().cleanup();
-                resultDialog.dismiss();
-                finish();
-            }
+        TextView btnDone = mdButton("Done", R.drawable.ic_ui_check, true);
+        btnDone.setOnClickListener(v -> {
+            // Clear live match progress from Room on match completion
+            com.cricketscorez.proapp.room.LiveMatchProgressRepository.clearMatchProgress(MainActivity.this, matchData.matchId);
+            // 🔥 LIVE SCORE: Match শেষে Done চাপলে LiveScoreManager cleanup করুন
+            LiveScoreManager.getInstance().cleanup();
+            resultDialog.dismiss();
+            finish();
         });
-        actionsRow.addView(btnOk);
-        root.addView(actionsRow);
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(0, dp(52), 1.3f);
+        dLp.setMargins(dp(6), 0, 0, 0);
+        actions.addView(btnDone, dLp);
 
-        resultDialog.setContentView(root);
-        if (resultDialog.getWindow() != null) {
-            resultDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            resultDialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.88f), ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        resultDialog.show();
+        mdShow(resultDialog, root);
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Team roster sync — ম্যাচে যারা ব্যাট/বল করেছে, সবাই দলের তালিকায় যোগ হয়
+    //  (আগে শুধু ২ ওপেনার আর প্রথম বোলার যোগ হতো)
+    // ─────────────────────────────────────────────────────────────────────────
+    private static String cleanPlayerName(String raw) {
+        if (raw == null) return "";
+        String n = raw.split("\n", 2)[0].replace("*", "").trim();
+        if (n.contains("(")) n = n.substring(0, n.indexOf("(")).trim();
+        return n;
+    }
+
+    private void addNames(java.util.LinkedHashSet<String> set, java.util.List<String[]> rows) {
+        if (rows == null) return;
+        for (String[] r : rows) {
+            if (r == null || r.length == 0) continue;
+            String n = cleanPlayerName(r[0]);
+            if (!n.isEmpty() && !n.equalsIgnoreCase("Bowler") && !n.equalsIgnoreCase("Batsman")) set.add(n);
+        }
+    }
+
+    private void mergeRoster(String team, java.util.Collection<String> names, boolean pushCloud) {
+        if (team == null || team.trim().isEmpty() || names.isEmpty()) return;
+        ArrayList<String> roster = DataManager.getPlayers(this, team);
+        if (roster == null) roster = new ArrayList<>();
+        boolean changed = false;
+        for (String n : names) {
+            boolean exists = false;
+            for (String r : roster) if (r != null && r.trim().equalsIgnoreCase(n)) { exists = true; break; }
+            if (!exists) { roster.add(n); changed = true; }
+        }
+        if (changed) {
+            DataManager.saveTeam(this, team, roster);
+            if (pushCloud) FirebaseSync.upsertTeam(team, roster);
+        }
+    }
+
+    /** batting-first দল = ১ম ইনিংসের ব্যাটার + ২য় ইনিংসের বোলার; উল্টোটা অন্য দলের। */
+    private void syncTeamRosters(boolean pushCloud) {
+        if (matchData == null) return;
+        try {
+            java.util.LinkedHashSet<String> first = new java.util.LinkedHashSet<>();
+            java.util.LinkedHashSet<String> second = new java.util.LinkedHashSet<>();
+            if (matchData.isSecondInnings) {
+                addNames(first, matchData.batsmanHistoryInn1);
+                addNames(second, matchData.bowlerHistoryInn1);
+                addNames(second, matchData.getAllBattingStats());
+                addNames(first, matchData.getAllBowlingStats());
+            } else {
+                addNames(first, matchData.getAllBattingStats());
+                addNames(second, matchData.getAllBowlingStats());
+            }
+            mergeRoster(matchData.teamBattingFirst, first, pushCloud);
+            mergeRoster(matchData.teamBattingSecond, second, pushCloud);
+        } catch (Exception ignored) { /* রোস্টার সিঙ্ক ব্যর্থ হলেও স্কোরিং চলবে */ }
+    }
+
     private void saveMatchDataToProfiles() {
         if(matchData.strikerName != null) 
             matchData.saveBatsman(matchData.strikerName, matchData.strikerRuns, matchData.strikerBalls, matchData.striker4s, matchData.striker6s);
