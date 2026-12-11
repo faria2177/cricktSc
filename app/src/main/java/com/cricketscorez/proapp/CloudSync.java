@@ -52,7 +52,8 @@ public final class CloudSync {
             "TournamentResult",
             "TournamentSettings",
             "AppSettings",
-            "AppTheme"
+            "AppTheme",
+            "MatchRules"            // Advanced match settings
     };
 
     /** লোকাল মেটা (ক্লাউডে যায় না)। */

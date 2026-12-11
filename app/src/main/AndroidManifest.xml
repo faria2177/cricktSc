@@ -140,6 +140,7 @@
             android:exported="false"
             android:label="Fall of wicket" />
 
+        <activity android:name=".MatchRulesActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".MatchSettingsActivity"
             android:exported="false"
             android:label="Settings"/>

@@ -156,6 +156,7 @@ public class MainActivity extends Activity {
             String bowler = intent.getStringExtra("BOWLER");
 
             matchData = new MatchData(team1, team2, totalOvers);
+            MatchRules.applyTo(this, matchData);   // Advanced match settings (players, no ball, wide)
             matchData.strikerName = strikerName;
             matchData.nonStrikerName = nonStrikerName;
             matchData.switchBowler(intent.getStringExtra("BOWLER"));
@@ -647,7 +648,7 @@ public class MainActivity extends Activity {
             double overs1 = totalOversAllotted; // ১ম ইনিংস সবসময় অল-আউট বা পূর্ণ কোটা
             double overs2;
             if (matchData.isSecondInnings) {
-                boolean team2AllOutOrFullQuota = (matchData.totalWickets >= 10) || matchData.isInningsFinished();
+                boolean team2AllOutOrFullQuota = (matchData.totalWickets >= matchData.maxWickets()) || matchData.isInningsFinished();
                 overs2 = team2AllOutOrFullQuota ? totalOversAllotted : (matchData.ballsBowled / 6.0);
             } else {
                 overs2 = 0.0;
@@ -1114,12 +1115,12 @@ public class MainActivity extends Activity {
 				cbWicket.setChecked(false);
 				setScoringButtonsEnabled(true);
 
-				boolean isAllOut = matchData.totalWickets >= 10;
+				boolean isAllOut = matchData.totalWickets >= matchData.maxWickets();
 				boolean isOversDone = matchData.isInningsFinished();
 
 				if (matchData.isSecondInnings) {
 					if (matchData.totalRuns >= matchData.targetRuns) {
-						int wicketsLeft = 10 - matchData.totalWickets;
+						int wicketsLeft = matchData.maxWickets() - matchData.totalWickets;
 						String wicketWord = (wicketsLeft == 1) ? "wicket" : "wickets";
 						showMatchResultDialog(matchData.teamBattingSecond + " won by " + wicketsLeft + " " + wicketWord + "!");
 					} else if (isOversDone || isAllOut) {
@@ -1187,7 +1188,7 @@ public class MainActivity extends Activity {
         boolean isExtra = isWd || isNb || isBye || isLb; String extraType = ""; int finalRuns = runs; boolean needsStrikeChange = (runs % 2 != 0); 
         if (isWd) {
             extraType = "WD";
-            finalRuns = 1 + runs;
+            finalRuns = matchData.getWideRuns() + runs;
             // 🔥 BUG FIX 4: Wide strike change depends on BATTER's runs only (not +1 penalty)
             // Wide 0 → batter ran 0 → no strike change
             // Wide 2 → batter ran 2 → no strike change (even)
@@ -1195,7 +1196,7 @@ public class MainActivity extends Activity {
             needsStrikeChange = (runs % 2 != 0);
         } else if (isNb) {
             extraType = "NB";
-            finalRuns = 1 + runs;
+            finalRuns = matchData.getNoBallRuns() + runs;
             // 🔥 BUG FIX 4: NoBall strike change depends on BATTER's runs (not +1 penalty)
             needsStrikeChange = (runs % 2 != 0);
         } else if (isBye) {
@@ -1209,6 +1210,7 @@ public class MainActivity extends Activity {
         }
 
         BallEvent event = new BallEvent(finalRuns, isWkt, isExtra, extraType, needsStrikeChange, false, matchData.currentBowlerName, strikerName);
+        applyMatchRules(event, isWd, isNb);
         matchData.addEvent(event);
         updateScoreboardDisplay();
 
@@ -1220,13 +1222,13 @@ public class MainActivity extends Activity {
         // 🔥 LIVE SCORE: প্রতিটি বলের পরে Firebase-এ push করুন
         LiveScoreManager.getInstance().pushLiveScore(matchData, strikerName, nonStrikerName);
 
-        boolean isAllOut = matchData.totalWickets >= 10;
+        boolean isAllOut = matchData.totalWickets >= matchData.maxWickets();
         boolean isOversDone = matchData.isInningsFinished();
 
         if (matchData.isSecondInnings) {
             if (matchData.totalRuns >= matchData.targetRuns) {
                 // 🔥 BUG FIX: wickets দিয়ে জয়ের margin
-                int wicketsLeft = 10 - matchData.totalWickets;
+                int wicketsLeft = matchData.maxWickets() - matchData.totalWickets;
                 String wicketWord = (wicketsLeft == 1) ? "wicket" : "wickets";
                 showMatchResultDialog(matchData.teamBattingSecond + " won by " + wicketsLeft + " " + wicketWord + "!");
             } else if (isOversDone || isAllOut) {
@@ -1263,6 +1265,17 @@ public class MainActivity extends Activity {
     // ✅ FIX: completedRuns parameter যুক্ত করা হলো — Run Out বা অন্যান্য উইকেটে
     // ব্যাটসম্যানরা যে রান দৌড়ে সম্পন্ন করেছে তা স্কোরে যোগ হবে।
     // ✅ FIX: dismissalType parameter — Run Out হলে বোলারের wicket count বাড়বে না।
+    /** Wide/No-ball penalty ও re-ball নিয়ম এই বলে প্রয়োগ করা। */
+    private void applyMatchRules(BallEvent event, boolean isWd, boolean isNb) {
+        if (isWd) {
+            event.penalty = matchData.getWideRuns();
+            if (!matchData.isReballWide()) event.isLegalBall = true;   // re-ball বন্ধ → ওভারের বল হিসেবে গণ্য
+        } else if (isNb) {
+            event.penalty = matchData.getNoBallRuns();
+            if (!matchData.isReballNoBall()) event.isLegalBall = true;
+        }
+    }
+
     private void recordWicketEvent(Intent data, String outBat, boolean isStrikerOut, String dismissalType, int completedRuns) {
         boolean isWd = cbWide.isChecked();
         boolean isNb = cbNoBall.isChecked();
@@ -1270,10 +1283,11 @@ public class MainActivity extends Activity {
         boolean isLb = cbLegByes.isChecked();
         boolean isExtra = isWd || isNb || isBye || isLb;
         String extraType = isWd ? "WD" : (isNb ? "NB" : (isBye ? "BYE" : (isLb ? "LB" : "")));
-        int totalRunsForBall = completedRuns + ((isWd || isNb) ? 1 : 0);
+        int totalRunsForBall = completedRuns + (isWd ? matchData.getWideRuns() : (isNb ? matchData.getNoBallRuns() : 0));
 
         BallEvent event = new BallEvent(totalRunsForBall, true, isExtra, extraType,
                 false, isStrikerOut, matchData.currentBowlerName, outBat);
+        applyMatchRules(event, isWd, isNb);
 
         // ✅ FIX: Run Out-এ বোলারের wicket count বাড়বে না।
         if (dismissalType != null && dismissalType.toLowerCase(java.util.Locale.ROOT).contains("run out")) {
@@ -2193,10 +2207,10 @@ public class MainActivity extends Activity {
                 text = "W"; textColor = Color.RED;
             } else if (event.isExtra) {
                 if (event.extraType.equals("WD")) {
-                    int bRuns = event.runs - 1;
+                    int bRuns = event.runs - event.getPenalty();
                     text = bRuns > 0 ? "wd+" + bRuns : "wd";
                 } else if (event.extraType.equals("NB")) {
-                    int bRuns = event.runs - 1;
+                    int bRuns = event.runs - event.getPenalty();
                     text = bRuns > 0 ? "nb+" + bRuns : "nb";
                 } else if (event.extraType.equals("BYE")) {
                     text = event.runs > 1 ? event.runs + "b" : "1b";

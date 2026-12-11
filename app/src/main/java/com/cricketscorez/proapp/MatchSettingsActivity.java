@@ -12,6 +12,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MatchSettingsActivity extends Activity {
@@ -47,6 +48,11 @@ public class MatchSettingsActivity extends Activity {
         // Light status bar (সাদা হেডারের সাথে মিল)
         getWindow().setStatusBarColor(android.graphics.Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+
+        // Match settings row → players / no ball / wide rules
+        View rowRules = findViewById(R.id.rowMatchRules);
+        if (rowRules != null) rowRules.setOnClickListener(v ->
+                startActivity(new Intent(this, MatchRulesActivity.class)));
 
         // Overs stepper − / +
         View btnMinus = findViewById(R.id.btnOversMinus);
@@ -156,6 +162,13 @@ public class MatchSettingsActivity extends Activity {
                 startActivity(intent);
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        TextView tvSum = findViewById(R.id.tvRulesSummary);
+        if (tvSum != null) tvSum.setText(MatchRules.summary(this));
     }
 
     private int currentOvers() {

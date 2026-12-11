@@ -65,6 +65,19 @@ public class MatchData implements Serializable {
     public ArrayList<String> fallOfWicketsInn1 = new ArrayList<>();
     public String extrasInn1 = "", scoreInn1 = "", oversInn1 = "";
 
+    // ── Match rules (Advanced match settings) ─────────────────────────────
+    // Boxed types: পুরোনো সেভ করা ম্যাচে না থাকলে null → ডিফল্ট মান।
+    public Integer rulePlayersPerTeam, ruleNoBallRuns, ruleWideRuns;
+    public Boolean ruleReballNoBall, ruleReballWide;
+
+    public int getPlayersPerTeam() { return (rulePlayersPerTeam != null && rulePlayersPerTeam >= 2) ? rulePlayersPerTeam : 11; }
+    /** all-out হতে কত উইকেট লাগে (players − 1)। */
+    public int maxWickets() { return Math.max(1, getPlayersPerTeam() - 1); }
+    public int getNoBallRuns() { return ruleNoBallRuns != null ? ruleNoBallRuns : 1; }
+    public int getWideRuns()   { return ruleWideRuns   != null ? ruleWideRuns   : 1; }
+    public boolean isReballNoBall() { return ruleReballNoBall == null || ruleReballNoBall; }
+    public boolean isReballWide()   { return ruleReballWide   == null || ruleReballWide; }
+
     public MatchData(String t1, String t2, String overs) {
         this.team1Name = (t1 != null) ? t1 : "Team A";
         this.team2Name = (t2 != null) ? t2 : "Team B";
@@ -330,7 +343,7 @@ public class MatchData implements Serializable {
             // ✅ FIX: No-ball-এ পেনাল্টি শুধু ১ রান "nb" extra হিসেবে যায়;
             // বাকি (batter-এর হিট করা) রান ব্যাটসম্যানের একাউন্টে যাওয়া উচিত,
             // আগে পুরো finalRuns (penalty+batter) ভুলভাবে extraNoBall-এ যেত।
-            if (event.extraType.equals("NB")) extraNoBall += 1 * multiplier;
+            if (event.extraType.equals("NB")) extraNoBall += event.getPenalty() * multiplier;
             if (event.extraType.equals("BYE")) extraByes += event.runs * multiplier;
             if (event.extraType.equals("LB")) extraLegByes += event.runs * multiplier;
         }
@@ -355,7 +368,7 @@ public class MatchData implements Serializable {
             bowlerRuns += event.runs * multiplier;
         } else if (isNoBall) {
             // No-ball: ১ রান পেনাল্টি বাদ দিয়ে বাকিটা batter-এর রান/বাউন্ডারি
-            int batterRuns = event.runs - 1;
+            int batterRuns = event.runs - event.getPenalty();
             if (batterRuns < 0) batterRuns = 0;
             strikerRuns += batterRuns * multiplier;
             if (batterRuns == 4) striker4s += multiplier;

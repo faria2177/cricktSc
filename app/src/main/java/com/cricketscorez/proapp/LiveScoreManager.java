@@ -182,8 +182,8 @@ public class LiveScoreManager {
                 Map<String, Object> lastBallMap = new HashMap<>();
                 String display;
                 if (lastBall.isWicket)       display = "W";
-                else if ("WD".equals(lastBall.extraType)) display = "Wd+" + (lastBall.runs - 1);
-                else if ("NB".equals(lastBall.extraType)) display = "Nb+" + (lastBall.runs - 1);
+                else if ("WD".equals(lastBall.extraType)) display = "Wd+" + (lastBall.runs - lastBall.getPenalty());
+                else if ("NB".equals(lastBall.extraType)) display = "Nb+" + (lastBall.runs - lastBall.getPenalty());
                 else if ("BYE".equals(lastBall.extraType))  display = "Bye+" + lastBall.runs;
                 else if ("LB".equals(lastBall.extraType))   display = "Lb+" + lastBall.runs;
                 else display = String.valueOf(lastBall.runs);

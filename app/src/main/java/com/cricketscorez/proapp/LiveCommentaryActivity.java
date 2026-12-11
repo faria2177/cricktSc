@@ -192,10 +192,10 @@ public class LiveCommentaryActivity extends Activity {
         } else if (ball.isExtra) {
             bgColor = Color.parseColor("#795548"); // ব্রাউন
             if ("WD".equals(ball.extraType)) {
-                int bRuns = ball.runs - 1;
+                int bRuns = ball.runs - ball.getPenalty();
                 runText = bRuns > 0 ? "Wd+" + bRuns : "Wd";
             } else if ("NB".equals(ball.extraType)) {
-                int bRuns = ball.runs - 1;
+                int bRuns = ball.runs - ball.getPenalty();
                 runText = bRuns > 0 ? "Nb+" + bRuns : "Nb";
             } else if ("BYE".equals(ball.extraType)) {
                 runText = ball.runs > 1 ? ball.runs + "B" : "1B";
@@ -224,10 +224,10 @@ public class LiveCommentaryActivity extends Activity {
             if (ball.isExtra) outcome += " (" + ball.extraType + ")";
         } else if (ball.isExtra) {
             if ("WD".equals(ball.extraType)) {
-                int bRuns = ball.runs - 1;
+                int bRuns = ball.runs - ball.getPenalty();
                 outcome = bRuns > 0 ? ", Wide + " + bRuns + " run" + (bRuns > 1 ? "s" : "") + "." : ", Wide ball (1 run).";
             } else if ("NB".equals(ball.extraType)) {
-                int bRuns = ball.runs - 1;
+                int bRuns = ball.runs - ball.getPenalty();
                 if (bRuns == 4) outcome = ", No ball + FOUR off the bat!";
                 else if (bRuns == 6) outcome = ", No ball + SIX off the bat!";
                 else if (bRuns > 0) outcome = ", No ball + " + bRuns + " run" + (bRuns > 1 ? "s" : "") + " off the bat.";

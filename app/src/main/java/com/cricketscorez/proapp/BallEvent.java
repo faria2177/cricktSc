@@ -20,6 +20,15 @@ public class BallEvent implements Serializable {
     // Caught/Bowled/Stumped/LBW/Hit Wicket ইত্যাদিতে true থাকবে, Run Out-এ false।
     public boolean creditBowlerForWicket = true;
 
+    // ✅ Match rules: Wide/No-ball-এ কত রান penalty (match settings থেকে)।
+    // Integer (nullable) — পুরোনো সেভ করা ম্যাচে না থাকলে ১ ধরা হয়।
+    public Integer penalty;
+
+    public int getPenalty() {
+        if (penalty != null) return penalty;
+        return ("WD".equals(extraType) || "NB".equals(extraType)) ? 1 : 0;
+    }
+
     // Commentary এর জন্য নাম
     public String bowlerName;
     public String batsmanName;
