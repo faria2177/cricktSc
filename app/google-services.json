@@ -53,6 +53,51 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:1067596696661:android:9f16b2abe9e13bcf7858dc",
+        "android_client_info": {
+          "package_name": "com.cricketscorez.scorezpro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1067596696661-27kar52sa4ht3ud53ttdl78q5rr8d8h3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cricketscorez.scorezpro",
+            "certificate_hash": "64a22d961613d011dd98249b1a3712fea69c7fce"
+          }
+        },
+        {
+          "client_id": "1067596696661-578cqr79j6v7dmukldlkj99u053jqnui.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cricketscorez.scorezpro",
+            "certificate_hash": "eaf9f9a6b12ad5b9fda66951c86f4071e0f3e114"
+          }
+        },
+        {
+          "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARKbyXTx_HauyGWBez52c9ej53vznHvtE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:1067596696661:android:11970209d8f3fc0c7858dc",
         "android_client_info": {
           "package_name": "com.cricketscorez.user"
