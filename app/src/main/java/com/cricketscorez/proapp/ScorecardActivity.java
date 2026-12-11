@@ -345,14 +345,19 @@ public class ScorecardActivity extends Activity {
                 String[] parts = (rowData[0] != null ? rowData[0] : "").split("\n", 2);
                 String playerName = parts[0].trim();
                 String dismissal  = parts.length > 1 ? parts[1].trim() : "";
-                if (dismissal.equalsIgnoreCase("batting")) dismissal = "batting*";
+                // ক্রিজে থাকা ব্যাটার ("Name*") → PDF-এর মতো "not out"
+                if (playerName.endsWith("*")) {
+                    playerName = playerName.substring(0, playerName.length() - 1).trim();
+                    if (dismissal.isEmpty()) dismissal = "not out";
+                }
+                if (dismissal.equalsIgnoreCase("batting")) dismissal = "not out";
 
                 TextView tvName = cell(playerName, 3f, Gravity.START, 13, ink, false);
                 tvName.setPadding(0, 0, (int) (6 * d), 0);
                 row.addView(tvName);
                 TextView tvDis = cell(dismissal, 3.2f, Gravity.START, 11, Color.parseColor("#475569"), false);
                 tvDis.setPadding(0, 0, (int) (6 * d), 0);
-                if (dismissal.startsWith("batting") || dismissal.equalsIgnoreCase("not out")) tvDis.setTextColor(Color.parseColor("#1D6FD1"));
+                if (dismissal.equalsIgnoreCase("not out")) tvDis.setTextColor(Color.parseColor("#1D6FD1"));
                 row.addView(tvDis);
                 row.addView(cell(rowData[1], 0.9f, Gravity.CENTER, 13, ink, true));
                 row.addView(cell(rowData[2], 0.9f, Gravity.CENTER, 13, sub, false));

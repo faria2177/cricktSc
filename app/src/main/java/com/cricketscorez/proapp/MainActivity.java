@@ -1037,6 +1037,10 @@ public class MainActivity extends Activity {
 				int completedRuns = data.getIntExtra(FallOfWicketActivity.COMPLETED_RUNS, 0);
 				boolean nextStrikerIsNew = data.getBooleanExtra(FallOfWicketActivity.NEXT_STRIKER_IS_NEW, true);
 				if (detail == null) detail = "out";
+				String helper = data.getStringExtra(FallOfWicketActivity.HELPER_NAME);
+				// Scorecard-এর জন্য PDF-স্টাইলের পুরো বিবরণ: "c Fielder b Bowler", "run out (Fielder)" ইত্যাদি।
+				// detail (ধরন) আগের মতোই recordWicketEvent-এ যায় — run-out চেনার লজিক অপরিবর্তিত।
+				String dismissalText = formatDismissal(detail, helper, matchData.currentBowlerName);
 
 				boolean wasStrikerOut = outBat != null && outBat.equals(strikerName);
 
@@ -1044,7 +1048,7 @@ public class MainActivity extends Activity {
 
 				if (wasStrikerOut) {
 					matchData.saveBatsman(
-                        strikerName + "\n" + detail,
+                        strikerName + "\n" + dismissalText,
                         matchData.strikerRuns,
                         matchData.strikerBalls,
                         matchData.striker4s,
@@ -1075,7 +1079,7 @@ public class MainActivity extends Activity {
 
 				} else {
 					matchData.saveBatsman(
-                        nonStrikerName + "\n" + detail,
+                        nonStrikerName + "\n" + dismissalText,
                         matchData.nonStrikerRuns,
                         matchData.nonStrikerBalls,
                         matchData.nonStriker4s,
@@ -1265,6 +1269,25 @@ public class MainActivity extends Activity {
     // ✅ FIX: completedRuns parameter যুক্ত করা হলো — Run Out বা অন্যান্য উইকেটে
     // ব্যাটসম্যানরা যে রান দৌড়ে সম্পন্ন করেছে তা স্কোরে যোগ হবে।
     // ✅ FIX: dismissalType parameter — Run Out হলে বোলারের wicket count বাড়বে না।
+    /** Cricket scorecard-এর প্রচলিত আউটের বিবরণ (PDF স্টাইল)। */
+    static String formatDismissal(String type, String fielder, String bowler) {
+        String t = type == null ? "" : type.trim().toLowerCase(java.util.Locale.ROOT);
+        String f = fielder == null ? "" : fielder.trim();
+        String b = (bowler == null || bowler.trim().isEmpty() || bowler.equals("Bowler")) ? "" : bowler.trim();
+        String bPart = b.isEmpty() ? "" : " b " + b;
+        if (t.startsWith("caught") || t.startsWith("catch")) {
+            if (!f.isEmpty() && f.equalsIgnoreCase(b)) return "c & b " + b;
+            return (f.isEmpty() ? "c" : "c " + f) + bPart;
+        }
+        if (t.equals("bowled"))        return b.isEmpty() ? "bowled" : "b " + b;
+        if (t.equals("lbw"))           return "lbw" + bPart;
+        if (t.startsWith("stumped"))   return (f.isEmpty() ? "st" : "st " + f) + bPart;
+        if (t.startsWith("hit wicket")) return "hit wicket" + bPart;
+        if (t.startsWith("run out"))   return f.isEmpty() ? "run out" : "run out (" + f + ")";
+        if (t.isEmpty() || t.equals("out")) return "out";
+        return t;   // obstructing the field, handled the ball, timed out ...
+    }
+
     /** Wide/No-ball penalty ও re-ball নিয়ম এই বলে প্রয়োগ করা। */
     private void applyMatchRules(BallEvent event, boolean isWd, boolean isNb) {
         if (isWd) {
@@ -1682,7 +1705,8 @@ public class MainActivity extends Activity {
 
         for (String[] bat : allBatsmen) {
             try {
-                String name = bat[0].replace("*", "").trim(); 
+                // bat[0] = "Name\nআউটের বিবরণ" — শুধু নামটা নেওয়া (আগে বিবরণসহ নাম সেভ হয়ে যেত)
+                String name = bat[0].split("\n", 2)[0].replace("*", "").trim();
                 if (name.contains("(")) name = name.substring(0, name.indexOf("(")).trim();
 
                 int runs = Integer.parseInt(bat[1]);
