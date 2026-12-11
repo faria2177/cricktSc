@@ -1,128 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    row_player.xml — Premium player list row
-    Initial-letter avatar + player name + role badge pill + edit/delete
--->
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- row_player.xml — Modern squad row: soft avatar, name + captain crown, role chip, icon actions -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingBottom="6dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="5dp"
+    android:descendantFocusability="blocksDescendants">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="14dp"
+        android:paddingStart="12dp"
         android:paddingEnd="10dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
-        android:background="@drawable/bg_team_card"
-        android:elevation="2dp"
-        android:descendantFocusability="blocksDescendants">
+        android:paddingVertical="12dp"
+        android:background="@drawable/bg_list_card">
 
-        <!-- Avatar Container (Image or Initial) -->
+        <!-- Avatar (initial or photo), rounded square -->
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="12dp">
+            android:id="@+id/avatarBox"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_avatar_rounded">
 
             <TextView
                 android:id="@+id/tvPlayerInitial"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:gravity="center"
-                android:textSize="17sp"
+                android:text="P"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/bg_avatar_circle" />
+                android:textColor="#2563EB" />
 
             <ImageView
                 android:id="@+id/ivPlayerPhoto"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:importantForAccessibility="no" />
         </FrameLayout>
 
-        <!-- Name + role badge -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvPlayerName"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Player Name"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="#0F172A"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
-            <!-- Role badge pill -->
-            <TextView
-                android:id="@+id/tvPlayerRole"
+                <TextView
+                    android:id="@+id/tvPlayerName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Player Name"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <ImageView
+                    android:id="@+id/ivCaptain"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_ui_crown"
+                    android:tint="#F59E0B"
+                    android:visibility="gone"
+                    android:contentDescription="Captain" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Batsman"
-                android:textSize="11sp"
-                android:textColor="#15803D"
-                android:textStyle="bold"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:background="@drawable/bg_role_badge"
-                android:layout_marginTop="4dp"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
+                <TextView
+                    android:id="@+id/tvPlayerRole"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:text="Batsman"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#15803D" />
+
+                <TextView
+                    android:id="@+id/tvPlayerRoleExtra"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:textSize="11sp"
+                    android:textColor="#64748B"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Edit button -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/btnEdit"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:gravity="center"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_action_edit"
-            android:layout_marginEnd="7dp"
-            android:focusable="false">
-
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Edit player">
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
                 android:src="@drawable/ic_ui_edit"
                 android:tint="#475569"
-                android:scaleType="fitCenter"
                 android:importantForAccessibility="no" />
+        </FrameLayout>
 
-        </LinearLayout>
-
-        <!-- Delete button -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/btnDelete"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:gravity="center"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:background="@drawable/bg_action_delete"
-            android:focusable="false">
-
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Remove player">
             <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
                 android:src="@drawable/ic_ui_trash"
                 android:tint="#DC2626"
-                android:scaleType="fitCenter"
                 android:importantForAccessibility="no" />
-
-        </LinearLayout>
-
+        </FrameLayout>
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

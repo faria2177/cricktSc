@@ -72,6 +72,7 @@ public class HomeActivity extends Activity {
         applyThemeToUI();
 
         // ── Gmail cloud sync: ডেটা বদলালে ব্যাকআপ + লগইনের পর রিস্টোর চেক ──
+        AppUpdater.autoCheck(this);   // নতুন সংস্করণ থাকলে আপডেট ডায়ালগ
         CloudSync.startAutoBackup(this);
         CloudSync.checkOnLogin(this,
                 (cloudAt, useCloud, keepLocal) -> {
@@ -756,6 +757,19 @@ public class HomeActivity extends Activity {
         btnClose.addView(tvClose);
         btnClose.setOnClickListener(v -> dialog.dismiss());
         root.addView(btnClose);
+
+        // Version + Check for updates (সবসময়)
+        TextView tvUpdate = new TextView(this);
+        UiIcons.setInline(tvUpdate, R.drawable.ic_ui_download,
+                isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"), 16,
+                "Check for updates  ·  v" + AppUpdater.installedVersionName(this));
+        tvUpdate.setTextSize(13);
+        tvUpdate.setTypeface(null, Typeface.BOLD);
+        tvUpdate.setTextColor(isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"));
+        tvUpdate.setGravity(Gravity.CENTER);
+        tvUpdate.setPadding(0, dp(4), 0, dp(12));
+        tvUpdate.setOnClickListener(v -> { dialog.dismiss(); AppUpdater.manualCheck(this); });
+        root.addView(tvUpdate);
 
         // Signed-in account + Sign out (শুধু লগইন করা থাকলে)
         com.google.firebase.auth.FirebaseUser fbUser = null;

@@ -55,9 +55,9 @@ public class TeamDetailActivity extends Activity {
 
     // Avatar colors — consistent with TeamManagerActivity
     private static final int[] AVATAR_COLORS = {
-        0xFF1D4ED8, 0xFF0D47A1, 0xFF880E4F,
-        0xFF4A148C, 0xFFE65100, 0xFF006064,
-        0xFF37474F, 0xFF558B2F
+        0xFF2563EB, 0xFF7C3AED, 0xFFDB2777,
+        0xFFEA580C, 0xFF0891B2, 0xFF16A34A,
+        0xFF4F46E5, 0xFFCA8A04
     };
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -68,162 +68,164 @@ public class TeamDetailActivity extends Activity {
         teamName = getIntent().getStringExtra("TEAM_NAME");
         if (teamName == null) teamName = "Team";
 
-        // ── Root layout (built programmatically to match TeamManagerActivity) ──
+        // ── Root layout (built programmatically) ──
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#F0F4F8"));
+        root.setBackgroundColor(Color.parseColor("#F1F5F9"));
+        root.setFitsSystemWindows(true);
+        getWindow().setStatusBarColor(Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
-        // ── Header ────────────────────────────────────────────────────────
-        android.widget.RelativeLayout header = new android.widget.RelativeLayout(this);
-        android.widget.RelativeLayout.LayoutParams hLp = new android.widget.RelativeLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(60));
-        header.setLayoutParams(hLp);
-        GradientDrawable headerBg = new GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1E3A8A"), Color.parseColor("#2563EB")});
-        header.setBackground(headerBg);
-        header.setElevation(dp(6));
+        // ── Light header: back · title/subtitle · Add Player ──────────────
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(12), dp(12), dp(16), dp(12));
+        header.setBackgroundResource(R.drawable.bg_header_light);
 
-        // Back button
-        TextView btnBack = new TextView(this);
-        android.widget.RelativeLayout.LayoutParams backLp = new android.widget.RelativeLayout.LayoutParams(dp(36), dp(36));
-        backLp.addRule(android.widget.RelativeLayout.CENTER_VERTICAL);
-        backLp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_START);
-        backLp.setMargins(dp(10), 0, 0, 0);
-        btnBack.setLayoutParams(backLp);
-        btnBack.setText("←");
-        btnBack.setTextColor(Color.WHITE);
-        btnBack.setTextSize(22);
-        btnBack.setGravity(Gravity.CENTER);
+        FrameLayout btnBack = new FrameLayout(this);
+        btnBack.setBackgroundResource(R.drawable.bg_action_edit);
+        btnBack.setContentDescription("Back");
+        ImageView ivBack = new ImageView(this);
+        ivBack.setImageResource(R.drawable.ic_ui_arrow_left);
+        ivBack.setColorFilter(Color.parseColor("#0F172A"));
+        btnBack.addView(ivBack, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
         btnBack.setOnClickListener(v -> finish());
-        header.addView(btnBack);
+        header.addView(btnBack, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
-        // Center title block
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
-        titleBlock.setGravity(Gravity.CENTER_HORIZONTAL);
-        android.widget.RelativeLayout.LayoutParams titleLp =
-            new android.widget.RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.addRule(android.widget.RelativeLayout.CENTER_IN_PARENT);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMargins(dp(12), 0, dp(8), 0);
         titleBlock.setLayoutParams(titleLp);
 
         tvTeamName = new TextView(this);
         tvTeamName.setText(teamName);
-        tvTeamName.setTextSize(17);
-        tvTeamName.setTypeface(null, Typeface.BOLD);
-        tvTeamName.setTextColor(Color.WHITE);
-        tvTeamName.setGravity(Gravity.CENTER);
-        tvTeamName.setLetterSpacing(0.01f);
+        tvTeamName.setTextSize(19);
+        tvTeamName.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvTeamName.setTextColor(Color.parseColor("#0F172A"));
+        tvTeamName.setSingleLine(true);
+        tvTeamName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBlock.addView(tvTeamName);
 
         tvPlayerCount = new TextView(this);
-        tvPlayerCount.setTextSize(11);
-        tvPlayerCount.setTextColor(Color.parseColor("#BFDBFE"));
-        tvPlayerCount.setGravity(Gravity.CENTER);
+        tvPlayerCount.setTextSize(12);
+        tvPlayerCount.setTextColor(Color.parseColor("#64748B"));
         titleBlock.addView(tvPlayerCount);
         header.addView(titleBlock);
 
-        // + Add Player button
-        LinearLayout fabBtn = new LinearLayout(this);
+        TextView fabBtn = new TextView(this);
+        UiIcons.setInline(fabBtn, R.drawable.ic_ui_user_plus, Color.WHITE, 17, "Add Player");
+        fabBtn.setTextColor(Color.WHITE);
+        fabBtn.setTextSize(14);
+        fabBtn.setTypeface(null, Typeface.BOLD);
         fabBtn.setGravity(Gravity.CENTER);
-        fabBtn.setPadding(dp(12), 0, dp(12), 0);
-        android.widget.RelativeLayout.LayoutParams fabLp =
-            new android.widget.RelativeLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
-        fabLp.addRule(android.widget.RelativeLayout.CENTER_VERTICAL);
-        fabLp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
-        fabLp.setMargins(0, 0, dp(12), 0);
-        fabBtn.setLayoutParams(fabLp);
-        GradientDrawable fabBg = new GradientDrawable();
-        fabBg.setColor(Color.WHITE);
-        fabBg.setCornerRadius(dp(16));
-        fabBg.setStroke(dp(1), Color.parseColor("#3B82F6"));
-        fabBtn.setBackground(fabBg);
+        fabBtn.setPadding(dp(12), 0, dp(14), 0);
+        fabBtn.setBackgroundResource(R.drawable.bg_btn_primary_pill);
         fabBtn.setOnClickListener(v -> showPlayerDialog(null));
-        TextView fabText = new TextView(this);
-        fabText.setText("+ Add");
-        fabText.setTextColor(Color.parseColor("#1D4ED8"));
-        fabText.setTextSize(12);
-        fabText.setTypeface(null, Typeface.BOLD);
-        fabBtn.addView(fabText);
-        header.addView(fabBtn);
+        header.addView(fabBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
 
         root.addView(header);
 
-        // ── Team Profile / Logo Card ──────────────────────────────────────────
+        // ── Team profile card ─────────────────────────────────────────────
         LinearLayout teamCard = new LinearLayout(this);
         teamCard.setOrientation(LinearLayout.HORIZONTAL);
         teamCard.setGravity(Gravity.CENTER_VERTICAL);
-        teamCard.setPadding(dp(16), dp(12), dp(16), dp(12));
-        teamCard.setBackgroundColor(Color.WHITE);
-        teamCard.setElevation(dp(2));
+        teamCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        teamCard.setBackgroundResource(R.drawable.bg_team_card);
         LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tcLp.setMargins(0, 0, 0, dp(4));
+        tcLp.setMargins(dp(16), dp(16), dp(16), dp(4));
         teamCard.setLayoutParams(tcLp);
 
-        // Logo Container
+        // Logo (rounded square) + camera badge
+        FrameLayout logoWrap = new FrameLayout(this);
+        logoWrap.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(72)));
+
         FrameLayout logoContainer = new FrameLayout(this);
-        logoContainer.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(54)));
+        int colorIdx = Math.abs(teamName.hashCode()) % AVATAR_COLORS.length;
+        int teamColor = AVATAR_COLORS[colorIdx];
+        GradientDrawable avatarBg = new GradientDrawable();
+        avatarBg.setCornerRadius(dp(20));
+        avatarBg.setColor((teamColor & 0x00FFFFFF) | 0x22000000);
+        logoContainer.setBackground(avatarBg);
+        logoContainer.setClipToOutline(true);
 
         tvTeamInitial = new TextView(this);
-        tvTeamInitial.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         tvTeamInitial.setGravity(Gravity.CENTER);
-        tvTeamInitial.setTextSize(20);
+        tvTeamInitial.setTextSize(26);
         tvTeamInitial.setTypeface(null, Typeface.BOLD);
-        tvTeamInitial.setTextColor(Color.WHITE);
-        int colorIdx = Math.abs(teamName.hashCode()) % AVATAR_COLORS.length;
-        GradientDrawable avatarBg = new GradientDrawable();
-        avatarBg.setShape(GradientDrawable.OVAL);
-        avatarBg.setColor(AVATAR_COLORS[colorIdx]);
-        tvTeamInitial.setBackground(avatarBg);
+        tvTeamInitial.setTextColor(teamColor);
         tvTeamInitial.setText(teamName.isEmpty() ? "T" : String.valueOf(teamName.charAt(0)).toUpperCase());
-        logoContainer.addView(tvTeamInitial);
+        logoContainer.addView(tvTeamInitial, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         ivTeamLogo = new ImageView(this);
-        ivTeamLogo.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ivTeamLogo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ivTeamLogo.setVisibility(View.GONE);
-        logoContainer.addView(ivTeamLogo);
+        logoContainer.addView(ivTeamLogo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        logoWrap.addView(logoContainer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        logoContainer.setOnClickListener(v -> showTeamPhotoOptionsDialog());
-        teamCard.addView(logoContainer);
+        FrameLayout camBadge = new FrameLayout(this);
+        camBadge.setBackgroundResource(R.drawable.bg_camera_badge);
+        ImageView ivCam = new ImageView(this);
+        ivCam.setImageResource(R.drawable.ic_ui_camera);
+        ivCam.setColorFilter(Color.WHITE);
+        camBadge.addView(ivCam, new FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER));
+        FrameLayout.LayoutParams cbLp = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.BOTTOM | Gravity.END);
+        cbLp.setMargins(0, 0, -dp(4), -dp(4));
+        logoWrap.addView(camBadge, cbLp);
+        logoWrap.setClipChildren(false);
+        logoWrap.setOnClickListener(v -> showTeamPhotoOptionsDialog());
+        teamCard.addView(logoWrap);
 
-        // Text & Actions column
         LinearLayout infoCol = new LinearLayout(this);
         infoCol.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        infoLp.setMargins(dp(14), 0, dp(8), 0);
+        infoLp.setMargins(dp(16), 0, 0, 0);
         infoCol.setLayoutParams(infoLp);
 
         TextView tvCardTitle = new TextView(this);
         tvCardTitle.setText(teamName);
-        tvCardTitle.setTextSize(16);
-        tvCardTitle.setTypeface(null, Typeface.BOLD);
+        tvCardTitle.setTextSize(18);
+        tvCardTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tvCardTitle.setTextColor(Color.parseColor("#0F172A"));
+        tvCardTitle.setMaxLines(2);
         infoCol.addView(tvCardTitle);
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setPadding(0, dp(4), 0, 0);
+        actionRow.setPadding(0, dp(10), 0, 0);
 
         btnChangeLogo = new TextView(this);
         btnChangeLogo.setText("Upload Team Photo");
-        UiIcons.setStart(btnChangeLogo, R.drawable.ic_ui_camera, Color.parseColor("#16A34A"), 14, 5);
+        UiIcons.setStart(btnChangeLogo, R.drawable.ic_ui_image, Color.parseColor("#1D4ED8"), 14, 6);
         btnChangeLogo.setTextSize(12);
         btnChangeLogo.setTypeface(null, Typeface.BOLD);
-        btnChangeLogo.setTextColor(Color.parseColor("#16A34A"));
-        btnChangeLogo.setPadding(0, dp(2), dp(12), dp(2));
+        btnChangeLogo.setTextColor(Color.parseColor("#1D4ED8"));
+        btnChangeLogo.setGravity(Gravity.CENTER_VERTICAL);
+        btnChangeLogo.setPadding(dp(10), dp(6), dp(12), dp(6));
+        GradientDrawable chBg = new GradientDrawable();
+        chBg.setColor(Color.parseColor("#EFF6FF"));
+        chBg.setCornerRadius(dp(10));
+        btnChangeLogo.setBackground(chBg);
         btnChangeLogo.setOnClickListener(v -> showTeamPhotoOptionsDialog());
         actionRow.addView(btnChangeLogo);
 
         btnRemoveLogo = new TextView(this);
         btnRemoveLogo.setText("Remove");
-        UiIcons.setStart(btnRemoveLogo, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 14, 5);
+        UiIcons.setStart(btnRemoveLogo, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 14, 6);
         btnRemoveLogo.setTextSize(12);
+        btnRemoveLogo.setTypeface(null, Typeface.BOLD);
         btnRemoveLogo.setTextColor(Color.parseColor("#DC2626"));
-        btnRemoveLogo.setPadding(0, dp(2), 0, dp(2));
+        btnRemoveLogo.setGravity(Gravity.CENTER_VERTICAL);
+        btnRemoveLogo.setPadding(dp(10), dp(6), dp(12), dp(6));
+        GradientDrawable rmBg = new GradientDrawable();
+        rmBg.setColor(Color.parseColor("#FEF2F2"));
+        rmBg.setCornerRadius(dp(10));
+        btnRemoveLogo.setBackground(rmBg);
+        LinearLayout.LayoutParams rmLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rmLp.setMargins(dp(8), 0, 0, 0);
+        btnRemoveLogo.setLayoutParams(rmLp);
         btnRemoveLogo.setVisibility(View.GONE);
         btnRemoveLogo.setOnClickListener(v -> {
             ImageStorageHelper.deleteTeamLogo(this, teamName);
@@ -234,8 +236,17 @@ public class TeamDetailActivity extends Activity {
 
         infoCol.addView(actionRow);
         teamCard.addView(infoCol);
-
         root.addView(teamCard);
+
+        // ── Section label ─────────────────────────────────────────────────
+        TextView tvSquad = new TextView(this);
+        tvSquad.setText("SQUAD");
+        tvSquad.setTextSize(12);
+        tvSquad.setTypeface(null, Typeface.BOLD);
+        tvSquad.setLetterSpacing(0.12f);
+        tvSquad.setTextColor(Color.parseColor("#64748B"));
+        tvSquad.setPadding(dp(20), dp(18), dp(20), dp(6));
+        root.addView(tvSquad);
 
         // ── Empty state ───────────────────────────────────────────────────
         layoutEmpty = new LinearLayout(this);
@@ -244,13 +255,13 @@ public class TeamDetailActivity extends Activity {
         layoutEmpty.setPadding(dp(32), dp(48), dp(32), dp(48));
         layoutEmpty.setVisibility(View.GONE);
 
-        layoutEmpty.addView(UiIcons.badge(this, R.drawable.ic_ui_user_plus, Color.parseColor("#16A34A"), 72, 34, 22));
+        layoutEmpty.addView(UiIcons.badge(this, R.drawable.ic_ui_user_plus, Color.parseColor("#2563EB"), 72, 34, 22));
 
         TextView emTitle = new TextView(this);
         emTitle.setText("No players yet");
         emTitle.setTextSize(15);
         emTitle.setTypeface(null, Typeface.BOLD);
-        emTitle.setTextColor(Color.parseColor("#374151"));
+        emTitle.setTextColor(Color.parseColor("#0F172A"));
         emTitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams emTitleLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -259,7 +270,7 @@ public class TeamDetailActivity extends Activity {
         layoutEmpty.addView(emTitle);
 
         TextView emHint = new TextView(this);
-        emHint.setText("Tap \"+ Add\" to add players to this team");
+        emHint.setText("Tap \"Add Player\" to build your squad");
         emHint.setTextSize(12);
         emHint.setTextColor(Color.parseColor("#94A3B8"));
         emHint.setGravity(Gravity.CENTER);
@@ -273,7 +284,7 @@ public class TeamDetailActivity extends Activity {
         listPlayers.setDivider(null);
         listPlayers.setDividerHeight(0);
         listPlayers.setClipToPadding(false);
-        listPlayers.setPadding(0, dp(8), 0, dp(16));
+        listPlayers.setPadding(0, 0, 0, dp(16));
         listPlayers.setOnItemClickListener((parent, view, position, id) -> {
             Intent i = new Intent(TeamDetailActivity.this, PlayerProfileActivity.class);
             i.putExtra("PLAYER_NAME", playerList.get(position));
@@ -301,7 +312,7 @@ public class TeamDetailActivity extends Activity {
 
     private void updateUI() {
         int pc = playerList.size();
-        tvPlayerCount.setText(pc + " player" + (pc != 1 ? "s" : ""));
+        tvPlayerCount.setText(pc + " player" + (pc != 1 ? "s" : "") + " in squad");
         tvTeamName.setText(teamName);
 
         loadTeamLogoPreview();
@@ -469,8 +480,11 @@ public class TeamDetailActivity extends Activity {
         final CheckBox cbCap  = dlgView.findViewById(R.id.cbCaptain);
 
         tvTitle.setText(oldName == null ? "Add Player" : "Edit Player");
-        UiIcons.setStart(tvTitle, oldName == null ? R.drawable.ic_ui_user_plus : R.drawable.ic_ui_edit, tvTitle.getCurrentTextColor(), 20, 10);
-        btnSave.setText(oldName == null ? "Add" : "Save");
+        ImageView ivDlgIcon = dlgView.findViewById(R.id.ivDialogIcon);
+        if (ivDlgIcon != null) ivDlgIcon.setImageResource(oldName == null ? R.drawable.ic_ui_user_plus : R.drawable.ic_ui_edit);
+        TextView tvSub = dlgView.findViewById(R.id.tvDialogSubtitle);
+        if (tvSub != null) tvSub.setText(oldName == null ? "Add to " + teamName : "Update name or role");
+        btnSave.setText(oldName == null ? "Add Player" : "Save Changes");
 
         if (oldName != null) {
             etName.setText(oldName);
@@ -528,7 +542,7 @@ public class TeamDetailActivity extends Activity {
             FirebaseSync.upsertTeam(teamName, playerList);
 
             Toast.makeText(this,
-                oldName == null ? "✅ Player added!" : "✅ Player updated!",
+                oldName == null ? "Player added" : "Player updated",
                 Toast.LENGTH_SHORT).show();
             loadPlayers();
             holder[0].dismiss();
@@ -575,10 +589,15 @@ public class TeamDetailActivity extends Activity {
             ImageView ivPhoto  = row.findViewById(R.id.ivPlayerPhoto);
 
             int colorIdx = Math.abs(pName.hashCode()) % AVATAR_COLORS.length;
+            int pColor = AVATAR_COLORS[colorIdx];
+            View avatarBox = row.findViewById(R.id.avatarBox);
             GradientDrawable avatarBg = new GradientDrawable();
-            avatarBg.setShape(GradientDrawable.OVAL);
-            avatarBg.setColor(AVATAR_COLORS[colorIdx]);
-            tvInitial.setBackground(avatarBg);
+            avatarBg.setCornerRadius(dp(14));
+            avatarBg.setColor((pColor & 0x00FFFFFF) | 0x22000000);
+            avatarBox.setBackground(avatarBg);
+            avatarBox.setClipToOutline(true);
+            tvInitial.setBackground(null);
+            tvInitial.setTextColor(pColor);
             tvInitial.setText(pName.isEmpty()
                     ? "P" : String.valueOf(pName.charAt(0)).toUpperCase());
 
@@ -588,36 +607,51 @@ public class TeamDetailActivity extends Activity {
             TextView tvName = row.findViewById(R.id.tvPlayerName);
             tvName.setText(pName);
 
-            // Role badge — primary role only for clean display
-            TextView tvRole = row.findViewById(R.id.tvPlayerRole);
+            // Roles: captain → crown icon; first playing role → soft chip; rest → "+N"
+            TextView tvRole  = row.findViewById(R.id.tvPlayerRole);
+            TextView tvExtra = row.findViewById(R.id.tvPlayerRoleExtra);
+            ImageView ivCap  = row.findViewById(R.id.ivCaptain);
             String role = DataManager.getPlayerRole(ctx, pName);
-            if (role != null && !role.isEmpty()) {
-                // Show first role only as badge (cleaner)
-                String primary = role.split(",")[0].trim();
-                tvRole.setText(primary);
-                // Color-code badge by role
-                if (primary.contains("Batsman")) {
-                    tvRole.setTextColor(Color.parseColor("#15803D"));
-                    setRoleBadgeBg(tvRole, "#DCFCE7", "#86EFAC");
-                } else if (primary.contains("Bowler")) {
-                    tvRole.setTextColor(Color.parseColor("#1565C0"));
-                    setRoleBadgeBg(tvRole, "#DBEAFE", "#93C5FD");
-                } else if (primary.contains("All-Rounder")) {
-                    tvRole.setTextColor(Color.parseColor("#7C3AED"));
-                    setRoleBadgeBg(tvRole, "#EDE9FE", "#C4B5FD");
-                } else if (primary.contains("Captain")) {
-                    tvRole.setTextColor(Color.parseColor("#B45309"));
-                    setRoleBadgeBg(tvRole, "#FEF3C7", "#FCD34D");
-                } else if (primary.contains("WK")) {
-                    tvRole.setTextColor(Color.parseColor("#0E7490"));
-                    setRoleBadgeBg(tvRole, "#CFFAFE", "#67E8F9");
-                } else {
-                    tvRole.setTextColor(Color.parseColor("#64748B"));
-                    setRoleBadgeBg(tvRole, "#F1F5F9", "#CBD5E1");
+            java.util.List<String> roles = new ArrayList<>();
+            boolean isCaptain = false;
+            if (role != null) {
+                for (String r : role.split(",")) {
+                    r = r.trim();
+                    if (r.isEmpty()) continue;
+                    if (r.contains("Captain")) isCaptain = true; else roles.add(r);
                 }
+            }
+            ivCap.setVisibility(isCaptain ? View.VISIBLE : View.GONE);
+            if (!roles.isEmpty()) {
+                String primary = roles.get(0);
+                int iconRes, fg, bgc;
+                if (primary.contains("All-Rounder"))  { iconRes = R.drawable.ic_ui_sparkles; fg = 0xFF7C3AED; bgc = 0xFFF5F3FF; }
+                else if (primary.contains("Batsman")) { iconRes = R.drawable.ic_ui_cricket;  fg = 0xFF15803D; bgc = 0xFFF0FDF4; }
+                else if (primary.contains("Bowler"))  { iconRes = R.drawable.ic_ui_target;   fg = 0xFFB91C1C; bgc = 0xFFFEF2F2; }
+                else if (primary.contains("WK"))      { iconRes = R.drawable.ic_ui_shield;   fg = 0xFF0E7490; bgc = 0xFFECFEFF; primary = "Keeper"; }
+                else                                  { iconRes = R.drawable.ic_ui_user;     fg = 0xFF475569; bgc = 0xFFF1F5F9; }
+                tvRole.setText(primary);
+                tvRole.setTextColor(fg);
+                UiIcons.setStart(tvRole, iconRes, fg, 12, 4);
+                GradientDrawable rb = new GradientDrawable();
+                rb.setColor(bgc);
+                rb.setCornerRadius(dp(8));
+                tvRole.setBackground(rb);
                 tvRole.setVisibility(View.VISIBLE);
+                if (roles.size() > 1) {
+                    tvExtra.setText("+" + (roles.size() - 1) + " more");
+                    tvExtra.setVisibility(View.VISIBLE);
+                } else tvExtra.setVisibility(View.GONE);
             } else {
-                tvRole.setVisibility(View.GONE);
+                tvRole.setText(isCaptain ? "Captain" : "No role set");
+                tvRole.setTextColor(isCaptain ? 0xFFB45309 : 0xFF94A3B8);
+                tvRole.setCompoundDrawables(null, null, null, null);
+                GradientDrawable rb = new GradientDrawable();
+                rb.setColor(isCaptain ? 0xFFFFFBEB : 0xFFF8FAFC);
+                rb.setCornerRadius(dp(8));
+                tvRole.setBackground(rb);
+                tvRole.setVisibility(View.VISIBLE);
+                tvExtra.setVisibility(View.GONE);
             }
 
             // Open Player Profile on tapping row, name, or initial

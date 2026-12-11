@@ -1,230 +1,257 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    dialog_add_player.xml — Add / Edit Player dialog
-    Premium: compact header, clear field, role chips with visible selected state
--->
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- dialog_add_player.xml — Modern Add / Edit Player sheet -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@drawable/bg_dialog_premium"
-    android:clipToOutline="true">
+    android:background="@drawable/bg_dialog_card"
+    android:fillViewport="true">
 
-    <!-- Header — 50dp -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:paddingHorizontal="20dp"
-        android:gravity="center_vertical"
-        android:background="@drawable/bg_dialog_header">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
 
+        <!-- Header: icon badge + title / subtitle -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_badge_blue_soft">
+                <ImageView
+                    android:id="@+id/ivDialogIcon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ui_user_plus"
+                    android:tint="#2563EB"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/tvDialogTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add Player"
+                    android:textSize="19sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A" />
+                <TextView
+                    android:id="@+id/tvDialogSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Name and playing role"
+                    android:textSize="13sp"
+                    android:textColor="#64748B" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Name -->
         <TextView
-            android:id="@+id/tvDialogTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Add Player"
-            android:textSize="16sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold" />
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="Player name"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#334155" />
 
-    </LinearLayout>
+        <EditText
+            android:id="@+id/etPlayerName"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_input_modern"
+            android:hint="e.g. Shakib Al Hasan"
+            android:inputType="textPersonName|textCapWords"
+            android:imeOptions="actionDone"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:textSize="15sp"
+            android:textColor="#0F172A"
+            android:textColorHint="#94A3B8"
+            android:drawableStart="@drawable/ic_ui_user_18"
+            android:drawableTint="#94A3B8"
+            android:drawablePadding="10dp" />
 
-    <!-- Scrollable body -->
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        <!-- Role -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="4dp"
+            android:text="Playing role"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#334155" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="One or more"
+            android:textSize="12sp"
+            android:textColor="#94A3B8" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="18dp"
-            android:paddingBottom="4dp">
+            android:layout_marginHorizontal="-4dp"
+            android:orientation="horizontal">
 
-            <!-- Player name field -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PLAYER NAME"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:textColor="#2563EB"
-                android:letterSpacing="0.1"
-                android:layout_marginBottom="7dp" />
-
-            <EditText
-                android:id="@+id/etPlayerName"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_input_modern"
-                android:hint="e.g. Shakib Al Hasan"
-                android:textColorHint="@color/textHint"
-                android:textSize="15sp"
-                android:textColor="@color/textPrimary"
-                android:paddingHorizontal="14dp"
-                android:singleLine="true"
-                android:imeOptions="actionNext"
-                android:layout_marginBottom="18dp" />
-
-            <!-- Role section label -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="SELECT ROLES"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:textColor="#2563EB"
-                android:letterSpacing="0.1"
-                android:layout_marginBottom="10dp" />
-
-            <!-- Row 1: Batsman | Bowler -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-
-                <CheckBox
-                    android:id="@+id/cbBatsman"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="Batsman"
-                    android:textSize="13sp"
-                    android:textColor="@color/textPrimary"
-                    android:paddingStart="12dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent"
-                    android:drawableStart="@drawable/ic_ui_cricket_18"
-                    android:drawableTint="#16A34A"
-                    android:drawablePadding="10dp" />
-
-                <CheckBox
-                    android:id="@+id/cbBowler"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:text="Bowler"
-                    android:textSize="13sp"
-                    android:textColor="@color/textPrimary"
-                    android:paddingStart="12dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent"
-                    android:drawableStart="@drawable/ic_ui_target_18"
-                    android:drawableTint="#DC2626"
-                    android:drawablePadding="10dp" />
-
-            </LinearLayout>
-
-            <!-- Row 2: All-Rounder | WK -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-
-                <CheckBox
-                    android:id="@+id/cbAllRounder"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="All-Rounder"
-                    android:textSize="13sp"
-                    android:textColor="@color/textPrimary"
-                    android:paddingStart="12dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent"
-                    android:drawableStart="@drawable/ic_ui_sparkles_18"
-                    android:drawableTint="#8B5CF6"
-                    android:drawablePadding="10dp" />
-
-                <CheckBox
-                    android:id="@+id/cbWicketKeeper"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:text="WK"
-                    android:textSize="13sp"
-                    android:textColor="@color/textPrimary"
-                    android:paddingStart="12dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_role_chip"
-                    android:button="@android:color/transparent"
-                    android:drawableStart="@drawable/ic_ui_shield_18"
-                    android:drawableTint="#2563EB"
-                    android:drawablePadding="10dp" />
-
-            </LinearLayout>
-
-            <!-- Row 3: Captain — full width -->
             <CheckBox
-                android:id="@+id/cbCaptain"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginBottom="4dp"
-                android:text="Captain"
-                android:textSize="13sp"
-                android:textColor="@color/textPrimary"
-                android:paddingStart="12dp"
+                android:id="@+id/cbBatsman"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_chip_role"
+                android:button="@null"
                 android:gravity="center_vertical"
-                android:background="@drawable/bg_role_chip"
-                android:button="@android:color/transparent"
-                android:drawableStart="@drawable/ic_ui_crown_18"
-                android:drawableTint="#F59E0B"
-                android:drawablePadding="10dp" />
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="Batsman"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/chip_role_text"
+                android:drawableStart="@drawable/ic_ui_cricket_18"
+                android:drawableTint="@color/chip_role_icon"
+                android:drawablePadding="8dp" />
+
+            <CheckBox
+                android:id="@+id/cbBowler"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_chip_role"
+                android:button="@null"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="Bowler"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/chip_role_text"
+                android:drawableStart="@drawable/ic_ui_target_18"
+                android:drawableTint="@color/chip_role_icon"
+                android:drawablePadding="8dp" />
 
         </LinearLayout>
 
-    </ScrollView>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="-4dp"
+            android:orientation="horizontal">
 
-    <!-- Thin separator -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#EEF2EE"
-        android:layout_marginTop="8dp" />
+            <CheckBox
+                android:id="@+id/cbAllRounder"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_chip_role"
+                android:button="@null"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="All-Rounder"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/chip_role_text"
+                android:drawableStart="@drawable/ic_ui_sparkles_18"
+                android:drawableTint="@color/chip_role_icon"
+                android:drawablePadding="8dp" />
 
-    <!-- Button row -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="16dp">
+            <CheckBox
+                android:id="@+id/cbWicketKeeper"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_margin="4dp"
+                android:background="@drawable/bg_chip_role"
+                android:button="@null"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="8dp"
+                android:text="Keeper"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/chip_role_text"
+                android:drawableStart="@drawable/ic_ui_shield_18"
+                android:drawableTint="@color/chip_role_icon"
+                android:drawablePadding="8dp" />
 
-        <Button
-            android:id="@+id/btnDialogCancel"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_btn_cancel"
-            android:text="Cancel"
+        </LinearLayout>
+
+        <!-- Captain toggle row -->
+        <CheckBox
+            android:id="@+id/cbCaptain"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_chip_role"
+            android:button="@null"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="Team Captain"
             android:textSize="14sp"
-            android:textColor="#64748B"
             android:textStyle="bold"
-            android:stateListAnimator="@null" />
+            android:textColor="@color/chip_role_text"
+            android:drawableStart="@drawable/ic_ui_crown_20"
+            android:drawableTint="#F59E0B"
+            android:drawableEnd="@drawable/sel_check_circle"
+            android:drawablePadding="10dp" />
 
-        <Button
-            android:id="@+id/btnDialogSave"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_btn_save"
-            android:text="Save"
-            android:textSize="14sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:stateListAnimator="@null" />
+        <!-- Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
 
+            <Button
+                android:id="@+id/btnDialogCancel"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_btn_ghost"
+                android:stateListAnimator="@null"
+                android:text="Cancel"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#334155" />
+
+            <Button
+                android:id="@+id/btnDialogSave"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_btn_primary"
+                android:stateListAnimator="@null"
+                android:text="Add Player"
+                android:textAllCaps="false"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</ScrollView>

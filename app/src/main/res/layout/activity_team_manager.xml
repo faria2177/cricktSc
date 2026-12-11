@@ -10,74 +10,82 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:fitsSystemWindows="true"
-    android:background="#F0F4F8">
+    android:background="#F1F5F9">
 
-    <!-- ══ Premium Top Bar — 64dp, gradient ═══════════════════════════════ -->
+    <!-- ══ Light top bar: back · title/subtitle · primary action ══════════ -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:background="@drawable/bg_hero_header"
-        android:elevation="6dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_light"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="16dp"
+        android:paddingVertical="12dp">
 
-        <!-- Back -->
         <ImageView
             android:id="@+id/btnBack"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:src="@drawable/ic_ui_arrow_left"
-            app:tint="#FFFFFF"
-            android:padding="8dp"
+            app:tint="#0F172A"
+            android:padding="10dp"
             android:clickable="true"
             android:focusable="true"
             android:contentDescription="Back"
-            android:background="@drawable/bg_header_action_circle" />
+            android:background="@drawable/bg_action_edit" />
 
-        <!-- Title -->
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="12dp"
             android:layout_marginEnd="8dp"
-            android:text="Manage Teams"
-            android:textSize="17sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:letterSpacing="0.01"
-            android:drawableStart="@drawable/ic_ui_users_20"
-            android:drawableTint="#FFFFFF"
-            android:drawablePadding="10dp" />
+            android:orientation="vertical">
 
-        <!-- + New Team button -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Teams"
+                android:textSize="19sp"
+                android:textColor="#0F172A"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/tvTeamsSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Manage squads &amp; players"
+                android:textSize="12sp"
+                android:textColor="#64748B"
+                android:singleLine="true" />
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/btnAddTeam"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:paddingHorizontal="12dp"
+            android:layout_height="40dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="14dp"
             android:gravity="center"
             android:clickable="true"
             android:focusable="true"
-            android:background="@drawable/bg_topbar_action_btn"
+            android:background="@drawable/bg_btn_primary_pill"
             android:orientation="horizontal">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="New Team"
-                android:textSize="13sp"
-                android:textColor="#1D4ED8"
+                android:textSize="14sp"
+                android:textColor="#FFFFFF"
                 android:textStyle="bold"
-                android:drawableStart="@drawable/ic_ui_plus_16"
-                android:drawableTint="#1D4ED8"
-                android:drawablePadding="4dp" />
-
+                android:drawableStart="@drawable/ic_ui_plus_18"
+                android:drawableTint="#FFFFFF"
+                android:drawablePadding="6dp" />
         </LinearLayout>
-
     </LinearLayout>
 
     <!-- ══ Search bar ════════════════════════════════════════════════════ -->
@@ -85,14 +93,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="14dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="4dp"
-        android:background="#F0F4F8">
+        android:paddingTop="14dp"
+        android:paddingBottom="6dp"
+        android:background="#F1F5F9">
 
         <EditText
             android:id="@+id/etSearch"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:hint="Search teams…"
             android:textSize="14sp"
             android:textColor="#1E293B"
@@ -116,13 +124,18 @@
         android:padding="32dp"
         android:visibility="gone">
 
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/ic_ui_trophy"
-            android:tint="#F59E0B"
-            android:scaleType="fitCenter"
-            android:importantForAccessibility="no" />
+        <FrameLayout
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:background="@drawable/bg_badge_blue_soft">
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_ui_users"
+                android:tint="#2563EB"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
@@ -137,7 +150,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text='Tap "+ New" to create your first team'
+            android:text='Tap "New Team" to create your first team'
             android:textSize="13sp"
             android:textColor="#94A3B8"
             android:gravity="center"

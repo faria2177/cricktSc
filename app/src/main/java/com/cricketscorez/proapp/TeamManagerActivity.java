@@ -63,6 +63,8 @@ public class TeamManagerActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_team_manager);
+        getWindow().setStatusBarColor(android.graphics.Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         // ── Bind views ────────────────────────────────────────────────────
         listViewTeams = findViewById(R.id.listViewTeams);
@@ -231,6 +233,17 @@ public class TeamManagerActivity extends Activity {
         boolean empty = filteredList == null || filteredList.isEmpty();
         layoutEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         listViewTeams.setVisibility(empty ? View.GONE : View.VISIBLE);
+        TextView tvSub = findViewById(R.id.tvTeamsSubtitle);
+        if (tvSub != null && teamList != null) {
+            int players = 0;
+            for (String t : teamList) {
+                ArrayList<String> ps = DataManager.getPlayers(this, t);
+                if (ps != null) players += ps.size();
+            }
+            int n = teamList.size();
+            tvSub.setText(n == 0 ? "Create your first team"
+                    : n + " team" + (n != 1 ? "s" : "") + " · " + players + " player" + (players != 1 ? "s" : ""));
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -259,7 +272,9 @@ public class TeamManagerActivity extends Activity {
 
         final boolean isEdit = (oldName != null);
         tvTitle.setText(isEdit ? "Edit Team" : "Create New Team");
-        UiIcons.setStart(tvTitle, isEdit ? R.drawable.ic_ui_edit : R.drawable.ic_ui_trophy, tvTitle.getCurrentTextColor(), 20, 10);
+        btnSave.setText(isEdit ? "Save Changes" : "Create Team");
+        View logoBox = dialogView.findViewById(R.id.dialogLogoBox);
+        if (logoBox != null) logoBox.setClipToOutline(true);
         if (isEdit) {
             etName.setText(oldName);
             etName.setSelection(oldName.length());

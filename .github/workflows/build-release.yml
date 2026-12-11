@@ -47,6 +47,11 @@ jobs:
         run: |
           mkdir -p out
           cp app/build/outputs/apk/debug/*.apk out/CricketScoreZPro-debug.apk
+          VC=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle)
+          VN=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle)
+          NOTES=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          printf '{"versionCode": %s, "versionName": "%s", "apk": "CricketScoreZPro-release.apk", "notes": "%s"}\n' "$VC" "$VN" "$NOTES" > out/version.json
+          cat out/version.json
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk out/CricketScoreZPro-release.apk
           else
@@ -63,7 +68,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/*.apk
+          files: out/*
           generate_release_notes: true
 
       - name: Release (latest build)
@@ -74,4 +79,4 @@ jobs:
           name: Latest build
           prerelease: true
           make_latest: false
-          files: out/*.apk
+          files: out/*

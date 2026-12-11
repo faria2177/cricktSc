@@ -1,184 +1,192 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    dialog_team.xml — Create / Edit Team dialog
-    Premium: compact header, clear input, matched buttons
--->
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- dialog_team.xml — Modern Create / Edit Team dialog -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/bg_dialog_premium"
-    android:clipToOutline="true">
+    android:padding="22dp"
+    android:background="@drawable/bg_dialog_card">
 
-    <!-- Green gradient header — compact 48dp -->
+    <!-- Title -->
+    <TextView
+        android:id="@+id/tvDialogTeamTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Create New Team"
+        android:textSize="19sp"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="#0F172A" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Logo and team name"
+        android:textSize="13sp"
+        android:textColor="#64748B" />
+
+    <!-- Logo picker -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:paddingHorizontal="20dp"
-        android:gravity="center_vertical"
-        android:background="@drawable/bg_dialog_header">
-
-        <TextView
-            android:id="@+id/tvDialogTeamTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Create New Team"
-            android:textSize="16sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:letterSpacing="0.01" />
-
-    </LinearLayout>
-
-    <!-- Body -->
-    <LinearLayout
+        android:id="@+id/layoutDialogTeamPhoto"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="6dp">
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="12dp"
+        android:background="@drawable/bg_input_modern"
+        android:clickable="true"
+        android:focusable="true">
 
-        <!-- Team Photo / Logo Picker Container -->
-        <LinearLayout
-            android:id="@+id/layoutDialogTeamPhoto"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:layout_marginBottom="16dp">
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp">
 
             <FrameLayout
-                android:layout_width="72dp"
-                android:layout_height="72dp">
+                android:id="@+id/dialogLogoBox"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_avatar_rounded_lg">
 
-                <!-- Fallback Initial / Avatar Circle -->
                 <TextView
                     android:id="@+id/tvDialogTeamInitial"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:textSize="26sp"
-                    android:textStyle="bold"
-                    android:textColor="#FFFFFF"
                     android:text="T"
-                    android:background="@drawable/bg_avatar_circle" />
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    android:textColor="#2563EB" />
 
-                <!-- Actual Team Image -->
                 <ImageView
                     android:id="@+id/ivDialogTeamLogo"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
-                    android:visibility="gone" />
-
-                <!-- Small camera overlay pill -->
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="bottom|end"
-                    android:src="@drawable/ic_ui_camera"
-                    android:tint="#16A34A"
-                    android:scaleType="fitCenter"
-                    android:importantForAccessibility="no"
-                    android:padding="5dp" />
-
+                    android:visibility="gone"
+                    android:importantForAccessibility="no" />
             </FrameLayout>
+
+            <!-- camera badge -->
+            <FrameLayout
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="-4dp"
+                android:background="@drawable/bg_camera_badge">
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ui_camera"
+                    android:tint="#FFFFFF"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Team logo"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#0F172A" />
 
             <TextView
                 android:id="@+id/tvDialogPhotoHint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:text="Tap to choose team logo"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:textColor="#16A34A"
-                android:layout_marginTop="6dp" />
+                android:textColor="#64748B" />
 
             <TextView
                 android:id="@+id/btnDialogRemovePhoto"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Remove Logo"
-                android:textSize="11sp"
+                android:layout_marginTop="6dp"
+                android:paddingVertical="2dp"
+                android:text="Remove logo"
+                android:textSize="12sp"
+                android:textStyle="bold"
                 android:textColor="#DC2626"
-                android:layout_marginTop="2dp"
-                android:visibility="gone"
                 android:drawableStart="@drawable/ic_ui_trash_13"
                 android:drawableTint="#DC2626"
-                android:drawablePadding="10dp" />
-
+                android:drawablePadding="5dp"
+                android:visibility="gone" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="TEAM NAME"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:textColor="#2563EB"
-            android:letterSpacing="0.1"
-            android:layout_marginBottom="7dp" />
-
-        <EditText
-            android:id="@+id/etDialogTeamName"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:background="@drawable/bg_input_modern"
-            android:hint="e.g. Dhaka Warriors"
-            android:textColorHint="@color/textHint"
-            android:textSize="15sp"
-            android:textColor="@color/textPrimary"
-            android:paddingHorizontal="14dp"
-            android:singleLine="true"
-            android:imeOptions="actionDone" />
-
     </LinearLayout>
 
-    <!-- Thin separator -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#EEF2EE"
-        android:layout_marginTop="14dp" />
+    <!-- Name -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:layout_marginBottom="8dp"
+        android:text="Team name"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="#334155" />
 
-    <!-- Button row -->
+    <EditText
+        android:id="@+id/etDialogTeamName"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@drawable/bg_input_modern"
+        android:hint="e.g. Dhaka Dynamites"
+        android:inputType="textCapWords"
+        android:imeOptions="actionDone"
+        android:singleLine="true"
+        android:paddingHorizontal="14dp"
+        android:textSize="15sp"
+        android:textColor="#0F172A"
+        android:textColorHint="#94A3B8"
+        android:drawableStart="@drawable/ic_ui_users_20"
+        android:drawableTint="#94A3B8"
+        android:drawablePadding="10dp" />
+
+    <!-- Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="16dp">
+        android:layout_marginTop="24dp"
+        android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnDialogCancel"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_btn_cancel"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:stateListAnimator="@null"
             android:text="Cancel"
-            android:textSize="14sp"
-            android:textColor="#64748B"
+            android:textAllCaps="false"
+            android:textSize="15sp"
             android:textStyle="bold"
-            android:stateListAnimator="@null" />
+            android:textColor="#334155" />
 
         <Button
             android:id="@+id/btnDialogSave"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_btn_save"
-            android:text="Save"
-            android:textSize="14sp"
-            android:textColor="#FFFFFF"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_btn_primary"
+            android:stateListAnimator="@null"
+            android:text="Save Team"
+            android:textAllCaps="false"
+            android:textSize="15sp"
             android:textStyle="bold"
-            android:stateListAnimator="@null" />
-
+            android:textColor="#FFFFFF" />
     </LinearLayout>
-
 </LinearLayout>
