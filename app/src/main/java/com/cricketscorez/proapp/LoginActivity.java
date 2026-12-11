@@ -18,7 +18,22 @@ import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 /**
  * LoginActivity
@@ -79,6 +94,8 @@ public class LoginActivity extends Activity {
         tvForgotPassword = findViewById(R.id.tvForgotPassword);
         btnSignIn        = findViewById(R.id.btnSignIn);
         btnGuest         = findViewById(R.id.btnGuest);
+        View btnGoogle   = findViewById(R.id.btnGoogle);
+        if (btnGoogle != null) btnGoogle.setOnClickListener(v -> signInWithGoogle());
 
         if (tvForgotPassword != null) {
             tvForgotPassword.setOnClickListener(new View.OnClickListener() {
@@ -127,6 +144,7 @@ public class LoginActivity extends Activity {
                     return;
                 }
 
+                progressDialog.setMessage("Authenticating...");
                 progressDialog.show();
 
                 if (mAuth != null) {
@@ -284,6 +302,85 @@ public class LoginActivity extends Activity {
 
         android.app.AlertDialog dialog = builder.create();
         dialog.show();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  Google Sign-In (Credential Manager → Firebase Auth)
+    // ─────────────────────────────────────────────────────────────────────
+    private void signInWithGoogle() {
+        // default_web_client_id আসে google-services.json থেকে (Firebase-এ Google provider চালু করলে)
+        int resId = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
+        if (resId == 0 || mAuth == null) {
+            Toast.makeText(this,
+                    "Google Sign-In সেটআপ হয়নি — Firebase-এ Google provider চালু করে নতুন google-services.json দিন",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        String webClientId = getString(resId);
+
+        GetSignInWithGoogleOption googleOption = new GetSignInWithGoogleOption.Builder(webClientId).build();
+        GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(googleOption)
+                .build();
+
+        progressDialog.setMessage("Signing in with Google...");
+        progressDialog.show();
+
+        CredentialManager.create(this).getCredentialAsync(
+                this,
+                request,
+                new android.os.CancellationSignal(),
+                ContextCompat.getMainExecutor(this),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        handleGoogleCredential(result.getCredential());
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        progressDialog.dismiss();
+                        if (e instanceof GetCredentialCancellationException) return; // ইউজার বাতিল করেছে
+                        String msg = (e instanceof NoCredentialException)
+                                ? "এই ফোনে কোনো Google অ্যাকাউন্ট পাওয়া যায়নি"
+                                : "Google Sign-In ব্যর্থ: " + e.getMessage();
+                        Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private void handleGoogleCredential(Credential credential) {
+        if (credential instanceof CustomCredential
+                && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+            try {
+                GoogleIdTokenCredential googleCred =
+                        GoogleIdTokenCredential.createFrom(((CustomCredential) credential).getData());
+                AuthCredential firebaseCred = GoogleAuthProvider.getCredential(googleCred.getIdToken(), null);
+                mAuth.signInWithCredential(firebaseCred)
+                        .addOnCompleteListener(LoginActivity.this, task -> {
+                            progressDialog.dismiss();
+                            if (task.isSuccessful()) {
+                                FirebaseUser user = mAuth.getCurrentUser();
+                                String name = (user != null && user.getDisplayName() != null)
+                                        ? user.getDisplayName() : "Player";
+                                Toast.makeText(LoginActivity.this,
+                                        "Welcome, " + name + "!", Toast.LENGTH_SHORT).show();
+                                goToHome();
+                            } else {
+                                String err = task.getException() != null
+                                        ? task.getException().getMessage() : "Unknown error";
+                                Toast.makeText(LoginActivity.this,
+                                        "Firebase sign-in ব্যর্থ: " + err, Toast.LENGTH_LONG).show();
+                            }
+                        });
+            } catch (Exception e) {
+                progressDialog.dismiss();
+                Toast.makeText(this, "Google token পড়া যায়নি: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        } else {
+            progressDialog.dismiss();
+            Toast.makeText(this, "অপ্রত্যাশিত credential টাইপ", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void goToHome() {
