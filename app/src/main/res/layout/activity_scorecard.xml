@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
-    android:background="#F1F5F9"
+    android:background="#FFFFFF"
     android:fillViewport="true"
     android:fitsSystemWindows="true"
     android:overScrollMode="never">
@@ -115,76 +115,85 @@
 
         </RelativeLayout>
 
-        <!-- Match Result Summary Card -->
+        <!-- ═══ MATCH TITLE (PDF style) ═══ -->
         <LinearLayout
-            android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_team_card"
-            android:gravity="center"
-            android:elevation="3dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="10dp"
-            android:padding="16dp"
-            android:orientation="vertical">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="22dp">
 
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_badge_amber_soft">
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_ui_trophy"
-                    android:tint="#D97706"
-                    android:importantForAccessibility="no" />
-            </FrameLayout>
             <TextView
                 android:id="@+id/tvMatchResult"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="match_parent"
-                android:layout_marginBottom="4dp"
                 android:gravity="center"
-                android:textSize="17sp"
-                android:textColor="#0F172A"
-                android:text="Team 1 vs Team 2"
+                android:text="Team A vs Team B"
+                android:textSize="24sp"
                 android:textStyle="bold"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#0F172A" />
 
             <TextView
                 android:id="@+id/tvTossInfo"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="match_parent"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:textSize="13sp"
-                android:textColor="#64748B"
-                android:text="Toss Info" />
+                android:textColor="#64748B" />
 
+            <TextView
+                android:id="@+id/tvResultLine"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#1D6FD1"
+                android:visibility="gone" />
+
+            <!-- divider with dot -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp">
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="#E5E7EB" />
+                <View
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_sc_dot" />
+            </FrameLayout>
         </LinearLayout>
 
-        <!-- Win Probability Card -->
+        <!-- ═══ WIN PROBABILITY (shown while the match is live) ═══ -->
         <LinearLayout
             android:id="@+id/cardWinProbability"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="16dp"
             android:orientation="vertical"
-            android:background="@drawable/bg_team_card"
-            android:elevation="3dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginBottom="12dp"
-            android:padding="16dp">
-
-            <RelativeLayout
+            android:padding="14dp"
+            android:background="@drawable/bg_team_card">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp">
-
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="10dp">
                 <TextView
                     android:id="@+id/tvWinProbHeader"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:text="Win Probability"
                     android:drawableStart="@drawable/ic_ui_trending_16"
                     android:drawableTint="#2563EB"
@@ -192,606 +201,573 @@
                     android:gravity="center_vertical"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="#0F172A"
-                    android:letterSpacing="0.02" />
-
+                    android:textColor="#0F172A" />
                 <TextView
                     android:id="@+id/tvWinProbLiveTag"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
+                    android:background="@drawable/bg_badge_blue_soft"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
                     android:text="AI PREDICTOR"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    android:textColor="#2563EB"
-                    android:background="@drawable/bg_badge_blue_soft"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp" />
-            </RelativeLayout>
-
-            <!-- Teams & Win Percentages Labels -->
+                    android:textColor="#1D4ED8" />
+            </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical"
                 android:layout_marginBottom="6dp">
-
                 <TextView
                     android:id="@+id/tvTeam1WinProb"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Team 1: 50%"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:textColor="#2563EB" />
-
+                    android:textColor="#1D4ED8" />
                 <TextView
                     android:id="@+id/tvTeam2WinProb"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Team 2: 50%"
-                    android:textSize="14sp"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:textColor="#D97706" />
+                    android:textColor="#DC2626" />
             </LinearLayout>
-
-            <!-- Animated Dual-Colored Progress Bar -->
             <ProgressBar
                 android:id="@+id/progressBarWinProb"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="12dp"
+                android:layout_height="10dp"
                 android:max="100"
                 android:progress="50"
                 android:progressDrawable="@drawable/bg_win_prob_bar"
                 android:layout_marginBottom="8dp" />
-
-            <!-- Subtext dynamics -->
             <TextView
                 android:id="@+id/tvWinProbDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Win probability dynamically computed based on run rates and wickets."
-                android:textSize="11sp"
-                android:textColor="#64748B"
-                android:lineSpacingExtra="2dp" />
-
+                android:textSize="12sp"
+                android:textColor="#64748B" />
         </LinearLayout>
 
-        <!-- INNINGS 1 SECTION -->
+        <!-- ═══ INNINGS 1 ═══ -->
         <LinearLayout
-            android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_innings_header"
-            android:layout_marginTop="6dp"
-            android:paddingVertical="14dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="vertical"
             android:paddingHorizontal="14dp">
 
-            <TextView
-                android:id="@+id/tvInn1Title"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:textSize="15sp"
-                android:textColor="#FFFFFF"
-                android:text="1st Innings"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvInn1Score"
-                android:layout_height="wrap_content"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:gravity="end"
-                android:textSize="16sp"
-                android:textColor="#FFFFFF"
-                android:text="0/0 (0.0 ov)"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <!-- Batsman Table Header 1 -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:paddingHorizontal="12dp">
-
-            <TextView
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:letterSpacing="0.06"
-                android:layout_weight="4"
-                android:text="BATSMAN"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp"
+                android:background="@drawable/bg_sc_innings_band">
+                <TextView
+                    android:id="@+id/tvInn1Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:text="Team"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+                <TextView
+                    android:id="@+id/tvInn1Score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text=""
+                    android:textSize="15sp"
+                    android:textColor="#0F172A" />
+            </LinearLayout>
 
-            <TextView
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="R"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:gravity="start"
+                    android:text="BATSMAN"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3.2"
+                    android:gravity="start"
+                    android:text=""
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="R"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="B"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:gravity="center"
+                    android:text="4s"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:gravity="center"
+                    android:text="6s"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.5"
+                    android:gravity="end"
+                    android:text="SR"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+            </LinearLayout>
 
-            <TextView
+            <LinearLayout
+                android:id="@+id/layoutBatting1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="B"
-                android:textStyle="bold" />
+                android:orientation="vertical" />
 
-            <TextView
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="4s"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="6s"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1.5"
-                android:text="SR"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <!-- Batsman Rows Container 1 -->
-        <LinearLayout
-            android:id="@+id/layoutBatting1"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#FFFFFF"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
-
-        <!-- Extras 1 -->
-        <TextView
-            android:id="@+id/tvExtras1"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F8FAFC"
-            android:gravity="end"
-            android:padding="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:textColor="#64748B"
-            android:textSize="11sp"
-            android:text="Extras: 0" />
-
-        <!-- Bowler Table Header 1 -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="horizontal"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="12dp">
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:letterSpacing="0.06"
-                android:layout_weight="4"
-                android:text="BOWLER"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="O"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="M"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="R"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="W"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1.5"
-                android:text="ER"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <!-- Bowler Rows Container 1 -->
-        <LinearLayout
-            android:id="@+id/layoutBowling1"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#FFFFFF"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
-
-        <!-- Fall of Wickets 1 Header -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="14dp">
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="10dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Extras"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F172A" />
+                <TextView
+                    android:id="@+id/tvExtras1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textSize="13sp"
+                    android:textColor="#0F172A" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvFOW1"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:paddingHorizontal="4dp"
+                android:text="FALL OF WICKETS"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#1D6FD1" />
+            <LinearLayout
+                android:id="@+id/layoutFOW1"
                 android:layout_width="match_parent"
-                android:textSize="12sp"
-                android:textColor="#0F172A"
-                android:text="Fall of Wickets"
-                android:drawableStart="@drawable/ic_ui_activity_14"
-                android:drawableTint="#DC2626"
-                android:drawablePadding="6dp"
-                android:gravity="center_vertical"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <!-- Fall of Wickets 1 Container -->
-        <LinearLayout
-            android:id="@+id/layoutFOW1"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="@drawable/bg_card_bottom"
-            android:paddingBottom="6dp"
-            android:layout_marginBottom="14dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
-
-        <!-- Target Chase Equation Card (2nd Innings) -->
-        <LinearLayout
-            android:id="@+id/layoutMatchEquation"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:visibility="gone"
-            android:background="@drawable/bg_team_card"
-            android:gravity="center"
-            android:elevation="3dp"
-            android:layout_marginHorizontal="12dp"
-            android:padding="14dp"
-            android:orientation="vertical"
-            android:layout_marginTop="12dp">
-
-            <TextView
-                android:id="@+id/tvEquationLabel"
                 android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:textSize="10sp"
-                android:paddingBottom="4dp"
-                android:textColor="#16A34A"
-                android:letterSpacing="0.08"
-                android:text="TARGET CHASE"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvMatchEquation"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:gravity="center"
-                android:textSize="17sp"
-                android:textColor="#0F172A"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvRequiredRate"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:gravity="center"
-                android:textSize="12sp"
-                android:textColor="#64748B"
+                android:orientation="vertical"
+                android:paddingHorizontal="4dp"
                 android:paddingTop="4dp" />
 
-        </LinearLayout>
-
-        <!-- INNINGS 2 SECTION -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="@drawable/bg_innings_header"
-            android:paddingVertical="14dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginTop="16dp"
-            android:paddingHorizontal="14dp">
-
-            <TextView
-                android:id="@+id/tvInn2Title"
-                android:layout_height="wrap_content"
-                android:layout_width="wrap_content"
-                android:textSize="15sp"
-                android:textColor="#FFFFFF"
-                android:text="2nd Innings"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvInn2Score"
-                android:layout_height="wrap_content"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:gravity="end"
-                android:textSize="16sp"
-                android:textColor="#FFFFFF"
-                android:text=""
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="4.4"
+                    android:gravity="start"
+                    android:text="BOWLER"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="O"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="M"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="R"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="W"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.4"
+                    android:gravity="end"
+                    android:text="ECON"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+            </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/layoutBowling1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:background="#E5E7EB" />
         </LinearLayout>
 
-        <!-- Batsman Table Header 2 -->
+        <!-- ═══ CHASE EQUATION (2nd innings) ═══ -->
         <LinearLayout
-            android:layout_height="wrap_content"
+            android:id="@+id/layoutMatchEquation"
             android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:paddingHorizontal="12dp">
-
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="18dp"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="12dp"
+            android:background="@drawable/bg_sc_innings_band"
+            android:visibility="gone">
             <TextView
+                android:id="@+id/tvEquationLabel"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
+                android:text="CHASE"
                 android:textSize="10sp"
-                android:textColor="#475569"
-                android:letterSpacing="0.06"
-                android:layout_weight="4"
-                android:text="BATSMAN"
-                android:textStyle="bold" />
-
+                android:textStyle="bold"
+                android:letterSpacing="0.1"
+                android:textColor="#1D6FD1" />
             <TextView
+                android:id="@+id/tvMatchEquation"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="R"
-                android:textStyle="bold" />
-
+                android:layout_marginTop="2dp"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="#0F172A" />
             <TextView
+                android:id="@+id/tvRequiredRate"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="B"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="4s"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="6s"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1.5"
-                android:text="SR"
-                android:textStyle="bold" />
-
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:textColor="#64748B" />
         </LinearLayout>
 
-        <!-- Batsman Rows Container 2 -->
+        <!-- ═══ INNINGS 2 ═══ -->
         <LinearLayout
-            android:id="@+id/layoutBatting2"
-            android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="#FFFFFF"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
-
-        <!-- Extras 2 -->
-        <TextView
-            android:id="@+id/tvExtras2"
             android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F8FAFC"
-            android:gravity="end"
-            android:padding="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:textColor="#64748B"
-            android:textSize="11sp"
-            android:text="Extras: 0" />
-
-        <!-- Bowler Table Header 2 -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="horizontal"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="12dp">
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:letterSpacing="0.06"
-                android:layout_weight="4"
-                android:text="BOWLER"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="O"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="M"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="R"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1"
-                android:text="W"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:gravity="center"
-                android:textSize="10sp"
-                android:textColor="#475569"
-                android:layout_weight="1.5"
-                android:text="ER"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-
-        <!-- Bowler Rows Container 2 -->
-        <LinearLayout
-            android:id="@+id/layoutBowling2"
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#FFFFFF"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
-
-        <!-- Fall of Wickets 2 Header -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="#F1F5F9"
-            android:paddingVertical="8dp"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="26dp"
+            android:orientation="vertical"
             android:paddingHorizontal="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp"
+                android:background="@drawable/bg_sc_innings_band">
+                <TextView
+                    android:id="@+id/tvInn2Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:text="Team"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+                <TextView
+                    android:id="@+id/tvInn2Score"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text=""
+                    android:textSize="15sp"
+                    android:textColor="#0F172A" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3"
+                    android:gravity="start"
+                    android:text="BATSMAN"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="3.2"
+                    android:gravity="start"
+                    android:text=""
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="R"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="B"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:gravity="center"
+                    android:text="4s"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.8"
+                    android:gravity="center"
+                    android:text="6s"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.5"
+                    android:gravity="end"
+                    android:text="SR"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutBatting2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="10dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Extras"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F172A" />
+                <TextView
+                    android:id="@+id/tvExtras2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textSize="13sp"
+                    android:textColor="#0F172A" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvFOW2"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:paddingHorizontal="4dp"
+                android:text="FALL OF WICKETS"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="#1D6FD1" />
+            <LinearLayout
+                android:id="@+id/layoutFOW2"
                 android:layout_width="match_parent"
-                android:textSize="12sp"
-                android:textColor="#0F172A"
-                android:text="Fall of Wickets"
-                android:drawableStart="@drawable/ic_ui_activity_14"
-                android:drawableTint="#DC2626"
-                android:drawablePadding="6dp"
-                android:gravity="center_vertical"
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="4dp" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="4.4"
+                    android:gravity="start"
+                    android:text="BOWLER"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="O"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="M"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="R"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="0.9"
+                    android:gravity="center"
+                    android:text="W"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.4"
+                    android:gravity="end"
+                    android:text="ECON"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D6FD1" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutBowling2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:background="#E5E7EB" />
         </LinearLayout>
 
-        <!-- Fall of Wickets 2 Container -->
-        <LinearLayout
-            android:id="@+id/layoutFOW2"
-            android:layout_height="wrap_content"
+        <TextView
             android:layout_width="match_parent"
-            android:background="@drawable/bg_card_bottom"
-            android:paddingBottom="6dp"
-            android:layout_marginBottom="14dp"
-            android:layout_marginHorizontal="12dp"
-            android:orientation="vertical" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:text="Powered by Cricket Scorez Pro"
+            android:textSize="11sp"
+            android:textColor="#94A3B8" />
 
     </LinearLayout>
 

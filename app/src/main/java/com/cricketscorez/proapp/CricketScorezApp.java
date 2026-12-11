@@ -20,6 +20,7 @@ public class CricketScorezApp extends Application {
             @Override
             public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
                 ThemeManager.applyStatusBar(activity);
+                FullScreen.apply(activity);
             }
 
             @Override
@@ -28,6 +29,7 @@ public class CricketScorezApp extends Application {
             @Override
             public void onActivityResumed(Activity activity) {
                 ThemeManager.applyStatusBar(activity);
+                FullScreen.apply(activity);   // dialog/keyboard-এর পর আবার full screen
             }
 
             @Override

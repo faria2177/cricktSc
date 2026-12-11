@@ -247,16 +247,15 @@ public class ScorecardActivity extends Activity {
 
         if (matchData.isSecondInnings) {
             tvInn1Title.setText(matchData.teamBattingFirst);
-            tvInn1Score.setText(matchData.scoreInn1 + " (" + matchData.oversInn1 + ")");
-            tvExtras1.setText(matchData.extrasInn1);
+            tvInn1Score.setText(fmtScore(matchData.scoreInn1, matchData.oversInn1, 0));
+            tvExtras1.setText(fmtExtras(matchData.extrasInn1));
             fillTable(layoutBatting1, matchData.batsmanHistoryInn1, true);
             fillTable(layoutBowling1, matchData.bowlerHistoryInn1, false);
             fillFOW(layoutFOW1, matchData.fallOfWicketsInn1);
 
-            tvInn2Title.setText((matchOngoing ? battingBadge : "") + matchData.teamBattingSecond);
-            tvInn2Score.setText(matchData.getScoreString()
-                    + " (" + matchData.getOversString() + ")");
-            tvExtras2.setText(matchData.getExtrasString());
+            tvInn2Title.setText(matchData.teamBattingSecond);
+            tvInn2Score.setText(fmtScore(matchData.getScoreString(), matchData.getOversString(), matchData.targetRuns));
+            tvExtras2.setText(fmtExtras(matchData.getExtrasString()));
             fillTable(layoutBatting2, matchData.getAllBattingStats(), true);
             fillTable(layoutBowling2, matchData.getAllBowlingStats(), false);
             fillFOW(layoutFOW2, matchData.fallOfWickets);
@@ -265,17 +264,66 @@ public class ScorecardActivity extends Activity {
             markBattingNow(tvInn2Title, matchOngoing);
         } else {
             markBattingNow(tvInn1Title, matchOngoing);
-            tvInn1Title.setText((matchOngoing ? battingBadge : "") + matchData.teamBattingFirst);
-            tvInn1Score.setText(matchData.getScoreString()
-                    + " (" + matchData.getOversString() + ")");
-            tvExtras1.setText(matchData.getExtrasString());
+            tvInn1Title.setText(matchData.teamBattingFirst);
+            tvInn1Score.setText(fmtScore(matchData.getScoreString(), matchData.getOversString(), 0));
+            tvExtras1.setText(fmtExtras(matchData.getExtrasString()));
             fillTable(layoutBatting1, matchData.getAllBattingStats(), true);
             fillTable(layoutBowling1, matchData.getAllBowlingStats(), false);
             fillFOW(layoutFOW1, matchData.fallOfWickets);
 
-            tvInn2Title.setText(matchData.teamBattingSecond + " Innings");
+            tvInn2Title.setText(matchData.teamBattingSecond);
             tvInn2Score.setText("Yet to bat");
         }
+    }
+
+    // ── PDF-style formatters ─────────────────────────────────────────────────
+    /** "x.y / 20" → "x.y" */
+    private static String oversOnly(String overs) {
+        if (overs == null) return "0.0";
+        String o = overs.trim();
+        int slash = o.indexOf('/');
+        if (slash > 0) o = o.substring(0, slash).trim();
+        return o.isEmpty() ? "0.0" : o;
+    }
+
+    /** "(20.0 ov)   150/9"  অথবা 2nd innings-এ "(13.2 ov, T:151)   156/3" */
+    private CharSequence fmtScore(String score, String overs, int target) {
+        String sc = (score == null || score.trim().isEmpty()) ? "0/0" : score.trim();
+        String left = "(" + oversOnly(overs) + " ov" + (target > 0 ? ", T:" + target : "") + ")   ";
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(left);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#334155")), 0, left.length(), 0);
+        sb.setSpan(new android.text.style.RelativeSizeSpan(0.9f), 0, left.length(), 0);
+        int st = sb.length();
+        sb.append(sc);
+        sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), st, sb.length(), 0);
+        sb.setSpan(new android.text.style.RelativeSizeSpan(1.15f), st, sb.length(), 0);
+        return sb;
+    }
+
+    /** "Extras: 25 (wd 22, nb 1, b 2, lb 0, p 0)" → "(b 2, lb 0, w 22, nb 1)   25" */
+    private static String fmtExtras(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "0";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("Extras:\\s*(\\d+)\\s*\\((.*)\\)").matcher(raw);
+        if (!m.find()) return raw.replace("Extras:", "").trim();
+        String total = m.group(1), inner = m.group(2);
+        String wd = pick(inner, "wd"), nb = pick(inner, "nb"), b = pick(inner, "b"), lb = pick(inner, "lb"), pen = pick(inner, "p");
+        String out = "(b " + b + ", lb " + lb + ", w " + wd + ", nb " + nb + ("0".equals(pen) ? "" : ", p " + pen) + ")   " + total;
+        return out;
+    }
+
+    private static String pick(String inner, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|,\\s*)" + key + "\\s+(\\d+)").matcher(inner);
+        return m.find() ? m.group(1) : "0";
+    }
+
+    /** "150/9 (Name, 19.5 / 20)" → "9-150 (Name, 19.5 ov)" */
+    private static String fmtFow(String f) {
+        if (f == null) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^\\s*(\\d+)/(\\d+)\\s*\\((.*),\\s*([0-9.]+)(?:\\s*/\\s*\\d+)?\\)\\s*$").matcher(f);
+        if (m.find()) return m.group(2) + "-" + m.group(1) + " (" + m.group(3).trim() + ", " + m.group(4) + " ov)";
+        return f.trim();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -284,120 +332,75 @@ public class ScorecardActivity extends Activity {
     private void fillTable(LinearLayout parent, ArrayList<String[]> data, boolean isBatting) {
         if (parent == null || data == null) return;
         parent.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        int ink = Color.parseColor("#0F172A"), sub = Color.parseColor("#334155");
 
         for (String[] rowData : data) {
-            LinearLayout container = new LinearLayout(this);
-            container.setOrientation(LinearLayout.VERTICAL);
-
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(10, 12, 10, 6);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding((int) (4 * d), (int) (9 * d), (int) (4 * d), (int) (9 * d));
 
             if (isBatting) {
-                // ── Batting: name + dismissal column ─────────────────────
-                LinearLayout nameCol = new LinearLayout(this);
-                nameCol.setOrientation(LinearLayout.VERTICAL);
-                LinearLayout.LayoutParams nameColLp =
-                        new LinearLayout.LayoutParams(0, -2, 4f);
-                nameCol.setLayoutParams(nameColLp);
-
-                // Split name and dismissal (stored as "Name\nDismissal")
                 String[] parts = (rowData[0] != null ? rowData[0] : "").split("\n", 2);
-                String playerName  = parts[0].trim();
-                String dismissal   = parts.length > 1 ? parts[1].trim() : "";
+                String playerName = parts[0].trim();
+                String dismissal  = parts.length > 1 ? parts[1].trim() : "";
+                if (dismissal.equalsIgnoreCase("batting")) dismissal = "batting*";
 
-                // Player name — bold, black
-                TextView tvName = new TextView(this);
-                tvName.setText(playerName);
-                tvName.setTextSize(13);
-                tvName.setTypeface(null, Typeface.BOLD);
-                tvName.setTextColor(Color.parseColor("#0D1F0E"));
-                nameCol.addView(tvName);
-
-                // Dismissal detail — italic, grey (like the image: "Catch Out b Piyash")
-                if (!dismissal.isEmpty() && !dismissal.equalsIgnoreCase("not out")
-                        && !dismissal.equalsIgnoreCase("batting")) {
-                    TextView tvDismissal = new TextView(this);
-                    tvDismissal.setText(dismissal);
-                    tvDismissal.setTextSize(11);
-                    tvDismissal.setTypeface(null, Typeface.ITALIC);
-                    tvDismissal.setTextColor(Color.parseColor("#78909C"));
-                    tvDismissal.setPadding(0, 2, 0, 0);
-                    nameCol.addView(tvDismissal);
-                } else if (dismissal.equalsIgnoreCase("not out")) {
-                    // "not out" — green italic
-                    TextView tvNotOut = new TextView(this);
-                    tvNotOut.setText("not out");
-                    tvNotOut.setTextSize(11);
-                    tvNotOut.setTypeface(null, Typeface.ITALIC);
-                    tvNotOut.setTextColor(Color.parseColor("#3B82F6"));
-                    tvNotOut.setPadding(0, 2, 0, 0);
-                    nameCol.addView(tvNotOut);
-                }
-
-                row.addView(nameCol);
-
-                // Stats columns
-                row.addView(makeStatTV(rowData[1], 1f, Color.parseColor("#212121")));
-                row.addView(makeStatTV(rowData[2], 1f, Color.parseColor("#546E7A")));
-                row.addView(makeStatTV(rowData[3], 1f, Color.parseColor("#546E7A")));
-                row.addView(makeStatTV(rowData[4], 1f, Color.parseColor("#546E7A")));
-                row.addView(makeStatTV(rowData[5], 1.5f, Color.parseColor("#546E7A")));
-
+                TextView tvName = cell(playerName, 3f, Gravity.START, 13, ink, false);
+                tvName.setPadding(0, 0, (int) (6 * d), 0);
+                row.addView(tvName);
+                TextView tvDis = cell(dismissal, 3.2f, Gravity.START, 11, Color.parseColor("#475569"), false);
+                tvDis.setPadding(0, 0, (int) (6 * d), 0);
+                if (dismissal.startsWith("batting") || dismissal.equalsIgnoreCase("not out")) tvDis.setTextColor(Color.parseColor("#1D6FD1"));
+                row.addView(tvDis);
+                row.addView(cell(rowData[1], 0.9f, Gravity.CENTER, 13, ink, true));
+                row.addView(cell(rowData[2], 0.9f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[3], 0.8f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[4], 0.8f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[5], 1.5f, Gravity.END, 13, sub, false));
             } else {
-                // ── Bowling row (name left-aligned) ──────────────────────────────────
-                TextView tvBowlerName = new TextView(this);
-                LinearLayout.LayoutParams bowlerNameLp =
-                        new LinearLayout.LayoutParams(0, -2, 4f);
-                tvBowlerName.setLayoutParams(bowlerNameLp);
-                tvBowlerName.setText(rowData[0] != null ? rowData[0] : "");
-                tvBowlerName.setTextColor(Color.parseColor("#0D1F0E"));
-                tvBowlerName.setTextSize(13);
-                tvBowlerName.setTypeface(null, Typeface.BOLD);
-                tvBowlerName.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-                tvBowlerName.setPadding(4, 0, 0, 0);
-                row.addView(tvBowlerName);
-                row.addView(makeStatTV(rowData[1], 1f, Color.parseColor("#212121")));
-                row.addView(makeStatTV(rowData[2], 1f, Color.parseColor("#546E7A")));
-                row.addView(makeStatTV(rowData[3], 1f, Color.parseColor("#546E7A")));
-                row.addView(makeStatTV(rowData[4], 1f, Color.parseColor("#C62828")));
-                row.addView(makeStatTV(rowData[5], 1.5f, Color.parseColor("#00796B")));
+                row.addView(cell(rowData[0], 4.4f, Gravity.START, 13, ink, false));
+                row.addView(cell(rowData[1], 1f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[2], 0.9f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[3], 1f, Gravity.CENTER, 13, sub, false));
+                row.addView(cell(rowData[4], 0.9f, Gravity.CENTER, 13, ink, true));
+                row.addView(cell(rowData[5], 1.4f, Gravity.END, 13, sub, false));
             }
-
-            container.addView(row);
-
-            // Divider
-            View line = new View(this);
-            line.setLayoutParams(new LinearLayout.LayoutParams(-1, 1));
-            line.setBackgroundColor(Color.parseColor("#E0E0E0"));
-            container.addView(line);
-
-            parent.addView(container);
+            parent.addView(row);
         }
     }
 
-    private TextView makeStatTV(String text, float weight, int color) {
+    private TextView cell(String text, float weight, int gravity, int sp, int color, boolean bold) {
         TextView tv = new TextView(this);
-        tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, weight));
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight));
         tv.setText(text != null ? text : "");
+        tv.setTextSize(sp);
         tv.setTextColor(color);
-        tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(12);
+        tv.setGravity(gravity | Gravity.CENTER_VERTICAL);
+        if (bold) tv.setTypeface(null, Typeface.BOLD);
         return tv;
+    }
+
+    private TextView makeStatTV(String text, float weight, int color) {
+        return cell(text, weight, Gravity.CENTER, 12, color, false);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     private void fillFOW(LinearLayout parent, ArrayList<String> fowList) {
         if (parent == null || fowList == null) return;
         parent.removeAllViews();
+        StringBuilder sb = new StringBuilder();
         for (String fow : fowList) {
-            TextView tv = new TextView(this);
-            tv.setText(fow);
-            tv.setTextColor(Color.DKGRAY);
-            tv.setTextSize(11);
-            tv.setPadding(10, 5, 10, 5);
-            parent.addView(tv);
+            if (sb.length() > 0) sb.append(",  ");
+            sb.append(fmtFow(fow));
         }
+        TextView tv = new TextView(this);
+        tv.setText(sb.length() > 0 ? sb.toString() : "—");
+        tv.setTextColor(Color.parseColor("#334155"));
+        tv.setTextSize(12);
+        tv.setLineSpacing(0, 1.2f);
+        parent.addView(tv);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -430,17 +433,14 @@ public class ScorecardActivity extends Activity {
 
     // ─────────────────────────────────────────────────────────────────────────
     private void showFinalResult() {
-        // 🔥 BUG FIX: matchStatus এই সরাসরি result message থাকে (e.g. "cvv won by 6 wickets!")
-        String resultText = matchData.matchStatus;
-        TextView tvResult = new TextView(this);
-        tvResult.setText("Result: " + resultText);
-        tvResult.setGravity(Gravity.CENTER);
-        tvResult.setTextSize(16);
-        tvResult.setTextColor(Color.RED);
-        tvResult.setTypeface(null, Typeface.BOLD);
-        tvResult.setPadding(0, 30, 0, 50);
-        LinearLayout parentLayout = (LinearLayout) layoutFOW2.getParent();
-        if (parentLayout != null) parentLayout.addView(tvResult);
+        TextView tv = findViewById(R.id.tvResultLine);
+        if (tv == null || matchData.matchStatus == null) return;
+        String r = matchData.matchStatus.trim();
+        if (r.endsWith("!")) r = r.substring(0, r.length() - 1);
+        tv.setText(r);
+        tv.setVisibility(View.VISIBLE);
+        View wp = findViewById(R.id.cardWinProbability);
+        if (wp != null) wp.setVisibility(View.GONE);   // ম্যাচ শেষ — probability আর দরকার নেই
     }
 
     // ─────────────────────────────────────────────────────────────────────────

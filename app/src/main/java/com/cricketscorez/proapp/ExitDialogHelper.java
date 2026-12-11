@@ -14,10 +14,10 @@ import androidx.appcompat.app.AlertDialog;
  */
 public class ExitDialogHelper {
 
-    private static final String DEFAULT_TITLE = "Exit App";
-    private static final String DEFAULT_MESSAGE = "Are you sure you want to exit?";
-    private static final String DEFAULT_POSITIVE = "Yes";
-    private static final String DEFAULT_NEGATIVE = "No";
+    private static final String DEFAULT_TITLE = "Exit Cricket Scorez Pro?";
+    private static final String DEFAULT_MESSAGE = "Your matches and settings are saved.";
+    private static final String DEFAULT_POSITIVE = "Exit";
+    private static final String DEFAULT_NEGATIVE = "Cancel";
 
     /**
      * Shows a standard exit confirmation dialog.
@@ -64,31 +64,85 @@ public class ExitDialogHelper {
             return;
         }
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-        builder.setTitle(title != null ? title : DEFAULT_TITLE);
-        builder.setMessage(message != null ? message : DEFAULT_MESSAGE);
-        builder.setCancelable(true);
+        // ── Modern card dialog ───────────────────────────────────────────────
+        final float den = activity.getResources().getDisplayMetrics().density;
+        boolean dark = false;
+        try { dark = ThemeManager.isDarkVariant(activity); } catch (Throwable ignored) {}
 
-        builder.setPositiveButton(positiveText != null ? positiveText : DEFAULT_POSITIVE, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
-                if (onConfirmExit != null) {
-                    onConfirmExit.run();
-                } else {
-                    activity.finishAffinity();
-                }
-            }
+        android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setPadding((int) (22 * den), (int) (24 * den), (int) (22 * den), (int) (18 * den));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(dark ? 0xFF1E293B : 0xFFFFFFFF);
+        bg.setCornerRadius(24 * den);
+        root.setBackground(bg);
+
+        android.widget.FrameLayout badge = UiIcons.badge(activity, R.drawable.ic_ui_logout, 0xFFDC2626, 52, 26, 16);
+        badge.setLayoutParams(new android.widget.LinearLayout.LayoutParams((int) (52 * den), (int) (52 * den)));
+        root.addView(badge);
+
+        android.widget.TextView tvT = new android.widget.TextView(activity);
+        tvT.setText(title != null ? title : DEFAULT_TITLE);
+        tvT.setTextSize(20);
+        tvT.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        tvT.setTextColor(dark ? 0xFFF1F5F9 : 0xFF0F172A);
+        tvT.setPadding(0, (int) (16 * den), 0, 0);
+        root.addView(tvT);
+
+        android.widget.TextView tvM = new android.widget.TextView(activity);
+        tvM.setText(message != null ? message : DEFAULT_MESSAGE);
+        tvM.setTextSize(14);
+        tvM.setTextColor(dark ? 0xFF94A3B8 : 0xFF64748B);
+        tvM.setPadding(0, (int) (4 * den), 0, 0);
+        root.addView(tvM);
+
+        final android.app.Dialog dialog = new android.app.Dialog(activity);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setPadding(0, (int) (22 * den), 0, 0);
+        android.widget.TextView btnNo = exitButton(activity, negativeText != null ? negativeText : DEFAULT_NEGATIVE,
+                dark ? 0xFF334155 : 0xFFF1F5F9, dark ? 0xFFE2E8F0 : 0xFF334155, den);
+        android.widget.TextView btnYes = exitButton(activity, positiveText != null ? positiveText : DEFAULT_POSITIVE,
+                0xFFDC2626, 0xFFFFFFFF, den);
+        android.widget.LinearLayout.LayoutParams l = new android.widget.LinearLayout.LayoutParams(0, (int) (50 * den), 1f);
+        l.setMargins(0, 0, (int) (6 * den), 0);
+        android.widget.LinearLayout.LayoutParams r = new android.widget.LinearLayout.LayoutParams(0, (int) (50 * den), 1f);
+        r.setMargins((int) (6 * den), 0, 0, 0);
+        row.addView(btnNo, l);
+        row.addView(btnYes, r);
+        root.addView(row);
+
+        btnNo.setOnClickListener(v -> dialog.dismiss());
+        btnYes.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (onConfirmExit != null) onConfirmExit.run();
+            else activity.finishAffinity();
         });
 
-        builder.setNegativeButton(negativeText != null ? negativeText : DEFAULT_NEGATIVE, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
-            }
-        });
-
-        AlertDialog dialog = builder.create();
+        dialog.setContentView(root);
+        dialog.setCancelable(true);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            dialog.getWindow().setLayout((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.86f),
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
         dialog.show();
+    }
+
+    private static android.widget.TextView exitButton(Activity a, String text, int bg, int fg, float den) {
+        android.widget.TextView b = new android.widget.TextView(a);
+        b.setText(text);
+        b.setTextSize(15);
+        b.setTypeface(null, android.graphics.Typeface.BOLD);
+        b.setTextColor(fg);
+        b.setGravity(android.view.Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(bg);
+        g.setCornerRadius(14 * den);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x22000000), g, null));
+        b.setClickable(true);
+        return b;
     }
 }
