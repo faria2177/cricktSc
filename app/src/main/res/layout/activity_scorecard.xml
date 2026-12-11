@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
-    android:background="#F8FAFC"
+    android:background="#F1F5F9"
     android:fillViewport="true"
     android:fitsSystemWindows="true"
     android:overScrollMode="never">
@@ -19,21 +19,21 @@
         <RelativeLayout
             android:layout_height="64dp"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_hero_header"
-            android:elevation="4dp"
-            android:paddingHorizontal="14dp">
+            android:background="@drawable/bg_header_light"
+            android:paddingStart="12dp"
+            android:paddingEnd="16dp">
 
             <!-- Back Button -->
             <ImageView
                 android:id="@+id/btnBackScorecard"
-                android:layout_height="38dp"
-                android:layout_width="38dp"
-                android:background="@drawable/bg_header_action_circle"
+                android:layout_height="40dp"
+                android:layout_width="40dp"
+                android:background="@drawable/bg_action_edit"
                 android:clickable="true"
                 android:focusable="true"
-                android:padding="8dp"
+                android:padding="10dp"
                 android:src="@drawable/ic_ui_arrow_left"
-                app:tint="#FFFFFF"
+                app:tint="#0F172A"
                 android:layout_centerVertical="true"
                 android:contentDescription="Back" />
 
@@ -43,10 +43,10 @@
                 android:layout_width="wrap_content"
                 android:layout_centerVertical="true"
                 android:layout_toEndOf="@id/btnBackScorecard"
-                android:layout_marginStart="10dp"
-                android:textSize="17sp"
-                android:textColor="#FFFFFF"
-                android:text="Full Scorecard"
+                android:layout_marginStart="12dp"
+                android:textSize="19sp"
+                android:textColor="#0F172A"
+                android:text="Scorecard"
                 android:textStyle="bold"
                 android:fontFamily="sans-serif-medium" />
 
@@ -65,16 +65,19 @@
                     android:layout_height="38dp"
                     android:layout_width="wrap_content"
                     android:gravity="center"
-                    android:background="@drawable/bg_header_action_pill"
+                    android:background="@drawable/bg_action_edit"
                     android:clickable="true"
                     android:focusable="true"
-                    android:paddingHorizontal="10dp"
-                    android:textSize="12sp"
-                    android:textColor="#FFFFFF"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="12dp"
+                    android:textSize="13sp"
+                    android:textColor="#0F172A"
                     android:textStyle="bold"
-                    android:letterSpacing="0.02"
-                    android:text="📊 Overs"
-                    android:layout_marginEnd="6dp" />
+                    android:text="Overs"
+                    android:drawableStart="@drawable/ic_ui_bar_chart_16"
+                    android:drawableTint="#475569"
+                    android:drawablePadding="6dp"
+                    android:layout_marginEnd="8dp" />
 
                 <!-- 3. Modern PDF Download Pill Button -->
                 <LinearLayout
@@ -82,16 +85,17 @@
                     android:layout_height="38dp"
                     android:layout_width="wrap_content"
                     android:gravity="center_vertical"
-                    android:background="@drawable/bg_header_pdf_pill"
+                    android:background="@drawable/bg_btn_primary_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="10dp"
-                    android:elevation="2dp">
+                    android:paddingStart="10dp"
+                    android:paddingEnd="12dp">
 
                     <ImageView
-                        android:layout_height="15dp"
-                        android:layout_width="15dp"
+                        android:layout_height="16dp"
+                        android:layout_width="16dp"
+                        android:layout_marginEnd="6dp"
                         android:src="@drawable/ic_ui_download"
                         android:tint="#FFFFFF"
                         android:scaleType="fitCenter"
@@ -100,9 +104,8 @@
                     <TextView
                         android:layout_height="wrap_content"
                         android:layout_width="wrap_content"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textColor="#FFFFFF"
-                        android:letterSpacing="0.04"
                         android:text="PDF"
                         android:textStyle="bold" />
 
@@ -116,7 +119,7 @@
         <LinearLayout
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_card_modern"
+            android:background="@drawable/bg_team_card"
             android:gravity="center"
             android:elevation="3dp"
             android:layout_marginHorizontal="12dp"
@@ -125,6 +128,19 @@
             android:padding="16dp"
             android:orientation="vertical">
 
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_badge_amber_soft">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ui_trophy"
+                    android:tint="#D97706"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
             <TextView
                 android:id="@+id/tvMatchResult"
                 android:layout_height="wrap_content"
@@ -154,7 +170,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/bg_card_modern"
+            android:background="@drawable/bg_team_card"
             android:elevation="3dp"
             android:layout_marginHorizontal="12dp"
             android:layout_marginBottom="12dp"
@@ -169,8 +185,12 @@
                     android:id="@+id/tvWinProbHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⚡ Win Probability"
-                    android:textSize="13sp"
+                    android:text="Win Probability"
+                    android:drawableStart="@drawable/ic_ui_trending_16"
+                    android:drawableTint="#2563EB"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="#0F172A"
                     android:letterSpacing="0.02" />
@@ -184,8 +204,8 @@
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="#2563EB"
-                    android:background="#DBEAFE"
-                    android:paddingHorizontal="6dp"
+                    android:background="@drawable/bg_badge_blue_soft"
+                    android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp" />
             </RelativeLayout>
 
@@ -244,8 +264,9 @@
         <LinearLayout
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_hero_header"
-            android:paddingVertical="10dp"
+            android:background="@drawable/bg_innings_header"
+            android:layout_marginTop="6dp"
+            android:paddingVertical="14dp"
             android:layout_marginHorizontal="12dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -255,7 +276,7 @@
                 android:id="@+id/tvInn1Title"
                 android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textColor="#FFFFFF"
                 android:text="1st Innings"
                 android:textStyle="bold" />
@@ -265,8 +286,8 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:gravity="end"
-                android:textSize="14sp"
-                android:textColor="#FDE047"
+                android:textSize="16sp"
+                android:textColor="#FFFFFF"
                 android:text="0/0 (0.0 ov)"
                 android:textStyle="bold" />
 
@@ -451,7 +472,7 @@
         <LinearLayout
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="#15803D"
+            android:background="#F1F5F9"
             android:paddingVertical="8dp"
             android:layout_marginHorizontal="12dp"
             android:layout_marginTop="8dp"
@@ -462,8 +483,12 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:textSize="12sp"
-                android:textColor="#FFFFFF"
-                android:text="⬇  Fall of Wickets"
+                android:textColor="#0F172A"
+                android:text="Fall of Wickets"
+                android:drawableStart="@drawable/ic_ui_activity_14"
+                android:drawableTint="#DC2626"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:textStyle="bold" />
 
         </LinearLayout>
@@ -473,7 +498,9 @@
             android:id="@+id/layoutFOW1"
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="#FFFFFF"
+            android:background="@drawable/bg_card_bottom"
+            android:paddingBottom="6dp"
+            android:layout_marginBottom="14dp"
             android:layout_marginHorizontal="12dp"
             android:orientation="vertical" />
 
@@ -483,7 +510,7 @@
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
             android:visibility="gone"
-            android:background="@drawable/bg_card_modern"
+            android:background="@drawable/bg_team_card"
             android:gravity="center"
             android:elevation="3dp"
             android:layout_marginHorizontal="12dp"
@@ -526,8 +553,8 @@
         <LinearLayout
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_hero_header"
-            android:paddingVertical="10dp"
+            android:background="@drawable/bg_innings_header"
+            android:paddingVertical="14dp"
             android:layout_marginHorizontal="12dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -538,7 +565,7 @@
                 android:id="@+id/tvInn2Title"
                 android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textColor="#FFFFFF"
                 android:text="2nd Innings"
                 android:textStyle="bold" />
@@ -548,8 +575,8 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:gravity="end"
-                android:textSize="14sp"
-                android:textColor="#FDE047"
+                android:textSize="16sp"
+                android:textColor="#FFFFFF"
                 android:text=""
                 android:textStyle="bold" />
 
@@ -734,7 +761,7 @@
         <LinearLayout
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="#15803D"
+            android:background="#F1F5F9"
             android:paddingVertical="8dp"
             android:layout_marginHorizontal="12dp"
             android:layout_marginTop="8dp"
@@ -745,8 +772,12 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:textSize="12sp"
-                android:textColor="#FFFFFF"
-                android:text="⬇  Fall of Wickets"
+                android:textColor="#0F172A"
+                android:text="Fall of Wickets"
+                android:drawableStart="@drawable/ic_ui_activity_14"
+                android:drawableTint="#DC2626"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:textStyle="bold" />
 
         </LinearLayout>
@@ -756,7 +787,9 @@
             android:id="@+id/layoutFOW2"
             android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="#FFFFFF"
+            android:background="@drawable/bg_card_bottom"
+            android:paddingBottom="6dp"
+            android:layout_marginBottom="14dp"
             android:layout_marginHorizontal="12dp"
             android:orientation="vertical" />
 

@@ -44,6 +44,23 @@ public class MatchSettingsActivity extends Activity {
         int defaultOvers = appPrefs.getInt("DEFAULT_OVERS", 20);
         etOvers.setText(String.valueOf(defaultOvers));
 
+        // Light status bar (সাদা হেডারের সাথে মিল)
+        getWindow().setStatusBarColor(android.graphics.Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+
+        // Overs stepper − / +
+        View btnMinus = findViewById(R.id.btnOversMinus);
+        View btnPlus  = findViewById(R.id.btnOversPlus);
+        if (btnMinus != null) btnMinus.setOnClickListener(v -> setOvers(currentOvers() - 1));
+        if (btnPlus  != null) btnPlus.setOnClickListener(v -> setOvers(currentOvers() + 1));
+        // Quick presets
+        int[][] presets = { {R.id.chipOvers5, 5}, {R.id.chipOvers10, 10}, {R.id.chipOvers20, 20}, {R.id.chipOvers50, 50} };
+        for (int[] pr : presets) {
+            View chip = findViewById(pr[0]);
+            final int ov = pr[1];
+            if (chip != null) chip.setOnClickListener(v -> setOvers(ov));
+        }
+
         // Team 1 নাম পরিবর্তনে RadioButton আপডেট
         etTeam1.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -141,10 +158,23 @@ public class MatchSettingsActivity extends Activity {
         });
     }
 
+    private int currentOvers() {
+        try { return Integer.parseInt(etOvers.getText().toString().trim()); }
+        catch (Exception e) { return 0; }
+    }
+
+    private void setOvers(int ov) {
+        if (ov < 1) ov = 1;
+        if (ov > 100) ov = 100;
+        etOvers.setText(String.valueOf(ov));
+        etOvers.setSelection(etOvers.getText().length());
+    }
+
     private void showResumeMatchDialog(final MatchData activeMatch) {
         if (isFinishing()) return;
         android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
-        builder.setTitle("⚡ Resume Active Match");
+        builder.setTitle("Resume unfinished match?");
+        builder.setIcon(UiIcons.get(this, R.drawable.ic_ui_play, 0xFF2563EB, 24));
         String t1 = activeMatch.team1Name != null ? activeMatch.team1Name : "Team 1";
         String t2 = activeMatch.team2Name != null ? activeMatch.team2Name : "Team 2";
         builder.setMessage("An unfinished match was found in Room auto-save:\n\n" + t1 + " vs " + t2

@@ -56,6 +56,8 @@ public class ScorecardActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_scorecard);
+        getWindow().setStatusBarColor(android.graphics.Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         // View binding
         tvTossInfo          = findViewById(R.id.tvTossInfo);
@@ -227,6 +229,13 @@ public class ScorecardActivity extends Activity {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    /** যে দল এখন ব্যাট করছে তার নামের আগে সবুজ "live" ডট। */
+    private void markBattingNow(TextView tv, boolean ongoing) {
+        if (tv == null) return;
+        if (ongoing) UiIcons.setStart(tv, R.drawable.ic_ui_dot, android.graphics.Color.parseColor("#4ADE80"), 10, 8);
+        else tv.setCompoundDrawables(null, null, null, null);
+    }
+
     private void displayScorecardData() {
         // ✅ FIX: কোন টিম এখনো ব্যাট করছে সেটা ইনিংস হেডারে 🏏 দিয়ে বোঝানো —
         // ম্যাচ শেষ হয়ে গেলে (matchStatus-এ won/tied/completed থাকলে) কাউকে
@@ -234,7 +243,7 @@ public class ScorecardActivity extends Activity {
         String statusLower = matchData.matchStatus != null ? matchData.matchStatus.toLowerCase(java.util.Locale.ROOT) : "";
         boolean matchOngoing = !(statusLower.contains("won") || statusLower.contains("tied")
                 || statusLower.contains("completed") || statusLower.contains("abandon"));
-        String battingBadge = "🏏 ";
+        String battingBadge = "";   // emoji-র বদলে নিচে "live" ডট আইকন বসানো হয়
 
         if (matchData.isSecondInnings) {
             tvInn1Title.setText(matchData.teamBattingFirst);
@@ -253,7 +262,9 @@ public class ScorecardActivity extends Activity {
             fillFOW(layoutFOW2, matchData.fallOfWickets);
 
             updateMatchEquation();
+            markBattingNow(tvInn2Title, matchOngoing);
         } else {
+            markBattingNow(tvInn1Title, matchOngoing);
             tvInn1Title.setText((matchOngoing ? battingBadge : "") + matchData.teamBattingFirst);
             tvInn1Score.setText(matchData.getScoreString()
                     + " (" + matchData.getOversString() + ")");
@@ -410,7 +421,7 @@ public class ScorecardActivity extends Activity {
         } else if (runsNeeded <= 0) {
             // 2nd innings team জিতে গেছে
             layoutMatchEquation.setVisibility(View.VISIBLE);
-            tvMatchEquation.setText(matchData.teamBattingSecond + " won! 🏆");
+            tvMatchEquation.setText(matchData.teamBattingSecond + " won!");
             tvRequiredRate.setText("Target: " + matchData.targetRuns + " achieved");
         } else {
             layoutMatchEquation.setVisibility(View.GONE);
@@ -544,7 +555,7 @@ public class ScorecardActivity extends Activity {
         p.setTextAlign(Paint.Align.CENTER);
         String toss = (matchData.tossMessage != null && !matchData.tossMessage.isEmpty())
                 ? matchData.tossMessage : "Toss info not available";
-        canvas.drawText("🏏 " + toss, PAGE_W / 2f, y + 17, p);
+        canvas.drawText(toss, PAGE_W / 2f, y + 17, p);
 
         y += 36;
 
@@ -849,7 +860,7 @@ public class ScorecardActivity extends Activity {
                     ? new android.app.Notification.Builder(this, channelId)
                     : new android.app.Notification.Builder(this);
             builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
-                   .setContentTitle("Scorecard Downloaded ✅")
+                   .setContentTitle("Scorecard downloaded")
                    .setContentText(fileName + " — tap to open")
                    .setContentIntent(pendingIntent)
                    .setAutoCancel(true);

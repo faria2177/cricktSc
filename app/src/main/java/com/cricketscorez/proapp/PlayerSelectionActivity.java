@@ -66,6 +66,9 @@ public class PlayerSelectionActivity extends Activity {
         etBowler         = findViewById(R.id.etBowler);
 
         btnStartInnings.setText(isSecondInnings ? "Start 2nd Innings" : "Start Match");
+        getWindow().setStatusBarColor(Color.WHITE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        setupHeaderAndSquadChips(intent);
 
         btnBack.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -173,11 +176,7 @@ public class PlayerSelectionActivity extends Activity {
             bg.setCornerRadius(40);
             container.setBackground(bg);
 
-            TextView icon = new TextView(this);
-            icon.setText("🏆");
-            icon.setTextSize(40);
-            icon.setGravity(Gravity.CENTER);
-            container.addView(icon);
+            container.addView(UiIcons.badge(this, R.drawable.ic_ui_trophy, Color.parseColor("#F59E0B"), 64, 30, 20));
 
             TextView title = new TextView(this);
             title.setText("Tournament Match");
@@ -216,7 +215,7 @@ public class PlayerSelectionActivity extends Activity {
             btnYes.setAllCaps(false);
             btnYes.setTextColor(Color.WHITE);
             GradientDrawable btnBg = new GradientDrawable();
-            btnBg.setColor(Color.parseColor("#10B981"));
+            btnBg.setColor(Color.parseColor("#2563EB"));
             btnBg.setCornerRadius(20);
             btnYes.setBackground(btnBg);
             btnYes.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -268,6 +267,77 @@ public class PlayerSelectionActivity extends Activity {
         i.putExtra("TOURNAMENT_MATCH_ID", tourId);
         startActivity(i);
         finish();
+    }
+
+    // ── Header text + squad quick-pick chips ───────────────────────────────
+    private void setupHeaderAndSquadChips(Intent intent) {
+        String batTeam = intent.getStringExtra("BATTING_TEAM");
+        String bowlTeam = intent.getStringExtra("BOWLING_TEAM");
+        if (batTeam == null && team1 != null && team2 != null && tossWinner != null) {
+            boolean winnerBats = tossDecision == null || tossDecision.toLowerCase().startsWith("bat");
+            String other = tossWinner.equalsIgnoreCase(team1) ? team2 : team1;
+            batTeam  = winnerBats ? tossWinner : other;
+            bowlTeam = winnerBats ? other : tossWinner;
+        }
+        TextView tvTitle = findViewById(R.id.tvSelTitle);
+        TextView tvSub   = findViewById(R.id.tvSelSubtitle);
+        TextView tvStep  = findViewById(R.id.tvSelStep);
+        if (isSecondInnings) {
+            if (tvTitle != null) tvTitle.setText("2nd Innings");
+            if (tvStep != null) tvStep.setText("Innings 2");
+        }
+        if (tvSub != null && batTeam != null && bowlTeam != null) {
+            tvSub.setText(batTeam + " batting · " + bowlTeam + " bowling");
+        }
+        TextView tvBat = findViewById(R.id.tvBatTeam);
+        TextView tvBowl = findViewById(R.id.tvBowlTeam);
+        if (tvBat != null && batTeam != null) { tvBat.setText(batTeam); tvBat.setVisibility(View.VISIBLE); }
+        if (tvBowl != null && bowlTeam != null) { tvBowl.setText(bowlTeam); tvBowl.setVisibility(View.VISIBLE); }
+
+        boolean any = false;
+        any |= fillChips(R.id.chipsBatting, R.id.chipsBattingScroll, batTeam, true);
+        any |= fillChips(R.id.chipsBowling, R.id.chipsBowlingScroll, bowlTeam, false);
+        View hint = findViewById(R.id.tvSquadHint);
+        if (hint != null) hint.setVisibility(any ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean fillChips(int containerId, int scrollId, String team, final boolean batting) {
+        if (team == null) return false;
+        ArrayList<String> squad = DataManager.getPlayers(this, team);
+        LinearLayout box = findViewById(containerId);
+        View scroll = findViewById(scrollId);
+        if (squad == null || squad.isEmpty() || box == null || scroll == null) return false;
+        scroll.setVisibility(View.VISIBLE);
+        float d = getResources().getDisplayMetrics().density;
+        for (final String name : squad) {
+            TextView chip = new TextView(this);
+            chip.setText(name);
+            chip.setTextSize(13);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setTextColor(Color.parseColor("#334155"));
+            chip.setBackgroundResource(R.drawable.bg_chip_role);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding((int) (10 * d), 0, (int) (12 * d), 0);
+            UiIcons.setStart(chip, R.drawable.ic_ui_user, Color.parseColor("#94A3B8"), 14, 6);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, (int) (36 * d));
+            lp.setMargins(0, 0, (int) (8 * d), 0);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                if (batting) {
+                    String s1 = etStriker.getText().toString().trim();
+                    String s2 = etNonStriker.getText().toString().trim();
+                    if (name.equalsIgnoreCase(s1) || name.equalsIgnoreCase(s2)) {
+                        Toast.makeText(this, name + " already selected", Toast.LENGTH_SHORT).show();
+                    } else if (s1.isEmpty()) etStriker.setText(name);
+                    else etNonStriker.setText(name);
+                } else {
+                    etBowler.setText(name);
+                }
+            });
+            box.addView(chip);
+        }
+        return true;
     }
 
     // ✅ NEW: বিদ্যমান রোস্টারের সাথে নতুন নাম merge করে (duplicate ছাড়া)

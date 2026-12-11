@@ -1435,6 +1435,8 @@ public class MainActivity extends Activity {
                 dialog.dismiss();
                 Intent i = new Intent(MainActivity.this, PlayerSelectionActivity.class);
                 i.putExtra("IS_SECOND_INNINGS", true);
+                i.putExtra("BATTING_TEAM", matchData.teamBattingSecond);
+                i.putExtra("BOWLING_TEAM", matchData.teamBattingFirst);
                 startActivityForResult(i, REQUEST_CODE_SECOND_INNINGS);
             }
         });

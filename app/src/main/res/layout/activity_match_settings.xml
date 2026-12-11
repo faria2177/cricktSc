@@ -1,391 +1,543 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="match_parent"
+<!-- activity_match_settings.xml — Modern "New Match" setup: teams · toss · overs -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:background="#F8FAFC"
-    android:fillViewport="true"
-    android:overScrollMode="never">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true"
+    android:background="#F1F5F9">
 
+    <!-- Header -->
     <LinearLayout
-        android:layout_height="wrap_content"
         android:layout_width="match_parent"
-        android:orientation="vertical"
-        android:paddingBottom="36dp">
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="16dp"
+        android:paddingVertical="12dp"
+        android:background="@drawable/bg_header_light">
 
-        <!-- Top App Bar / Header -->
+        <ImageView
+            android:id="@+id/ivBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_ui_arrow_left"
+            android:tint="#0F172A"
+            android:background="@drawable/bg_action_edit"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="Back" />
+
         <LinearLayout
-            android:layout_height="68dp"
-            android:layout_width="match_parent"
-            android:background="@drawable/bg_hero_header"
-            android:elevation="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
-
-            <ImageView
-                android:id="@+id/ivBack"
-                android:layout_height="40dp"
-                android:layout_width="40dp"
-                android:background="@drawable/bg_header_action_circle"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="9dp"
-                android:src="@drawable/ic_ui_arrow_left"
-                app:tint="#FFFFFF"
-                android:contentDescription="Back" />
-
-            <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:textSize="18sp"
-                    android:textColor="#FFFFFF"
-                    android:text="New Match Setup"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#D1FAE5"
-                    android:text="Configure teams, toss &amp; overs" />
-
-            </LinearLayout>
-
+                android:text="New Match"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="#0F172A" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Teams, toss &amp; overs"
+                android:textSize="12sp"
+                android:textColor="#64748B" />
         </LinearLayout>
 
-        <!-- 1. Teams Card -->
-        <LinearLayout
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:background="@drawable/bg_badge_blue_soft"
+            android:text="Step 1 of 2"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="#1D4ED8" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
             android:layout_width="match_parent"
-            android:background="@drawable/bg_card_modern"
-            android:elevation="2dp"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="12dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="20dp">
+
+            <!-- TEAMS -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
             android:padding="18dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_team_card">
 
             <LinearLayout
-                android:layout_height="wrap_content"
                 android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginBottom="14dp">
-
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="14dp"
-                    android:background="#16A34A"
-                    android:layout_marginEnd="8dp" />
-
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_badge_blue_soft">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_users"
+                        android:tint="#2563EB"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
                 <TextView
-                    android:layout_height="wrap_content"
                     android:layout_width="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#16A34A"
-                    android:letterSpacing="0.08"
-                    android:text="TEAMS"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <!-- Team 1 -->
-                <LinearLayout
                     android:layout_height="wrap_content"
-                    android:layout_width="0dp"
-                    android:orientation="vertical"
-                    android:layout_weight="1">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:textSize="12sp"
-                        android:textColor="#64748B"
-                        android:text="Team 1 (Host)"
-                        android:textStyle="bold" />
-
-                    <EditText
-                        android:id="@+id/etTeam1"
-                        android:layout_height="48dp"
-                        android:layout_width="match_parent"
-                        android:background="@drawable/bg_input_modern"
-                        android:hint="e.g. Tigers"
-                        android:textColorHint="#94A3B8"
-                        android:textSize="14sp"
-                        android:textColor="#0F172A"
-                        android:paddingHorizontal="14dp"
-                        android:maxLines="1"
-                        android:inputType="textCapWords" />
-
-                </LinearLayout>
-
-                <!-- VS Badge -->
-                <TextView
-                    android:layout_height="32dp"
-                    android:layout_width="32dp"
-                    android:gravity="center"
-                    android:background="@drawable/bg_vs_badge"
-                    android:textSize="11sp"
-                    android:textColor="#15803D"
-                    android:text="VS"
+                    android:layout_marginStart="10dp"
+                    android:text="Teams"
+                    android:textSize="15sp"
                     android:textStyle="bold"
-                    android:layout_marginHorizontal="8dp" />
-
-                <!-- Team 2 -->
-                <LinearLayout
-                    android:layout_height="wrap_content"
-                    android:layout_width="0dp"
-                    android:orientation="vertical"
-                    android:layout_weight="1">
-
-                    <TextView
-                        android:layout_height="wrap_content"
-                        android:layout_width="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:textSize="12sp"
-                        android:textColor="#64748B"
-                        android:text="Team 2 (Visitor)"
-                        android:textStyle="bold" />
-
-                    <EditText
-                        android:id="@+id/etTeam2"
-                        android:layout_height="48dp"
-                        android:layout_width="match_parent"
-                        android:background="@drawable/bg_input_modern"
-                        android:hint="e.g. Lions"
-                        android:textColorHint="#94A3B8"
-                        android:textSize="14sp"
-                        android:textColor="#0F172A"
-                        android:paddingHorizontal="14dp"
-                        android:maxLines="1"
-                        android:inputType="textCapWords" />
-
-                </LinearLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
-
-        <!-- 2. Toss Card -->
-        <LinearLayout
-            android:layout_height="wrap_content"
-            android:layout_width="match_parent"
-            android:background="@drawable/bg_card_modern"
-            android:elevation="2dp"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="12dp"
-            android:padding="18dp"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="14dp">
-
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="14dp"
-                    android:background="#16A34A"
-                    android:layout_marginEnd="8dp" />
-
-                <TextView
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#16A34A"
-                    android:letterSpacing="0.08"
-                    android:text="TOSS"
-                    android:textStyle="bold" />
-
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A" />
             </LinearLayout>
 
             <TextView
-                android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
+                android:text="Team 1 · Host"
                 android:textSize="13sp"
-                android:textColor="#334155"
+                android:textStyle="bold"
+                android:textColor="#334155" />
+            <EditText
+                android:id="@+id/etTeam1"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_input_modern"
+                android:hint="e.g. Tigers"
+                android:inputType="textCapWords"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:paddingHorizontal="14dp"
+                android:textSize="15sp"
+                android:textColor="#0F172A"
+                android:textColorHint="#94A3B8"
+                android:drawableStart="@drawable/ic_ui_shield_18"
+                android:drawableTint="#2563EB"
+                android:drawablePadding="10dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="10dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="#E2E8F0" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="10dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/bg_action_edit"
+                    android:text="VS"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#64748B" />
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="#E2E8F0" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Team 2 · Visitor"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#334155" />
+            <EditText
+                android:id="@+id/etTeam2"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_input_modern"
+                android:hint="e.g. Lions"
+                android:inputType="textCapWords"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:paddingHorizontal="14dp"
+                android:textSize="15sp"
+                android:textColor="#0F172A"
+                android:textColorHint="#94A3B8"
+                android:drawableStart="@drawable/ic_ui_shield_18"
+                android:drawableTint="#7C3AED"
+                android:drawablePadding="10dp" />
+
+        </LinearLayout>
+
+            <!-- TOSS -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:background="@drawable/bg_team_card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="14dp">
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_badge_amber_soft">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_coin"
+                        android:tint="#D97706"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="Toss"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="8dp"
                 android:text="Who won the toss?"
-                android:textStyle="bold" />
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#334155" />
 
             <RadioGroup
                 android:id="@+id/rgTossWinner"
-                android:layout_height="wrap_content"
                 android:layout_width="match_parent"
-                android:layout_marginBottom="14dp"
-                android:background="@drawable/bg_input_modern"
-                android:paddingVertical="6dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp">
-
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="-4dp"
+                android:orientation="horizontal">
                 <RadioButton
                     android:id="@+id/rbTeam1"
-                    android:layout_height="wrap_content"
                     android:layout_width="0dp"
-                    android:textSize="13sp"
-                    android:textColor="#0F172A"
-                    android:checked="true"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Team 1" />
+                    android:layout_margin="4dp"
+                    android:background="@drawable/bg_chip_role"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="Team 1"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/chip_role_text" />
 
                 <RadioButton
                     android:id="@+id/rbTeam2"
-                    android:layout_height="wrap_content"
                     android:layout_width="0dp"
-                    android:textSize="13sp"
-                    android:textColor="#0F172A"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Team 2" />
+                    android:layout_margin="4dp"
+                    android:background="@drawable/bg_chip_role"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="Team 2"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/chip_role_text" />
 
             </RadioGroup>
 
             <TextView
-                android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:layout_marginBottom="8dp"
+                android:text="Elected to"
                 android:textSize="13sp"
-                android:textColor="#334155"
-                android:text="Toss Decision"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textColor="#334155" />
 
             <RadioGroup
                 android:id="@+id/rgTossDecision"
-                android:layout_height="wrap_content"
                 android:layout_width="match_parent"
-                android:background="@drawable/bg_input_modern"
-                android:paddingVertical="6dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp">
-
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="-4dp"
+                android:orientation="horizontal">
                 <RadioButton
                     android:id="@+id/rbBatting"
-                    android:layout_height="wrap_content"
                     android:layout_width="0dp"
-                    android:textSize="13sp"
-                    android:textColor="#0F172A"
-                    android:checked="true"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Batting" />
+                    android:layout_margin="4dp"
+                    android:background="@drawable/bg_chip_role"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="Batting"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/chip_role_text"
+                    android:drawableStart="@drawable/ic_ui_cricket_18"
+                    android:drawableTint="@color/chip_role_icon"
+                    android:drawablePadding="8dp" />
 
                 <RadioButton
                     android:id="@+id/rbBowling"
-                    android:layout_height="wrap_content"
                     android:layout_width="0dp"
-                    android:textSize="13sp"
-                    android:textColor="#0F172A"
+                    android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Bowling" />
+                    android:layout_margin="4dp"
+                    android:background="@drawable/bg_chip_role"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:text="Bowling"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/chip_role_text"
+                    android:drawableStart="@drawable/ic_ui_target_18"
+                    android:drawableTint="@color/chip_role_icon"
+                    android:drawablePadding="8dp" />
 
             </RadioGroup>
-
         </LinearLayout>
 
-        <!-- 3. Match Format Card -->
+            <!-- OVERS -->
         <LinearLayout
-            android:layout_height="wrap_content"
             android:layout_width="match_parent"
-            android:background="@drawable/bg_card_modern"
-            android:elevation="2dp"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="24dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
             android:padding="18dp"
-            android:orientation="vertical">
+            android:background="@drawable/bg_team_card">
 
             <LinearLayout
-                android:layout_height="wrap_content"
                 android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:layout_marginBottom="14dp">
-
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="14dp"
-                    android:background="#16A34A"
-                    android:layout_marginEnd="8dp" />
-
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_badge_cyan_soft">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_clock"
+                        android:tint="#0891B2"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
                 <TextView
-                    android:layout_height="wrap_content"
                     android:layout_width="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#16A34A"
-                    android:letterSpacing="0.08"
-                    android:text="MATCH FORMAT"
-                    android:textStyle="bold" />
-
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="Match format"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#0F172A" />
             </LinearLayout>
 
             <TextView
-                android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 android:layout_marginBottom="8dp"
+                android:text="Total overs"
                 android:textSize="13sp"
-                android:textColor="#334155"
-                android:text="Total Overs"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:textColor="#334155" />
 
-            <EditText
-                android:id="@+id/etOvers"
-                android:layout_height="48dp"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:background="@drawable/bg_input_modern"
-                android:hint="e.g. 20"
-                android:textColorHint="#94A3B8"
-                android:textSize="14sp"
-                android:textColor="#0F172A"
-                android:paddingHorizontal="14dp"
-                android:maxLines="1"
-                android:inputType="number" />
+                android:layout_height="52dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_input_modern">
+                <FrameLayout
+                    android:id="@+id/btnOversMinus"
+                    android:layout_width="52dp"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Decrease overs">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_minus" android:tint="#334155" android:importantForAccessibility="no" />
+                </FrameLayout>
+                <EditText
+                    android:id="@+id/etOvers"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:gravity="center"
+                    android:inputType="number"
+                    android:maxLength="3"
+                    android:text="20"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F172A" />
+                <FrameLayout
+                    android:id="@+id/btnOversPlus"
+                    android:layout_width="52dp"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Increase overs">
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center"
+                        android:src="@drawable/ic_ui_plus" android:tint="#334155" android:importantForAccessibility="no" />
+                </FrameLayout>
+            </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginHorizontal="-4dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/chipOvers5"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_chip_role"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="5"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#334155" />
+
+                <TextView
+                    android:id="@+id/chipOvers10"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_chip_role"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="10"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#334155" />
+
+                <TextView
+                    android:id="@+id/chipOvers20"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_chip_role"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="T20"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#334155" />
+
+                <TextView
+                    android:id="@+id/chipOvers50"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_chip_role"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:text="ODI"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#334155" />
+
+            </LinearLayout>
         </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
-        <!-- Start Match Button -->
-        <Button
-            android:id="@+id/btnStartMatch"
-            android:layout_height="54dp"
-            android:layout_width="match_parent"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/btn_primary"
-            android:elevation="3dp"
-            android:textSize="16sp"
-            android:stateListAnimator="@null"
-            android:textColor="#FFFFFF"
-            android:letterSpacing="0.03"
-            android:text="Start Match →"
-            android:textStyle="bold" />
+    <!-- Bottom actions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="14dp"
+        android:background="#FFFFFF"
+        android:elevation="8dp">
 
         <Button
             android:id="@+id/btnBack"
-            android:layout_height="44dp"
-            android:layout_width="match_parent"
-            android:layout_marginHorizontal="16dp"
-            android:background="@android:color/transparent"
-            android:textSize="13sp"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_btn_ghost"
             android:stateListAnimator="@null"
-            android:textColor="#64748B"
-            android:text="← Cancel &amp; Go Back" />
+            android:text="Cancel"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#334155" />
 
+        <Button
+            android:id="@+id/btnStartMatch"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="2"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_btn_primary"
+            android:stateListAnimator="@null"
+            android:text="Next: Select Players"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF" />
     </LinearLayout>
-
-</ScrollView>
+</LinearLayout>
