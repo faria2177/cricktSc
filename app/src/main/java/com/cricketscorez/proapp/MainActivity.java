@@ -265,7 +265,7 @@ public class MainActivity extends Activity {
 				@Override
 				public void onClick(View v) {
 					if (matchData.ballHistory.isEmpty() && !matchData.isSecondInnings) {
-						Toast.makeText(MainActivity.this, "ম্যাচে পর্যাপ্ত ডাটা নেই!", Toast.LENGTH_SHORT).show();
+						Toast.makeText(MainActivity.this, "Not enough match data yet", Toast.LENGTH_SHORT).show();
 						return;
 					}
 
@@ -2092,7 +2092,7 @@ public class MainActivity extends Activity {
         String name = etNewBowler.getText().toString().trim();
         if(name.isEmpty()) { Toast.makeText(this, "Enter name", Toast.LENGTH_SHORT).show(); return; }
         if (name.equalsIgnoreCase(matchData.currentBowlerName)) {
-            Toast.makeText(this, "Injured bowler-এর নামই আবার দেওয়া যাবে না", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Cannot select the injured bowler again", Toast.LENGTH_SHORT).show();
             return;
         }
 

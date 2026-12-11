@@ -80,13 +80,13 @@ public class HomeActivity extends Activity {
                     String when = new java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
                             .format(new java.util.Date(cloudAt));
                     new android.app.AlertDialog.Builder(this)
-                            .setTitle("Cloud-এ ব্যাকআপ পাওয়া গেছে")
-                            .setMessage("আপনার Gmail অ্যাকাউন্টে " + when + "-এর ব্যাকআপ আছে, আবার এই ফোনেও ডেটা আছে।\n\n"
-                                    + "• Cloud থেকে আনুন: ফোনের ডেটা বদলে ব্যাকআপের ডেটা আসবে\n"
-                                    + "• ফোনেরটা রাখুন: ফোনের ডেটা দিয়ে cloud ব্যাকআপ আপডেট হবে")
+                            .setTitle("Cloud backup found")
+                            .setMessage("Your Google account has a backup from " + when + ", and this phone also has data.\n\n"
+                                    + "• Restore from cloud: replace this phone's data with the backup\n"
+                                    + "• Keep this phone's data: overwrite the cloud backup")
                             .setCancelable(false)
-                            .setPositiveButton("Cloud থেকে আনুন", (d, w) -> useCloud.run())
-                            .setNegativeButton("ফোনেরটা রাখুন", (d, w) -> keepLocal.run())
+                            .setPositiveButton("Restore", (d, w) -> useCloud.run())
+                            .setNegativeButton("Keep phone data", (d, w) -> keepLocal.run())
                             .show();
                 },
                 (ok, msg) -> {
@@ -784,7 +784,7 @@ public class HomeActivity extends Activity {
             long last = CloudSync.lastSyncTime(this);
             String lastTxt = last > 0
                     ? new java.text.SimpleDateFormat("dd MMM, hh:mm a", java.util.Locale.getDefault()).format(new java.util.Date(last))
-                    : "এখনো হয়নি";
+                    : "Never";
             tvAccount.setText("Signed in as " + who + "\nCloud backup: " + lastTxt);
             tvAccount.setTextSize(12);
             tvAccount.setTextColor(isDark ? Color.parseColor("#94A3B8") : Color.parseColor("#64748B"));

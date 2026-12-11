@@ -313,7 +313,7 @@ public class LoginActivity extends Activity {
         int resId = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
         if (resId == 0 || mAuth == null) {
             Toast.makeText(this,
-                    "Google Sign-In সেটআপ হয়নি — Firebase-এ Google provider চালু করে নতুন google-services.json দিন",
+                    "Google Sign-In is not configured yet",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -343,8 +343,8 @@ public class LoginActivity extends Activity {
                         progressDialog.dismiss();
                         if (e instanceof GetCredentialCancellationException) return; // ইউজার বাতিল করেছে
                         String msg = (e instanceof NoCredentialException)
-                                ? "এই ফোনে কোনো Google অ্যাকাউন্ট পাওয়া যায়নি"
-                                : "Google Sign-In ব্যর্থ: " + e.getMessage();
+                                ? "No Google account found on this device"
+                                : "Google Sign-In failed: " + e.getMessage();
                         Toast.makeText(LoginActivity.this, msg, Toast.LENGTH_LONG).show();
                     }
                 });
@@ -371,16 +371,16 @@ public class LoginActivity extends Activity {
                                 String err = task.getException() != null
                                         ? task.getException().getMessage() : "Unknown error";
                                 Toast.makeText(LoginActivity.this,
-                                        "Firebase sign-in ব্যর্থ: " + err, Toast.LENGTH_LONG).show();
+                                        "Sign-in failed: " + err, Toast.LENGTH_LONG).show();
                             }
                         });
             } catch (Exception e) {
                 progressDialog.dismiss();
-                Toast.makeText(this, "Google token পড়া যায়নি: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Could not read Google token: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
         } else {
             progressDialog.dismiss();
-            Toast.makeText(this, "অপ্রত্যাশিত credential টাইপ", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Unexpected credential type", Toast.LENGTH_SHORT).show();
         }
     }
 

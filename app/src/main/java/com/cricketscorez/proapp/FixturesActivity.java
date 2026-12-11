@@ -1903,7 +1903,7 @@ public class FixturesActivity extends Activity {
         if (teamA.equals("TBD") || teamB.equals("TBD")) return;
         if (tournamentId == null || tournamentId.isEmpty()) {
             Log.w("FirebaseSync", "pushFixtureToFirebase() skipped — no tournamentId found. " +
-                    "আগে Tournament Settings স্ক্রিন থেকে টুর্নামেন্ট তৈরি করে নাও।");
+                    "Create a tournament from Tournament Settings first.");
             return;
         }
         FirebaseSync.addFixture(tournamentId, teamA, teamB, date, "");

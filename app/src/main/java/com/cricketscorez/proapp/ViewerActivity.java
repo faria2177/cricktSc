@@ -1222,7 +1222,7 @@ public class ViewerActivity extends Activity {
         // দেখিয়ে স্পষ্ট করে জানানো হচ্ছে, যাতে ভুল বোঝাবুঝি না হয়।
         if (!hasFullScorecard) {
             Toast.makeText(this,
-                    "এই ম্যাচের বিস্তারিত স্কোরকার্ড পাওয়া যায়নি (আপডেটের আগে স্কোর করা হয়েছিল)",
+                    "Detailed scorecard is not available for this match",
                     Toast.LENGTH_LONG).show();
         }
 

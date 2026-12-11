@@ -155,7 +155,7 @@ public class AppSettingsActivity extends Activity {
 
         // Message
         TextView message = new TextView(this);
-        message.setText("সব Match History মুছে ফেলা হবে।\nআপনি কি নিশ্চিত?");
+        message.setText("All match history will be permanently deleted.\nAre you sure?");
         message.setTextSize(14);
         message.setTextColor(Color.parseColor("#64748B"));
         message.setGravity(Gravity.CENTER);

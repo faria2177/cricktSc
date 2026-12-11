@@ -113,7 +113,7 @@ import java.util.ArrayList;
 		// 🔥 নতুন ফিচার: ডাটা ভ্যালিডেশন (ম্যাচ শুরু না হলে গ্রাফ ওপেন হবে না)
 		private boolean validateData() {
         if (inn1Data == null || inn1Data.size() < 2) {
-		Toast.makeText(this, "গ্রাফ দেখানোর জন্য পর্যাপ্ত ডাটা নেই!", Toast.LENGTH_SHORT).show();
+		Toast.makeText(this, "Not enough data to show the graph", Toast.LENGTH_SHORT).show();
 		return false;
         }
         return true;

@@ -195,7 +195,7 @@ public final class CloudSync {
     private static void backupPrefs(Context ctx, java.util.Collection<String> names, Callback cb) {
         FirebaseUser u = user();
         final Context c = ctx.getApplicationContext();
-        if (u == null) { if (cb != null) cb.onDone(false, "লগইন করা নেই"); return; }
+        if (u == null) { if (cb != null) cb.onDone(false, "Not signed in"); return; }
         Map<String, Object> updates = new HashMap<>();
         for (String name : names) {
             updates.put("backup/" + name, encodePrefs(c.getSharedPreferences(name, Context.MODE_PRIVATE)));
@@ -211,11 +211,11 @@ public final class CloudSync {
             userRoot(u.getUid()).updateChildren(updates).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) markSynced(c);
                 if (cb != null) cb.onDone(task.isSuccessful(), task.isSuccessful()
-                        ? "ব্যাকআপ সম্পন্ন"
-                        : "ব্যাকআপ ব্যর্থ: " + (task.getException() != null ? task.getException().getMessage() : ""));
+                        ? "Backup complete"
+                        : "Backup failed: " + (task.getException() != null ? task.getException().getMessage() : ""));
             });
         } catch (Exception e) {
-            if (cb != null) cb.onDone(false, "ব্যাকআপ ব্যর্থ: " + e.getMessage());
+            if (cb != null) cb.onDone(false, "Backup failed: " + e.getMessage());
         }
     }
 
@@ -250,16 +250,16 @@ public final class CloudSync {
     public static void restore(Context ctx, Callback cb) {
         FirebaseUser u = user();
         final Context c = ctx.getApplicationContext();
-        if (u == null) { if (cb != null) cb.onDone(false, "লগইন করা নেই"); return; }
+        if (u == null) { if (cb != null) cb.onDone(false, "Not signed in"); return; }
         try {
             userRoot(u.getUid()).child("backup").get().addOnCompleteListener(task -> {
                 if (!task.isSuccessful() || task.getResult() == null) {
-                    if (cb != null) cb.onDone(false, "রিস্টোর ব্যর্থ: " +
+                    if (cb != null) cb.onDone(false, "Restore failed: " +
                             (task.getException() != null ? task.getException().getMessage() : ""));
                     return;
                 }
                 DataSnapshot all = task.getResult();
-                if (!all.exists()) { if (cb != null) cb.onDone(false, "ক্লাউডে কোনো ব্যাকআপ নেই"); return; }
+                if (!all.exists()) { if (cb != null) cb.onDone(false, "No cloud backup found"); return; }
                 suppress = true;
                 try {
                     for (String name : SYNCED_PREFS) {
@@ -270,10 +270,10 @@ public final class CloudSync {
                     suppress = false;
                 }
                 markSynced(c);
-                if (cb != null) cb.onDone(true, "ক্লাউড থেকে ডেটা ফিরিয়ে আনা হয়েছে");
+                if (cb != null) cb.onDone(true, "Your data has been restored from the cloud");
             });
         } catch (Exception e) {
-            if (cb != null) cb.onDone(false, "রিস্টোর ব্যর্থ: " + e.getMessage());
+            if (cb != null) cb.onDone(false, "Restore failed: " + e.getMessage());
         }
     }
 
