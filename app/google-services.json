@@ -1,46 +1,82 @@
 {
   "project_info": {
-    "project_number": "875966858776",
-    "firebase_url": "https://cricket-scorez-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "project_id": "cricket-scorez",
-    "storage_bucket": "cricket-scorez.firebasestorage.app"
+    "project_number": "1067596696661",
+    "firebase_url": "https://cricketcc-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "cricketcc",
+    "storage_bucket": "cricketcc.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:875966858776:android:35e5991e0dc2457ef6256d",
+        "mobilesdk_app_id": "1:1067596696661:android:dacfeaa2e4756ecf7858dc",
         "android_client_info": {
           "package_name": "com.cricketscorez.pro"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1067596696661-ht41vf01lh3efk1m140htbo7ojn5q5ji.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cricketscorez.pro",
+            "certificate_hash": "eaf9f9a6b12ad5b9fda66951c86f4071e0f3e114"
+          }
+        },
+        {
+          "client_id": "1067596696661-skiur8a2lp0l6vs5c47dp808unj03c48.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cricketscorez.pro",
+            "certificate_hash": "64a22d961613d011dd98249b1a3712fea69c7fce"
+          }
+        },
+        {
+          "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFgCsaIOQ7J7KVxxnkRM6OlaXnLk1nk9o"
+          "current_key": "AIzaSyARKbyXTx_HauyGWBez52c9ej53vznHvtE"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:875966858776:android:19b84a5f15342e62f6256d",
+        "mobilesdk_app_id": "1:1067596696661:android:11970209d8f3fc0c7858dc",
         "android_client_info": {
-          "package_name": "com.cricketscorez.proapp"
+          "package_name": "com.cricketscorez.user"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyCFgCsaIOQ7J7KVxxnkRM6OlaXnLk1nk9o"
+          "current_key": "AIzaSyARKbyXTx_HauyGWBez52c9ej53vznHvtE"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1067596696661-0gosvgotl82mc9osql4tltim2cgs1k9n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
