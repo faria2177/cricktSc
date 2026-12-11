@@ -70,6 +70,29 @@ public class HomeActivity extends Activity {
         setupListeners();
         setupSwipeRefresh();
         applyThemeToUI();
+
+        // ── Gmail cloud sync: ডেটা বদলালে ব্যাকআপ + লগইনের পর রিস্টোর চেক ──
+        CloudSync.startAutoBackup(this);
+        CloudSync.checkOnLogin(this,
+                (cloudAt, useCloud, keepLocal) -> {
+                    if (isFinishing()) return;
+                    String when = new java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
+                            .format(new java.util.Date(cloudAt));
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("Cloud-এ ব্যাকআপ পাওয়া গেছে")
+                            .setMessage("আপনার Gmail অ্যাকাউন্টে " + when + "-এর ব্যাকআপ আছে, আবার এই ফোনেও ডেটা আছে।\n\n"
+                                    + "• Cloud থেকে আনুন: ফোনের ডেটা বদলে ব্যাকআপের ডেটা আসবে\n"
+                                    + "• ফোনেরটা রাখুন: ফোনের ডেটা দিয়ে cloud ব্যাকআপ আপডেট হবে")
+                            .setCancelable(false)
+                            .setPositiveButton("Cloud থেকে আনুন", (d, w) -> useCloud.run())
+                            .setNegativeButton("ফোনেরটা রাখুন", (d, w) -> keepLocal.run())
+                            .show();
+                },
+                (ok, msg) -> {
+                    if (isFinishing()) return;
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    if (ok) recreate();
+                });
     }
 
     private void bindViews() {
@@ -744,7 +767,11 @@ public class HomeActivity extends Activity {
             btnClose.setLayoutParams(clLp);
 
             TextView tvAccount = new TextView(this);
-            tvAccount.setText("Signed in as " + who);
+            long last = CloudSync.lastSyncTime(this);
+            String lastTxt = last > 0
+                    ? new java.text.SimpleDateFormat("dd MMM, hh:mm a", java.util.Locale.getDefault()).format(new java.util.Date(last))
+                    : "এখনো হয়নি";
+            tvAccount.setText("Signed in as " + who + "\nCloud backup: " + lastTxt);
             tvAccount.setTextSize(12);
             tvAccount.setTextColor(isDark ? Color.parseColor("#94A3B8") : Color.parseColor("#64748B"));
             tvAccount.setGravity(Gravity.CENTER);
@@ -760,24 +787,31 @@ public class HomeActivity extends Activity {
             tvSignOut.setPadding(0, dp(10), 0, dp(18));
             tvSignOut.setOnClickListener(v -> {
                 dialog.dismiss();
-                try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Exception ignored) {}
-                // Google অ্যাকাউন্ট বাছাইয়ের অবস্থাও রিসেট — পরের বার অন্য অ্যাকাউন্ট বাছা যাবে
-                try {
-                    androidx.credentials.CredentialManager.create(this).clearCredentialStateAsync(
-                            new androidx.credentials.ClearCredentialStateRequest(),
-                            new android.os.CancellationSignal(),
-                            androidx.core.content.ContextCompat.getMainExecutor(this),
-                            new androidx.credentials.CredentialManagerCallback<Void, androidx.credentials.exceptions.ClearCredentialException>() {
-                                @Override public void onResult(Void r) {}
-                                @Override public void onError(androidx.credentials.exceptions.ClearCredentialException e) {}
-                            });
-                } catch (Exception ignored) {}
-                Intent i = new Intent(this, LoginActivity.class);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(i);
-                finish();
+                // শেষ পরিবর্তনগুলো ব্যাকআপ করে তারপর sign out
+                // নেট না থাকলে ব্যাকআপের অপেক্ষায় আটকে না থেকে ৪ সেকেন্ড পর sign out
+                final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+                final Runnable go = () -> { if (!done.getAndSet(true) && !isFinishing()) doSignOut(); };
+                CloudSync.backupAll(this, (ok, msg) -> go.run());
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(go, 4000);
             });
             root.addView(tvSignOut);
+            // Backup now — Sign out-এর উপরে
+            TextView tvBackup = new TextView(this);
+            UiIcons.setInline(tvBackup, R.drawable.ic_ui_upload, isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"), 16, "Backup now");
+            tvBackup.setTextSize(14);
+            tvBackup.setTypeface(null, Typeface.BOLD);
+            tvBackup.setTextColor(isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"));
+            tvBackup.setGravity(Gravity.CENTER);
+            tvBackup.setPadding(0, dp(10), 0, 0);
+            tvBackup.setOnClickListener(v -> {
+                tvBackup.setEnabled(false);
+                tvBackup.setText("Backing up…");
+                CloudSync.backupAll(this, (ok, msg) -> {
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    if (dialog.isShowing()) dialog.dismiss();
+                });
+            });
+            root.addView(tvBackup, root.indexOfChild(tvSignOut));
         }
 
         dialog.setContentView(root);
@@ -786,6 +820,26 @@ public class HomeActivity extends Activity {
             dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
+    }
+
+    private void doSignOut() {
+        CloudSync.onSignOut(this);
+        try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Exception ignored) {}
+        // Google অ্যাকাউন্ট বাছাইয়ের অবস্থাও রিসেট — পরের বার অন্য অ্যাকাউন্ট বাছা যাবে
+        try {
+            androidx.credentials.CredentialManager.create(this).clearCredentialStateAsync(
+                    new androidx.credentials.ClearCredentialStateRequest(),
+                    new android.os.CancellationSignal(),
+                    androidx.core.content.ContextCompat.getMainExecutor(this),
+                    new androidx.credentials.CredentialManagerCallback<Void, androidx.credentials.exceptions.ClearCredentialException>() {
+                        @Override public void onResult(Void r) {}
+                        @Override public void onError(androidx.credentials.exceptions.ClearCredentialException e) {}
+                    });
+        } catch (Exception ignored) {}
+        Intent i = new Intent(this, LoginActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        finish();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
