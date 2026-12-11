@@ -75,9 +75,10 @@ public class LoginActivity extends Activity {
         try {
             FirebaseApp.initializeApp(this);
             mAuth = FirebaseAuth.getInstance();
-            // অ্যাপ ওপেন হলেই Firebase session clear করা
-            if (mAuth != null) {
-                mAuth.signOut();
+            // আগে লগইন করা থাকলে (Google/Email) সরাসরি ড্যাশবোর্ডে — বারবার লগইন লাগবে না
+            if (mAuth != null && mAuth.getCurrentUser() != null) {
+                goToHome();
+                return;
             }
         } catch (Exception e) {
             e.printStackTrace();

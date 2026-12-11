@@ -734,6 +734,52 @@ public class HomeActivity extends Activity {
         btnClose.setOnClickListener(v -> dialog.dismiss());
         root.addView(btnClose);
 
+        // Signed-in account + Sign out (শুধু লগইন করা থাকলে)
+        com.google.firebase.auth.FirebaseUser fbUser = null;
+        try { fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser(); } catch (Exception ignored) {}
+        if (fbUser != null) {
+            String who = fbUser.getEmail() != null ? fbUser.getEmail()
+                    : (fbUser.getDisplayName() != null ? fbUser.getDisplayName() : "Signed in");
+            clLp.setMargins(dp(20), dp(16), dp(20), dp(8));
+            btnClose.setLayoutParams(clLp);
+
+            TextView tvAccount = new TextView(this);
+            tvAccount.setText("Signed in as " + who);
+            tvAccount.setTextSize(12);
+            tvAccount.setTextColor(isDark ? Color.parseColor("#94A3B8") : Color.parseColor("#64748B"));
+            tvAccount.setGravity(Gravity.CENTER);
+            tvAccount.setPadding(dp(20), dp(4), dp(20), 0);
+            root.addView(tvAccount);
+
+            TextView tvSignOut = new TextView(this);
+            UiIcons.setInline(tvSignOut, R.drawable.ic_ui_logout, Color.parseColor("#DC2626"), 16, "Sign out");
+            tvSignOut.setTextSize(14);
+            tvSignOut.setTypeface(null, Typeface.BOLD);
+            tvSignOut.setTextColor(Color.parseColor("#DC2626"));
+            tvSignOut.setGravity(Gravity.CENTER);
+            tvSignOut.setPadding(0, dp(10), 0, dp(18));
+            tvSignOut.setOnClickListener(v -> {
+                dialog.dismiss();
+                try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Exception ignored) {}
+                // Google অ্যাকাউন্ট বাছাইয়ের অবস্থাও রিসেট — পরের বার অন্য অ্যাকাউন্ট বাছা যাবে
+                try {
+                    androidx.credentials.CredentialManager.create(this).clearCredentialStateAsync(
+                            new androidx.credentials.ClearCredentialStateRequest(),
+                            new android.os.CancellationSignal(),
+                            androidx.core.content.ContextCompat.getMainExecutor(this),
+                            new androidx.credentials.CredentialManagerCallback<Void, androidx.credentials.exceptions.ClearCredentialException>() {
+                                @Override public void onResult(Void r) {}
+                                @Override public void onError(androidx.credentials.exceptions.ClearCredentialException e) {}
+                            });
+                } catch (Exception ignored) {}
+                Intent i = new Intent(this, LoginActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(i);
+                finish();
+            });
+            root.addView(tvSignOut);
+        }
+
         dialog.setContentView(root);
         if (dialog.getWindow() != null) {
             int w = (int)(getResources().getDisplayMetrics().widthPixels * 0.88f);
