@@ -377,6 +377,8 @@ public class TournamentResultActivity extends Activity {
     //  (যেমন bye) মুছে না। গ্রুপের সব ম্যাচ শেষ হলে তবেই কোয়ালিফায়ার বসে,
     //  এবং ভিন্ন গ্রুপের দল মুখোমুখি হয় (A1 v B2, B1 v A2)।
     // ─────────────────────────────────────────────────────────────────────
+    private String teamAt(int idx) { return (allTeams != null && idx > 0 && idx < allTeams.size()) ? allTeams.get(idx) : ""; }
+
     private void automateKnockouts(JSONObject resultData) throws Exception {
         KnockoutEngine.run(this, resultData);
         try { allTeams = getAllTeams(new JSONObject(tournamentPrefs.getString("ALL_DATA", "{}"))); } catch (Exception ignored) {}
