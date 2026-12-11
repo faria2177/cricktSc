@@ -71,14 +71,17 @@ public class ExitDialogHelper {
 
         android.widget.LinearLayout root = new android.widget.LinearLayout(activity);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        root.setPadding((int) (22 * den), (int) (24 * den), (int) (22 * den), (int) (18 * den));
+        root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(dark ? 0xFF1E293B : 0xFFFFFFFF);
         bg.setCornerRadius(24 * den);
         root.setBackground(bg);
+        root.setPadding((int) (24 * den), (int) (26 * den), (int) (24 * den), (int) (20 * den));
 
         android.widget.FrameLayout badge = UiIcons.badge(activity, R.drawable.ic_ui_logout, 0xFFDC2626, 52, 26, 16);
-        badge.setLayoutParams(new android.widget.LinearLayout.LayoutParams((int) (52 * den), (int) (52 * den)));
+        android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams((int) (56 * den), (int) (56 * den));
+        blp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        badge.setLayoutParams(blp);
         root.addView(badge);
 
         android.widget.TextView tvT = new android.widget.TextView(activity);
@@ -87,20 +90,23 @@ public class ExitDialogHelper {
         tvT.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         tvT.setTextColor(dark ? 0xFFF1F5F9 : 0xFF0F172A);
         tvT.setPadding(0, (int) (16 * den), 0, 0);
-        root.addView(tvT);
+        tvT.setGravity(android.view.Gravity.CENTER);
+        root.addView(tvT, new android.widget.LinearLayout.LayoutParams(-1, -2));
 
         android.widget.TextView tvM = new android.widget.TextView(activity);
         tvM.setText(message != null ? message : DEFAULT_MESSAGE);
         tvM.setTextSize(14);
         tvM.setTextColor(dark ? 0xFF94A3B8 : 0xFF64748B);
-        tvM.setPadding(0, (int) (4 * den), 0, 0);
-        root.addView(tvM);
+        tvM.setPadding(0, (int) (6 * den), 0, 0);
+        tvM.setGravity(android.view.Gravity.CENTER);
+        root.addView(tvM, new android.widget.LinearLayout.LayoutParams(-1, -2));
 
         final android.app.Dialog dialog = new android.app.Dialog(activity);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
 
         android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
         row.setPadding(0, (int) (22 * den), 0, 0);
+        row.setLayoutParams(new android.widget.LinearLayout.LayoutParams(-1, -2));
         android.widget.TextView btnNo = exitButton(activity, negativeText != null ? negativeText : DEFAULT_NEGATIVE,
                 dark ? 0xFF334155 : 0xFFF1F5F9, dark ? 0xFFE2E8F0 : 0xFF334155, den);
         android.widget.TextView btnYes = exitButton(activity, positiveText != null ? positiveText : DEFAULT_POSITIVE,

@@ -139,11 +139,14 @@ public final class AppUpdater {
         boolean dark = isDark(a);
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(a, 22), dp(a, 24), dp(a, 22), dp(a, 18));
+        root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        // background আগে, padding পরে — না হলে background বসানোর সময় padding মুছে যায়
         root.setBackground(round(dark ? 0xFF1E293B : 0xFFFFFFFF, dp(a, 24)));
+        root.setPadding(dp(a, 24), dp(a, 26), dp(a, 24), dp(a, 20));
 
-        android.widget.FrameLayout badge = UiIcons.badge(a, iconRes, accent, 52, 26, 16);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(a, 52), dp(a, 52));
+        android.widget.FrameLayout badge = UiIcons.badge(a, iconRes, accent, 56, 28, 18);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(a, 56), dp(a, 56));
+        blp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
         badge.setLayoutParams(blp);
         root.addView(badge);
 
@@ -152,17 +155,19 @@ public final class AppUpdater {
         tvT.setTextSize(20);
         tvT.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         tvT.setTextColor(dark ? 0xFFF1F5F9 : 0xFF0F172A);
+        tvT.setGravity(android.view.Gravity.CENTER);
         tvT.setPadding(0, dp(a, 16), 0, 0);
-        root.addView(tvT);
+        root.addView(tvT, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         if (subtitle != null) {
             TextView tvS = new TextView(a);
             tvS.setText(subtitle);
             tvS.setTextSize(14);
             tvS.setTextColor(dark ? 0xFF94A3B8 : 0xFF64748B);
-            tvS.setPadding(0, dp(a, 4), 0, 0);
+            tvS.setGravity(android.view.Gravity.CENTER);
+            tvS.setPadding(0, dp(a, 6), 0, 0);
             tvS.setLineSpacing(0, 1.15f);
-            root.addView(tvS);
+            root.addView(tvS, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
         return root;
     }
@@ -187,6 +192,7 @@ public final class AppUpdater {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(a, 22), 0, 0);
+        row.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         if (left != null) {
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(a, 50), 1f);
             l.setMargins(0, 0, dp(a, 6), 0);
@@ -204,8 +210,8 @@ public final class AppUpdater {
         t.setTextSize(13);
         t.setTypeface(null, android.graphics.Typeface.BOLD);
         t.setTextColor(fg);
-        t.setPadding(dp(a, 10), dp(a, 5), dp(a, 10), dp(a, 5));
         t.setBackground(round(bg, dp(a, 10)));
+        t.setPadding(dp(a, 12), dp(a, 5), dp(a, 12), dp(a, 5));
         return t;
     }
 
@@ -217,7 +223,7 @@ public final class AppUpdater {
         // v1.9 → v2.0
         LinearLayout ver = new LinearLayout(a);
         ver.setOrientation(LinearLayout.HORIZONTAL);
-        ver.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ver.setGravity(android.view.Gravity.CENTER);
         ver.setPadding(0, dp(a, 16), 0, 0);
         ver.addView(chip(a, "v" + installedVersionName(a), dark ? 0xFFCBD5E1 : 0xFF475569, dark ? 0xFF334155 : 0xFFF1F5F9));
         android.widget.ImageView arrow = new android.widget.ImageView(a);
@@ -227,14 +233,14 @@ public final class AppUpdater {
         alp.setMargins(dp(a, 8), 0, dp(a, 8), 0);
         ver.addView(arrow, alp);
         ver.addView(chip(a, "v" + versionName, 0xFF1D4ED8, dark ? 0xFF1E3A8A : 0xFFDBEAFE));
-        root.addView(ver);
+        root.addView(ver, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // What's new
         if (notes != null && !notes.trim().isEmpty()) {
             LinearLayout box = new LinearLayout(a);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
             box.setBackground(round(dark ? 0xFF0F172A : 0xFFF8FAFC, dp(a, 14)));
+            box.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             bl.setMargins(0, dp(a, 14), 0, 0);
             box.setLayoutParams(bl);
@@ -261,8 +267,9 @@ public final class AppUpdater {
         safe.setTextSize(13);
         safe.setTextColor(dark ? 0xFF94A3B8 : 0xFF64748B);
         safe.setPadding(0, dp(a, 14), 0, 0);
-        UiIcons.setStart(safe, R.drawable.ic_ui_check_circle, 0xFF16A34A, 15, 8);
-        root.addView(safe);
+        safe.setGravity(android.view.Gravity.CENTER);
+        UiIcons.setInline(safe, R.drawable.ic_ui_check_circle, 0xFF16A34A, 15, "Your teams, matches and settings are kept.");
+        root.addView(safe, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         final android.app.Dialog d = makeDialog(a, root);
         TextView later = button(a, "Later", false);
@@ -282,8 +289,8 @@ public final class AppUpdater {
         tv.setTextSize(13);
         tv.setTypeface(null, android.graphics.Typeface.BOLD);
         tv.setTextColor(isDark(a) ? 0xFFE2E8F0 : 0xFF334155);
-        tv.setGravity(android.view.Gravity.END);
-        tv.setPadding(0, dp(a, 16), 0, dp(a, 6));
+        tv.setGravity(android.view.Gravity.CENTER);
+        tv.setPadding(0, dp(a, 18), 0, dp(a, 8));
         root.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         final ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
