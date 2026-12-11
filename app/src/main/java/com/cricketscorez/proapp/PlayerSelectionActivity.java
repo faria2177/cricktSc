@@ -145,6 +145,7 @@ public class PlayerSelectionActivity extends Activity {
                         int idx2 = m.getInt("team2_idx");
                         // idx 0 = "Select Team" placeholder — skip unset fixtures
                         if (idx1 == 0 || idx2 == 0) continue;
+                    if (idx1 >= tourTeams.size() || idx2 >= tourTeams.size()) continue;
                         String t1 = tourTeams.get(idx1);
                         String t2 = tourTeams.get(idx2);
 

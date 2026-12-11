@@ -342,6 +342,7 @@ public class MainActivity extends Activity {
                     int idx2 = m.getInt("team2_idx");
                     // idx 0 = "Select Team" placeholder — unset fixture, skip
                     if (idx1 == 0 || idx2 == 0) continue;
+                    if (idx1 >= tourTeams.size() || idx2 >= tourTeams.size()) continue;
                     String t1 = tourTeams.get(idx1);
                     String t2 = tourTeams.get(idx2);
                     if ((matchData.team1Name.equalsIgnoreCase(t1) && matchData.team2Name.equalsIgnoreCase(t2)) ||
@@ -614,6 +615,25 @@ public class MainActivity extends Activity {
     }
 
     // ৩. ম্যাচ শেষে Point Table, Player Ranking ও Tournament Result auto-update
+    /** "GroupMatch_3" → সেই fixture-এর team1-এর নাম (না পেলে null)। */
+    private String fixtureTeam1(String matchId) {
+        if (matchId == null) return null;
+        try {
+            String[][] map = {{"GroupMatch_", "MatchesGroup"}, {"QFMatch_", "MatchesQF"}, {"SFMatch_", "MatchesSF"}, {"FinalMatch_", "MatchesFinal"}};
+            JSONObject mainObj = new JSONObject(getSharedPreferences("TournamentData", MODE_PRIVATE).getString("ALL_DATA", "{}"));
+            for (String[] m : map) {
+                if (!matchId.startsWith(m[0])) continue;
+                int i = Integer.parseInt(matchId.substring(m[0].length()));
+                JSONArray arr = mainObj.optJSONArray(m[1]);
+                if (arr == null || i >= arr.length()) return null;
+                int idx = arr.getJSONObject(i).optInt("team1_idx", 0);
+                java.util.List<String> teams = FixturesActivity.canonicalTeams(mainObj);
+                return (idx > 0 && idx < teams.size()) ? teams.get(idx) : null;
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     private void updateTournamentAutomation() {
         if (!matchData.isTournamentMatch) return;
 
@@ -654,6 +674,15 @@ public class MainActivity extends Activity {
                 overs2 = 0.0;
             }
 
+            // Point Table / Knockout ধরে নেয় s1 = fixture-এর team1-এর স্কোর।
+            // fixture-এর team1 পরে ব্যাট করলে স্কোর/ওভার অদলবদল করা হয়।
+            String fxTeam1 = fixtureTeam1(matchData.tournamentMatchId);
+            if (fxTeam1 != null && matchData.isSecondInnings
+                    && fxTeam1.equalsIgnoreCase(matchData.teamBattingSecond)) {
+                String ts = score1; score1 = score2; score2 = ts;
+                double to = overs1; overs1 = overs2; overs2 = to;
+            }
+
             JSONObject mRes = new JSONObject();
             mRes.put("s1", score1);
             mRes.put("s2", score2);
@@ -664,6 +693,8 @@ public class MainActivity extends Activity {
             mRes.put("team2", matchData.team2Name);
             resObj.put(matchData.tournamentMatchId, mRes);
             resPrefs.edit().putString("RESULT_DATA", resObj.toString()).apply();
+            // Knockout-এর পরের পর্যায় (QF/SF/Final) নিজে থেকে পূরণ
+            KnockoutEngine.run(this, resObj);
 
             // ════════════════════════════════════════════════════
             // STEP 2: Point Table auto-update (Group Stage only)

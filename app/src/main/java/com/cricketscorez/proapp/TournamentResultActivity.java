@@ -115,8 +115,8 @@ public class TournamentResultActivity extends Activity {
         // Match cards
         for (int i = 0; i < matches.length(); i++) {
             JSONObject match = matches.getJSONObject(i);
-            String t1 = allTeams.get(match.getInt("team1_idx"));
-            String t2 = allTeams.get(match.getInt("team2_idx"));
+            String t1 = teamAt(match.optInt("team1_idx", 0)); if (t1.isEmpty()) t1 = "TBD";
+            String t2 = teamAt(match.optInt("team2_idx", 0)); if (t2.isEmpty()) t2 = "TBD";
             final String matchId = idPrefix + i;
 
             // Main Card Container
@@ -372,79 +372,14 @@ public class TournamentResultActivity extends Activity {
         }
     }
 
-    // (Knockout Automation & PDF Generation code remains unchanged)
+    // ─────────────────────────────────────────────────────────────────────
+    //  Knockout automation — খালি (TBD) স্লট পূরণ করে, আগে থেকে বসানো দল
+    //  (যেমন bye) মুছে না। গ্রুপের সব ম্যাচ শেষ হলে তবেই কোয়ালিফায়ার বসে,
+    //  এবং ভিন্ন গ্রুপের দল মুখোমুখি হয় (A1 v B2, B1 v A2)।
+    // ─────────────────────────────────────────────────────────────────────
     private void automateKnockouts(JSONObject resultData) throws Exception {
-        String data = tournamentPrefs.getString("ALL_DATA", "");
-        if (data.isEmpty()) return;
-        JSONObject mainObj = new JSONObject(data);
-
-        if (mainObj.has("DynamicGroups")) {
-            JSONArray groups = mainObj.getJSONArray("DynamicGroups");
-            List<String> topTeams = new ArrayList<>();
-            for (int g = 0; g < groups.length(); g++) {
-                JSONArray teamsArr = groups.getJSONObject(g).getJSONArray("teams");
-                List<TeamStat> groupStats = new ArrayList<>();
-                for (int t = 0; t < teamsArr.length(); t++) groupStats.add(new TeamStat(teamsArr.getString(t)));
-                JSONArray groupMatches = mainObj.optJSONArray("MatchesGroup");
-                if (groupMatches != null) {
-                    for (int i = 0; i < groupMatches.length(); i++) {
-                        String matchId = "GroupMatch_" + i;
-                        if (!resultData.has(matchId)) continue;
-                        int idx1 = groupMatches.getJSONObject(i).getInt("team1_idx");
-                        int idx2 = groupMatches.getJSONObject(i).getInt("team2_idx");
-                        int s1 = getRuns(resultData.getJSONObject(matchId).optString("s1", "0"));
-                        int s2 = getRuns(resultData.getJSONObject(matchId).optString("s2", "0"));
-                        for (TeamStat ts : groupStats) {
-                            if (ts.name.equals(allTeams.get(idx1))) { if (s1>s2) ts.pts+=2; else if (s1==s2) ts.pts+=1; }
-                            if (ts.name.equals(allTeams.get(idx2))) { if (s2>s1) ts.pts+=2; else if (s1==s2) ts.pts+=1; }
-                        }
-                    }
-                }
-                Collections.sort(groupStats);
-                if (groupStats.size() > 0) topTeams.add(groupStats.get(0).name);
-                if (groupStats.size() > 1) topTeams.add(groupStats.get(1).name);
-            }
-            JSONArray existingQF = mainObj.optJSONArray("MatchesQF");
-            if (topTeams.size() >= 4 && (existingQF == null || existingQF.length() == 0)) {
-                JSONArray qfArr = new JSONArray();
-                for (int i = 0; i < topTeams.size() - 1; i += 2) {
-                    JSONObject m = new JSONObject();
-                    m.put("team1_idx", allTeams.indexOf(topTeams.get(i)));
-                    m.put("team2_idx", allTeams.indexOf(topTeams.get(i + 1)));
-                    m.put("date", "TBD"); qfArr.put(m);
-                }
-                mainObj.put("MatchesQF", qfArr);
-            }
-        }
-
-        JSONArray qfArr = mainObj.optJSONArray("MatchesQF");
-        if (qfArr != null && qfArr.length() > 0) {
-            List<String> sfTeams = getWinners(qfArr, "QFMatch_", resultData);
-            if (sfTeams.size() >= 2) {
-                JSONArray sfArray = new JSONArray();
-                for (int i = 0; i < sfTeams.size() - 1; i += 2) {
-                    JSONObject m = new JSONObject();
-                    m.put("team1_idx", allTeams.indexOf(sfTeams.get(i)));
-                    m.put("team2_idx", allTeams.indexOf(sfTeams.get(i + 1)));
-                    m.put("date", "TBD"); sfArray.put(m);
-                }
-                mainObj.put("MatchesSF", sfArray);
-            }
-        }
-
-        JSONArray sfArr = mainObj.optJSONArray("MatchesSF");
-        if (sfArr != null && sfArr.length() > 0) {
-            List<String> finalTeams = getWinners(sfArr, "SFMatch_", resultData);
-            if (finalTeams.size() >= 2) {
-                JSONArray finalArray = new JSONArray();
-                JSONObject m = new JSONObject();
-                m.put("team1_idx", allTeams.indexOf(finalTeams.get(0)));
-                m.put("team2_idx", allTeams.indexOf(finalTeams.get(1)));
-                m.put("date", "TBD"); finalArray.put(m);
-                mainObj.put("MatchesFinal", finalArray);
-            }
-        }
-        tournamentPrefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
+        KnockoutEngine.run(this, resultData);
+        try { allTeams = getAllTeams(new JSONObject(tournamentPrefs.getString("ALL_DATA", "{}"))); } catch (Exception ignored) {}
     }
 
     private List<String> getWinners(JSONArray matches, String prefix, JSONObject results) throws Exception {
@@ -534,7 +469,8 @@ public class TournamentResultActivity extends Activity {
         boolean alt = false;
         for (int i = 0; i < matches.length(); i++) {
             JSONObject match = matches.getJSONObject(i);
-            String t1 = teams.get(match.getInt("team1_idx")), t2 = teams.get(match.getInt("team2_idx"));
+            int ia = match.optInt("team1_idx", 0), ib = match.optInt("team2_idx", 0);
+            String t1 = (ia > 0 && ia < teams.size()) ? teams.get(ia) : "TBD", t2 = (ib > 0 && ib < teams.size()) ? teams.get(ib) : "TBD";
             String matchId = prefix + i;
             p.setColor(alt ? Color.parseColor("#F8FAFC") : Color.WHITE);
             c.drawRect(20, startY - 14, 575, startY + 14, p); alt = !alt;
@@ -558,8 +494,8 @@ public class TournamentResultActivity extends Activity {
     private int dp(int val) { return Math.round(val * getResources().getDisplayMetrics().density); }
 
     class TeamStat implements Comparable<TeamStat> {
-        String name; int pts = 0;
+        String name; int pts = 0; int diff = 0;
         TeamStat(String n) { name = n; }
-        @Override public int compareTo(TeamStat o) { return o.pts - this.pts; }
+        @Override public int compareTo(TeamStat o) { return o.pts != this.pts ? o.pts - this.pts : o.diff - this.diff; }
     }
 }

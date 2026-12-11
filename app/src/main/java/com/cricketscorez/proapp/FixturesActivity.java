@@ -82,6 +82,10 @@ public class FixturesActivity extends Activity {
         tournamentName = prefs.getString("TOURNAMENT_NAME", "Tournament");
 
         btnBack.setOnClickListener(v -> finish());
+        UiIcons.setInline(btnAddGroup, R.drawable.ic_ui_plus, Color.parseColor("#2563EB"), 18, "New group");
+        UiIcons.setInline(btnSave, R.drawable.ic_ui_upload, Color.WHITE, 15, "Sync");
+        TextView tvSub = findViewById(R.id.tvFixturesSubtitle);
+        if (tvSub != null && tournamentName != null && !tournamentName.trim().isEmpty()) tvSub.setText(tournamentName);
         btnView.setOnClickListener(v -> startActivity(new Intent(this, ViewFixturesActivity.class)));
         btnSave.setOnClickListener(v -> saveFixtures());
         btnAddGroup.setOnClickListener(v -> showAddGroupDialog());
@@ -125,7 +129,7 @@ public class FixturesActivity extends Activity {
         header.setBackground(hBg);
 
         TextView tvAI = new TextView(this);
-        tvAI.setText("🤖"); tvAI.setTextSize(34); tvAI.setGravity(Gravity.CENTER);
+        UiIcons.setInline(tvAI, R.drawable.ic_ui_sparkles, Color.parseColor("#2563EB"), 34, ""); tvAI.setGravity(Gravity.CENTER);
         header.addView(tvAI);
 
         TextView tvTitle = new TextView(this);
@@ -171,7 +175,7 @@ public class FixturesActivity extends Activity {
         recBox.setLayoutParams(rlp);
 
         TextView tvRecIcon = new TextView(this);
-        tvRecIcon.setText("✨"); tvRecIcon.setTextSize(16);
+        UiIcons.setInline(tvRecIcon, R.drawable.ic_ui_sparkles, Color.parseColor("#F59E0B"), 16, "");
         recBox.addView(tvRecIcon);
 
         TextView tvRec = new TextView(this);
@@ -350,10 +354,10 @@ public class FixturesActivity extends Activity {
         extrasLp.setMargins(0, 0, 0, dp(8));
         extrasBox.setLayoutParams(extrasLp);
 
-        CheckBox cbBalanced = makeStyledCheckbox("⚖️  Balanced group distribution", true);
-        CheckBox cbAvoidRepeat = makeStyledCheckbox("🔄  Avoid back-to-back matches for same team", true);
-        CheckBox cbWeekend = makeStyledCheckbox("📅  Prefer weekend matches", false);
-        CheckBox cbDayNight = makeStyledCheckbox("🌙  Day/Night match split", false);
+        CheckBox cbBalanced = makeStyledCheckbox("Balanced group distribution", true);
+        CheckBox cbAvoidRepeat = makeStyledCheckbox("Avoid back-to-back matches for same team", true);
+        CheckBox cbWeekend = makeStyledCheckbox("Prefer weekend matches", false);
+        CheckBox cbDayNight = makeStyledCheckbox("Day/Night match split", false);
         extrasBox.addView(cbBalanced);
         extrasBox.addView(cbAvoidRepeat);
         extrasBox.addView(cbWeekend);
@@ -394,7 +398,7 @@ public class FixturesActivity extends Activity {
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         Button btnGenerate = new Button(this);
-        btnGenerate.setText("🤖  Generate Now"); btnGenerate.setTextColor(Color.WHITE);
+        UiIcons.setInline(btnGenerate, R.drawable.ic_ui_sparkles, Color.WHITE, 16, "Generate Now"); btnGenerate.setTextColor(Color.WHITE);
         btnGenerate.setAllCaps(false); btnGenerate.setTypeface(null, Typeface.BOLD);
         GradientDrawable genBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
@@ -447,45 +451,50 @@ public class FixturesActivity extends Activity {
                 newGroupMatches = generateRoundRobin(teams, legs);
 
             } else if (format == 1) {
-                // Knockout
+                // Knockout (২–৮ দল; বেশি হলে Group + Knockouts)
+                if (teamCount > 8) {
+                    Toast.makeText(this, "Knockout supports up to 8 teams — using Group + Knockouts", Toast.LENGTH_LONG).show();
+                    runAIGenerate(teams, 2, legs);
+                    return;
+                }
                 Collections.shuffle(teams);
-                if (teamCount >= 4) {
-                    for (int i = 0; i < Math.min(teamCount, 8) - 1; i += 2) {
-                        JSONObject m = new JSONObject();
-                        m.put("team1_idx", allTeams.indexOf(teams.get(i)));
-                        m.put("team2_idx", allTeams.indexOf(teams.get(i + 1)));
-                        m.put("date", "TBD");
-                        newQFMatches.put(m);
-                    }
-                    for (int i = 0; i < 2; i++) {
-                        JSONObject m = new JSONObject();
-                        m.put("team1_idx", 0); m.put("team2_idx", 0); m.put("date", "TBD");
-                        newSFMatches.put(m);
-                    }
-                    JSONObject fin = new JSONObject();
-                    fin.put("team1_idx", 0); fin.put("team2_idx", 0); fin.put("date", "TBD");
-                    newFinalMatch.put(fin);
+                if (teamCount == 2) {
+                    newFinalMatch.put(ko(teams.get(0), teams.get(1)));
+                } else if (teamCount <= 4) {
+                    // 3 দল: একটা SF, বাকি দল সরাসরি Final-এ (bye)
+                    newSFMatches.put(ko(teams.get(0), teams.get(1)));
+                    if (teamCount == 4) newSFMatches.put(ko(teams.get(2), teams.get(3)));
+                    newFinalMatch.put(teamCount == 3 ? ko(null, teams.get(2)) : ko(null, null));
+                } else {
+                    // 5–8 দল: (n−4)টি QF, বাকিরা bye পেয়ে সরাসরি SF-এ
+                    int qf = teamCount - 4, pos = 0;
+                    for (int i = 0; i < qf; i++) { newQFMatches.put(ko(teams.get(pos), teams.get(pos + 1))); pos += 2; }
+                    List<String> byes = new ArrayList<>(teams.subList(pos, teamCount));
+                    // SF-এর ৪টি জায়গা: প্রথমে bye দল, বাকিগুলো QF বিজয়ীর জন্য খালি (TBD)
+                    String[] slots = new String[4];
+                    for (int i = 0; i < byes.size() && i < 4; i++) slots[i] = byes.get(i);
+                    newSFMatches.put(ko(slots[0], slots[2]));
+                    newSFMatches.put(ko(slots[1], slots[3]));
+                    newFinalMatch.put(ko(null, null));
                 }
 
             } else if (format == 2) {
                 // Group Stage + Knockouts
                 newGroupMatches = generateSmartGroupFixtures(teams, legs);
+                // generateSmartGroupFixtures নতুন গ্রুপ prefs-এ লিখেছে — সেটাই নেওয়া (আগে পুরোনো গ্রুপ দিয়ে মুছে যেত)
+                JSONObject fresh = new JSONObject(prefs.getString("ALL_DATA", "{}"));
+                if (fresh.has("DynamicGroups")) mainObj.put("DynamicGroups", fresh.getJSONArray("DynamicGroups"));
                 int numGroups  = Math.max(1, teamCount / 4);
                 int qualifiers = numGroups * 2;
-                if (qualifiers >= 4) {
-                    for (int i = 0; i < qualifiers / 2; i++) {
-                        JSONObject m = new JSONObject();
-                        m.put("team1_idx", 0); m.put("team2_idx", 0); m.put("date", "TBD");
-                        newQFMatches.put(m);
-                    }
-                    for (int i = 0; i < Math.max(1, qualifiers / 4); i++) {
-                        JSONObject m = new JSONObject();
-                        m.put("team1_idx", 0); m.put("team2_idx", 0); m.put("date", "TBD");
-                        newSFMatches.put(m);
-                    }
-                    JSONObject fin = new JSONObject();
-                    fin.put("team1_idx", 0); fin.put("team2_idx", 0); fin.put("date", "TBD");
-                    newFinalMatch.put(fin);
+                if (qualifiers <= 2) {
+                    newFinalMatch.put(ko(null, null));                       // ১ গ্রুপ: শীর্ষ ২ → Final
+                } else if (qualifiers <= 4) {
+                    for (int i = 0; i < 2; i++) newSFMatches.put(ko(null, null)); // ২ গ্রুপ: শীর্ষ ৪ → SF
+                    newFinalMatch.put(ko(null, null));
+                } else {
+                    for (int i = 0; i < 4; i++) newQFMatches.put(ko(null, null)); // ৩+ গ্রুপ: শীর্ষ ৮ → QF
+                    for (int i = 0; i < 2; i++) newSFMatches.put(ko(null, null));
+                    newFinalMatch.put(ko(null, null));
                 }
 
             } else {
@@ -516,6 +525,8 @@ public class FixturesActivity extends Activity {
                 mainObj.put("DynamicGroups", grp);
             }
 
+            // index গুলো চূড়ান্ত গ্রুপ-ক্রম অনুযায়ী ঠিক করা + নাম সংরক্ষণ
+            reindexMatches(mainObj, new ArrayList<>(allTeams), null, null);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
 
             int total = newGroupMatches.length() + newQFMatches.length()
@@ -526,6 +537,15 @@ public class FixturesActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Knockout ম্যাচ (null = TBD/বিজয়ীর অপেক্ষা)। */
+    private JSONObject ko(String t1, String t2) throws Exception {
+        JSONObject m = new JSONObject();
+        m.put("team1_idx", t1 == null ? 0 : Math.max(0, allTeams.indexOf(t1)));
+        m.put("team2_idx", t2 == null ? 0 : Math.max(0, allTeams.indexOf(t2)));
+        m.put("date", "TBD");
+        return m;
     }
 
     // ── Round Robin generator ─────────────────────────────────────────────
@@ -648,7 +668,7 @@ public class FixturesActivity extends Activity {
         root.setBackground(bg);
 
         TextView icon = new TextView(this);
-        icon.setText("✅"); icon.setTextSize(44); icon.setGravity(Gravity.CENTER);
+        UiIcons.setInline(icon, R.drawable.ic_ui_check_circle, Color.parseColor("#16A34A"), 44, ""); icon.setGravity(Gravity.CENTER);
         root.addView(icon);
 
         TextView title = new TextView(this);
@@ -709,7 +729,7 @@ public class FixturesActivity extends Activity {
         root.setBackground(bg);
 
         TextView title = new TextView(this);
-        title.setText("➕  Create New Group");
+        title.setText("Create New Group");
         title.setTextSize(17); title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(Color.parseColor("#1E293B"));
         title.setPadding(0, 0, 0, dp(16));
@@ -774,10 +794,12 @@ public class FixturesActivity extends Activity {
                 if (!tn.isEmpty()) tArr.put(tn);
             }
             grp.put("teams", tArr);
+            List<String> before = canonicalTeams(mainObj);
             dynGroups.put(grp);
             mainObj.put("DynamicGroups", dynGroups);
+            reindexMatches(mainObj, before, null, null);
             p.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "✅ " + groupName + " created!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, groupName + " created", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -814,7 +836,7 @@ public class FixturesActivity extends Activity {
         hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
         header.setBackground(hBg);
 
-        TextView tvIcon = new TextView(this); tvIcon.setText("📝");
+        TextView tvIcon = new TextView(this); UiIcons.setInline(tvIcon, R.drawable.ic_ui_edit, Color.parseColor("#7C3AED"), 20, "");
         tvIcon.setTextSize(32); tvIcon.setGravity(Gravity.CENTER);
         header.addView(tvIcon);
         TextView tvTitle = new TextView(this); tvTitle.setText("Manual Fixtures");
@@ -862,7 +884,7 @@ public class FixturesActivity extends Activity {
         final List<Spinner[]> finalSpinners = new ArrayList<>();
 
         // ── GROUP STAGE section ──────────────────────────────────────────
-        addManualSectionHeader(body, "⚽  GROUP STAGE", "#1D4ED8");
+        addManualSectionHeader(body, "GROUP STAGE", "#1D4ED8");
         int grpCount = Math.max(existingGroup.length(), 4);
         final int[] grpMatchCount = {grpCount};
         final LinearLayout grpContainer = new LinearLayout(this);
@@ -891,7 +913,7 @@ public class FixturesActivity extends Activity {
         body.addView(btnAddGroup2);
 
         // ── QUARTER FINALS section ───────────────────────────────────────
-        addManualSectionHeader(body, "⚡  QUARTER FINALS", "#1565C0");
+        addManualSectionHeader(body, "QUARTER FINALS", "#0891B2");
         final LinearLayout qfContainer = new LinearLayout(this);
         qfContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(qfContainer);
@@ -912,7 +934,7 @@ public class FixturesActivity extends Activity {
         body.addView(btnAddQF);
 
         // ── SEMI FINALS section ──────────────────────────────────────────
-        addManualSectionHeader(body, "🔥  SEMI FINALS", "#E65100");
+        addManualSectionHeader(body, "SEMI FINALS", "#EA580C");
         final LinearLayout sfContainer = new LinearLayout(this);
         sfContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(sfContainer);
@@ -933,7 +955,7 @@ public class FixturesActivity extends Activity {
         body.addView(btnAddSF);
 
         // ── FINAL section ────────────────────────────────────────────────
-        addManualSectionHeader(body, "🏆  FINAL", "#F9A825");
+        addManualSectionHeader(body, "FINAL", "#D97706");
         final LinearLayout finalContainer = new LinearLayout(this);
         finalContainer.setOrientation(LinearLayout.VERTICAL);
         body.addView(finalContainer);
@@ -969,7 +991,7 @@ public class FixturesActivity extends Activity {
         cancelLp.setMargins(0, 0, dp(8), 0); btnCancel.setLayoutParams(cancelLp);
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
-        Button btnSave2 = new Button(this); btnSave2.setText("💾  Save Fixtures"); btnSave2.setAllCaps(false);
+        Button btnSave2 = new Button(this); btnSave2.setText("Save Fixtures"); btnSave2.setAllCaps(false);
         btnSave2.setTextColor(Color.WHITE); btnSave2.setTypeface(null, Typeface.BOLD);
         GradientDrawable saveBg2 = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
@@ -982,9 +1004,10 @@ public class FixturesActivity extends Activity {
                 mainObj.put("MatchesQF",    buildMatchArray(qfSpinners,    teamOptions));
                 mainObj.put("MatchesSF",    buildMatchArray(sfSpinners,    teamOptions));
                 mainObj.put("MatchesFinal", buildMatchArray(finalSpinners, teamOptions));
+                reindexMatches(mainObj, teamOptions, null, null);
                 prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
                 int total = groupSpinners.size() + qfSpinners.size() + sfSpinners.size() + finalSpinners.size();
-                Toast.makeText(this, "✅ " + total + " fixtures saved!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, total + " fixtures saved", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
                 loadExistingData();
             } catch (Exception e) {
@@ -1117,6 +1140,56 @@ public class FixturesActivity extends Activity {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
+    // 🔗 TEAM INDEX CONSISTENCY
+    //  সব ম্যাচ team1_idx/team2_idx রাখে "Select Team" + গ্রুপ-ক্রমের তালিকার index ধরে
+    //  (PointTable, Result, Viewer, ম্যাচ শুরু — সবাই এভাবেই পড়ে)। দল যোগ/বাদ/নাম বদল
+    //  বা AI-এর গ্রুপ ভাগে ক্রম বদলালে আগে index ভুল দলে চলে যেত। এখন প্রতিটি ম্যাচে
+    //  দলের নামও রাখা হয় এবং প্রতিটি বদলের পর index নতুন ক্রম অনুযায়ী ঠিক করা হয়।
+    // ═══════════════════════════════════════════════════════════════════════
+    private static final String[] MATCH_KEYS = {"MatchesGroup", "MatchesQF", "MatchesSF", "MatchesFinal"};
+
+    static List<String> canonicalTeams(JSONObject mainObj) {
+        List<String> list = new ArrayList<>();
+        list.add("Select Team");
+        JSONArray dyn = mainObj.optJSONArray("DynamicGroups");
+        if (dyn != null) {
+            for (int g = 0; g < dyn.length(); g++) {
+                JSONArray t = dyn.optJSONObject(g) != null ? dyn.optJSONObject(g).optJSONArray("teams") : null;
+                if (t == null) continue;
+                for (int i = 0; i < t.length(); i++) list.add(t.optString(i));
+            }
+        }
+        return list;
+    }
+
+    /** before: যে তালিকা ধরে এখনকার index লেখা (নাম না থাকা পুরোনো ম্যাচের জন্য)। */
+    static void reindexMatches(JSONObject mainObj, List<String> before, String renameFrom, String renameTo) {
+        try {
+            List<String> after = canonicalTeams(mainObj);
+            for (String key : MATCH_KEYS) {
+                JSONArray arr = mainObj.optJSONArray(key);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject m = arr.optJSONObject(i);
+                    if (m == null) continue;
+                    for (int side = 1; side <= 2; side++) {
+                        String name = m.optString("team" + side, "");
+                        if (name.isEmpty()) {
+                            int idx = m.optInt("team" + side + "_idx", 0);
+                            if (before != null && idx > 0 && idx < before.size()) name = before.get(idx);
+                        }
+                        if (renameFrom != null && name.equals(renameFrom)) name = renameTo;
+                        int ni = name.isEmpty() ? 0 : after.indexOf(name);
+                        if (ni < 0) ni = 0;   // দল আর নেই → TBD
+                        m.put("team" + side + "_idx", ni);
+                        m.put("team" + side, ni > 0 ? name : "");
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
     // LOAD & DISPLAY
     // ═══════════════════════════════════════════════════════════════════════
     private void loadExistingData() {
@@ -1155,6 +1228,14 @@ public class FixturesActivity extends Activity {
             displayMatchSummary("Quarter Final",mainObj.optJSONArray("MatchesQF"),    containerQFMatches);
             displayMatchSummary("Semi Final",   mainObj.optJSONArray("MatchesSF"),    containerSFMatches);
             displayMatchSummary("Final",        mainObj.optJSONArray("MatchesFinal"), containerFinalMatch);
+            if (containerGroupMatches.getChildCount() + containerQFMatches.getChildCount()
+                    + containerSFMatches.getChildCount() + containerFinalMatch.getChildCount() == 0) {
+                TextView hint = new TextView(this);
+                hint.setText("No fixtures yet — use AI Generate or Manual above.");
+                hint.setTextColor(Color.parseColor("#94A3B8")); hint.setTextSize(13);
+                hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(12), 0, dp(12));
+                containerGroupMatches.addView(hint);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -1167,10 +1248,9 @@ public class FixturesActivity extends Activity {
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.WHITE);
-        bg.setStroke(dp(1), Color.parseColor("#BBF7D0"));
-        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
+        bg.setCornerRadius(dp(16));
         card.setBackground(bg);
-        card.setElevation(dp(2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(12));
@@ -1193,24 +1273,24 @@ public class FixturesActivity extends Activity {
 
         GradientDrawable iconBg = new GradientDrawable();
         iconBg.setColor(Color.parseColor("#EFF6FF")); iconBg.setCornerRadius(dp(8));
-        TextView tvIcon = new TextView(this); tvIcon.setText("📌");
+        TextView tvIcon = new TextView(this); UiIcons.setInline(tvIcon, R.drawable.ic_ui_users, Color.parseColor("#2563EB"), 15, "");
         tvIcon.setTextSize(14); tvIcon.setPadding(dp(6), dp(4), dp(6), dp(4));
         tvIcon.setBackground(iconBg);
         nameRow.addView(tvIcon);
 
         TextView tvName = new TextView(this);
         tvName.setText("  " + name);
-        tvName.setTextSize(14); tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(Color.parseColor("#1D4ED8"));
+        tvName.setTextSize(15); tvName.setTypeface(null, Typeface.BOLD);
+        tvName.setTextColor(Color.parseColor("#0F172A"));
         nameRow.addView(tvName);
         top.addView(nameRow);
 
         // Teams count badge
         TextView tvCount = new TextView(this);
         tvCount.setText(count + " teams");
-        tvCount.setTextSize(10); tvCount.setTextColor(Color.WHITE);
+        tvCount.setTextSize(11); tvCount.setTextColor(Color.parseColor("#1D4ED8")); tvCount.setTypeface(null, Typeface.BOLD);
         GradientDrawable chip = new GradientDrawable();
-        chip.setColor(Color.parseColor("#2563EB")); chip.setCornerRadius(dp(20));
+        chip.setColor(Color.parseColor("#DBEAFE")); chip.setCornerRadius(dp(20));
         tvCount.setBackground(chip); tvCount.setPadding(dp(8), dp(3), dp(8), dp(3));
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1220,7 +1300,7 @@ public class FixturesActivity extends Activity {
 
         // Delete Group button
         TextView btnDelGroup = new TextView(this);
-        btnDelGroup.setText("🗑");
+        UiIcons.setInline(btnDelGroup, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 16, "");
         btnDelGroup.setTextSize(15);
         btnDelGroup.setPadding(dp(6), dp(3), dp(6), dp(3));
         btnDelGroup.setClickable(true); btnDelGroup.setFocusable(true);
@@ -1294,7 +1374,7 @@ public class FixturesActivity extends Activity {
 
             // Edit button ✏️
             TextView btnEdit = new TextView(this);
-            btnEdit.setText("✏️");
+            UiIcons.setInline(btnEdit, R.drawable.ic_ui_edit, Color.parseColor("#475569"), 15, "");
             btnEdit.setTextSize(14);
             btnEdit.setPadding(dp(7), dp(4), dp(7), dp(4));
             btnEdit.setClickable(true); btnEdit.setFocusable(true);
@@ -1311,7 +1391,7 @@ public class FixturesActivity extends Activity {
 
             // Delete button 🗑️
             TextView btnDel = new TextView(this);
-            btnDel.setText("🗑");
+            UiIcons.setInline(btnDel, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 15, "");
             btnDel.setTextSize(14);
             btnDel.setPadding(dp(7), dp(4), dp(7), dp(4));
             btnDel.setClickable(true); btnDel.setFocusable(true);
@@ -1387,7 +1467,7 @@ public class FixturesActivity extends Activity {
 
         GradientDrawable iconBg = new GradientDrawable();
         iconBg.setColor(Color.parseColor("#EFF6FF")); iconBg.setCornerRadius(dp(10));
-        TextView tvIco = new TextView(this); tvIco.setText("➕");
+        TextView tvIco = new TextView(this); UiIcons.setInline(tvIco, R.drawable.ic_ui_plus, Color.parseColor("#2563EB"), 18, "");
         tvIco.setTextSize(20); tvIco.setPadding(dp(8), dp(6), dp(8), dp(6));
         tvIco.setBackground(iconBg);
         LinearLayout.LayoutParams icoLp = new LinearLayout.LayoutParams(
@@ -1443,7 +1523,7 @@ public class FixturesActivity extends Activity {
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         Button btnAdd = new Button(this);
-        btnAdd.setText("✅  Add Team"); btnAdd.setAllCaps(false);
+        btnAdd.setText("Add Team"); btnAdd.setAllCaps(false);
         btnAdd.setTextColor(Color.WHITE); btnAdd.setTypeface(null, Typeface.BOLD);
         GradientDrawable addBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
@@ -1480,12 +1560,14 @@ public class FixturesActivity extends Activity {
             JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
             JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
             if (dynGroups == null || groupIdx >= dynGroups.length()) return;
+            List<String> before = canonicalTeams(mainObj);
             JSONArray tArr = dynGroups.getJSONObject(groupIdx).getJSONArray("teams");
             tArr.put(teamName);
             dynGroups.getJSONObject(groupIdx).put("teams", tArr);
             mainObj.put("DynamicGroups", dynGroups);
+            reindexMatches(mainObj, before, null, null);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "✅ \"" + teamName + "\" added!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "\"" + teamName + "\" added", Toast.LENGTH_SHORT).show();
             loadExistingData();
         } catch (Exception e) { e.printStackTrace(); }
     }
@@ -1503,7 +1585,7 @@ public class FixturesActivity extends Activity {
         root.setBackground(rootBg);
 
         TextView tvTitle = new TextView(this);
-        tvTitle.setText("✏️  Edit Team Name");
+        tvTitle.setText("Edit Team Name");
         tvTitle.setTextSize(17); tvTitle.setTypeface(null, Typeface.BOLD);
         tvTitle.setTextColor(Color.parseColor("#1D4ED8"));
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
@@ -1570,11 +1652,14 @@ public class FixturesActivity extends Activity {
             if (dynGroups == null || groupIdx >= dynGroups.length()) return;
             JSONArray tArr = dynGroups.getJSONObject(groupIdx).getJSONArray("teams");
             if (teamIdx >= tArr.length()) return;
+            List<String> before = canonicalTeams(mainObj);
+            String oldName = tArr.getString(teamIdx);
             tArr.put(teamIdx, newName);
             dynGroups.getJSONObject(groupIdx).put("teams", tArr);
             mainObj.put("DynamicGroups", dynGroups);
+            reindexMatches(mainObj, before, oldName, newName);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "✅ Team renamed to \"" + newName + "\"", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Renamed to \"" + newName + "\"", Toast.LENGTH_SHORT).show();
             loadExistingData();
         } catch (Exception e) { e.printStackTrace(); }
     }
@@ -1590,10 +1675,12 @@ public class FixturesActivity extends Activity {
             for (int i = 0; i < oldArr.length(); i++) {
                 if (i != teamIdx) newArr.put(oldArr.getString(i));
             }
+            List<String> before = canonicalTeams(mainObj);
             dynGroups.getJSONObject(groupIdx).put("teams", newArr);
             mainObj.put("DynamicGroups", dynGroups);
+            reindexMatches(mainObj, before, null, null);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "✅ Team removed", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Team removed", Toast.LENGTH_SHORT).show();
             loadExistingData();
         } catch (Exception e) { e.printStackTrace(); }
     }
@@ -1608,38 +1695,71 @@ public class FixturesActivity extends Activity {
             for (int i = 0; i < dynGroups.length(); i++) {
                 if (i != groupIdx) newGroups.put(dynGroups.getJSONObject(i));
             }
+            List<String> before = canonicalTeams(mainObj);
             mainObj.put("DynamicGroups", newGroups);
+            reindexMatches(mainObj, before, null, null);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "✅ Group deleted", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Group deleted", Toast.LENGTH_SHORT).show();
             loadExistingData();
         } catch (Exception e) { e.printStackTrace(); }
     }
 
     private void displayMatchSummary(String stage, JSONArray matches, LinearLayout container) {
         if (matches == null || matches.length() == 0) return;
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL); card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#F0FDF4"));
-        bg.setStroke(dp(1), Color.parseColor("#BBF7D0")); bg.setCornerRadius(dp(10));
-        card.setBackground(bg);
+        int icon, color, bgc;
+        switch (stage) {
+            case "Quarter Final": icon = R.drawable.ic_ui_target;  color = 0xFF0891B2; bgc = 0xFFCFFAFE; break;
+            case "Semi Final":    icon = R.drawable.ic_ui_medal;   color = 0xFFEA580C; bgc = 0xFFFFEDD5; break;
+            case "Final":         icon = R.drawable.ic_ui_trophy;  color = 0xFFD97706; bgc = 0xFFFEF3C7; break;
+            default:              icon = R.drawable.ic_ui_calendar; color = 0xFF2563EB; bgc = 0xFFDBEAFE; break;
+        }
+        // কতগুলোতে দুই দলই ঠিক হয়েছে
+        int ready = 0;
+        for (int i = 0; i < matches.length(); i++) {
+            JSONObject m = matches.optJSONObject(i);
+            if (m != null && m.optInt("team1_idx", 0) > 0 && m.optInt("team2_idx", 0) > 0) ready++;
+        }
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_list_card);
+        row.setPadding(dp(14), dp(12), dp(12), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(6));
-        card.setLayoutParams(lp);
+        lp.setMargins(0, 0, 0, dp(8));
+        row.setLayoutParams(lp);
+        row.addView(UiIcons.badge(this, icon, color, 38, 19, 12));
 
-        TextView tvInfo = new TextView(this);
-        tvInfo.setText("✅ " + matches.length() + " " + stage + " matches scheduled");
-        tvInfo.setTextSize(13); tvInfo.setTextColor(Color.parseColor("#1D4ED8"));
-        tvInfo.setTypeface(null, Typeface.BOLD);
-        card.addView(tvInfo);
-        container.addView(card);
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMargins(dp(12), 0, dp(8), 0);
+        txt.setLayoutParams(tlp);
+        TextView t1 = new TextView(this);
+        t1.setText(stage);
+        t1.setTextSize(14); t1.setTypeface(null, Typeface.BOLD);
+        t1.setTextColor(Color.parseColor("#0F172A"));
+        txt.addView(t1);
+        TextView t2 = new TextView(this);
+        int n = matches.length();
+        t2.setText(n + (n == 1 ? " match" : " matches")
+                + (ready < n ? " · " + (n - ready) + " waiting for teams" : ""));
+        t2.setTextSize(12);
+        t2.setTextColor(Color.parseColor("#64748B"));
+        txt.addView(t2);
+        row.addView(txt);
+
+        android.widget.ImageView chev = new android.widget.ImageView(this);
+        chev.setImageResource(R.drawable.ic_ui_chevron_right);
+        chev.setColorFilter(Color.parseColor("#94A3B8"));
+        row.addView(chev, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        row.setOnClickListener(v -> startActivity(new Intent(this, ViewFixturesActivity.class)));
+        container.addView(row);
     }
 
     private void addEmptyGroupsHint() {
         TextView tv = new TextView(this);
-        tv.setText("📋  No groups yet.\nUse 'Create New Group' or '🤖 AI Generate' to start.");
+        tv.setText("No groups yet — tap \"New group\" to add teams.");
         tv.setTextColor(Color.parseColor("#94A3B8")); tv.setTextSize(13);
         tv.setGravity(Gravity.CENTER); tv.setPadding(0, dp(16), 0, dp(16));
         containerGroups.addView(tv);
@@ -1844,58 +1964,32 @@ public class FixturesActivity extends Activity {
     }
     // ১. ফিক্সচার সেভ করার মেইন মেথড
     private void saveFixtures() {
-        Toast.makeText(this, "⏳ Syncing fixtures to server...", Toast.LENGTH_SHORT).show();
-
-        List<String> allTeamsList = collectAllTeams(); // সব টিমের নাম কালেক্ট করা
-
-        // Firebase-এ fixture যোগ করার জন্য বর্তমান tournamentId (upsertTournament() থেকে সেভ করা)
-        String tournamentId = prefs.getString("SUPABASE_TOURNAMENT_ID", null);
-
-        // Group Matches সেভ করা
-        if (groupMatches != null) {
-            for (int i = 0; i < groupMatches.size(); i++) {
-                int[] m = groupMatches.get(i);
-                String team1 = (m[0] >= 0 && m[0] < allTeamsList.size()) ? allTeamsList.get(m[0]) : "TBD";
-                String team2 = (m[1] >= 0 && m[1] < allTeamsList.size()) ? allTeamsList.get(m[1]) : "TBD";
-                saveMatchToMySql(team1, team2, "TBD", "Group Stage");
-                pushFixtureToFirebase(tournamentId, team1, team2, "TBD");
+        try {
+            JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
+            List<String> teams = canonicalTeams(mainObj);
+            String tournamentId = prefs.getString("SUPABASE_TOURNAMENT_ID", null);
+            String[] stages = {"Group Stage", "Quarter Final", "Semi Final", "Final"};
+            int count = 0;
+            for (int k = 0; k < MATCH_KEYS.length; k++) {
+                JSONArray arr = mainObj.optJSONArray(MATCH_KEYS[k]);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject m = arr.optJSONObject(i);
+                    if (m == null) continue;
+                    int i1 = m.optInt("team1_idx", 0), i2 = m.optInt("team2_idx", 0);
+                    String t1 = (i1 > 0 && i1 < teams.size()) ? teams.get(i1) : "TBD";
+                    String t2 = (i2 > 0 && i2 < teams.size()) ? teams.get(i2) : "TBD";
+                    String date = m.optString("date", "TBD");
+                    saveMatchToMySql(t1, t2, date, stages[k]);
+                    pushFixtureToFirebase(tournamentId, t1, t2, date);
+                    count++;
+                }
             }
+            Toast.makeText(this, count == 0 ? "No fixtures to sync yet"
+                    : count + " fixtures synced", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Sync failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
-
-        // Quarter Final Matches সেভ করা
-        if (qfMatches != null) {
-            for (int i = 0; i < qfMatches.size(); i++) {
-                int[] m = qfMatches.get(i);
-                String team1 = (m[0] >= 0 && m[0] < allTeamsList.size()) ? allTeamsList.get(m[0]) : "TBD";
-                String team2 = (m[1] >= 0 && m[1] < allTeamsList.size()) ? allTeamsList.get(m[1]) : "TBD";
-                saveMatchToMySql(team1, team2, "TBD", "Quarter Final");
-                pushFixtureToFirebase(tournamentId, team1, team2, "TBD");
-            }
-        }
-
-        // Semi Final Matches সেভ করা
-        if (sfMatches != null) {
-            for (int i = 0; i < sfMatches.size(); i++) {
-                int[] m = sfMatches.get(i);
-                String team1 = (m[0] >= 0 && m[0] < allTeamsList.size()) ? allTeamsList.get(m[0]) : "TBD";
-                String team2 = (m[1] >= 0 && m[1] < allTeamsList.size()) ? allTeamsList.get(m[1]) : "TBD";
-                saveMatchToMySql(team1, team2, "TBD", "Semi Final");
-                pushFixtureToFirebase(tournamentId, team1, team2, "TBD");
-            }
-        }
-
-        // Final Match সেভ করা
-        if (finalMatch != null) {
-            for (int i = 0; i < finalMatch.size(); i++) {
-                int[] m = finalMatch.get(i);
-                String team1 = (m[0] >= 0 && m[0] < allTeamsList.size()) ? allTeamsList.get(m[0]) : "TBD";
-                String team2 = (m[1] >= 0 && m[1] < allTeamsList.size()) ? allTeamsList.get(m[1]) : "TBD";
-                saveMatchToMySql(team1, team2, "TBD", "Final");
-                pushFixtureToFirebase(tournamentId, team1, team2, "TBD");
-            }
-        }
-
-        Toast.makeText(this, "✅ Fixtures synced to server successfully!", Toast.LENGTH_SHORT).show();
     }
 
     // ➕ Firebase-এ fixture push করা — viewer অ্যাপ/ওয়েবসাইট এখান থেকে schedule দেখতে পারবে

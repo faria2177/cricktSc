@@ -59,7 +59,9 @@ public class PlayerProfileActivity extends Activity {
         ImageView btnBack = (ImageView) findViewById(R.id.btnBackProfile);
 
         tvName.setText(playerName);
-        tvRole.setText(DataManager.getPlayerRole(this, playerName));
+        String roleTxt = DataManager.getPlayerRole(this, playerName);
+        if (roleTxt == null || roleTxt.trim().isEmpty()) tvRole.setVisibility(View.GONE);
+        else tvRole.setText(roleTxt.replace("WK", "Keeper"));
 
         if (playerName != null && !playerName.trim().isEmpty()) {
             tvProfileInitial.setText(playerName.trim().substring(0, 1).toUpperCase());
@@ -71,7 +73,13 @@ public class PlayerProfileActivity extends Activity {
         boolean isViewerMode = getIntent().getBooleanExtra("IS_VIEWER_MODE", false);
 
         View cameraBadge = findViewById(R.id.btnCameraBadge);
+        View avatarBox = findViewById(R.id.profileAvatarBox);
+        if (avatarBox != null) avatarBox.setClipToOutline(true);
         if (isViewerMode) {
+            View be = findViewById(R.id.btnEditStats);
+            if (be != null) be.setVisibility(View.GONE);
+            View hint = findViewById(R.id.tvProfileHint);
+            if (hint != null) hint.setVisibility(View.GONE);
             if (cameraBadge != null) cameraBadge.setVisibility(View.GONE);
             if (layoutPhotoContainer != null) {
                 layoutPhotoContainer.setClickable(false);
@@ -96,7 +104,8 @@ public class PlayerProfileActivity extends Activity {
                 showEditStatsDialog();
                 return true;
             });
-            Toast.makeText(this, "💡 Tap on avatar to upload photo, Long press on name to edit stats", Toast.LENGTH_LONG).show();
+            View btnEdit = findViewById(R.id.btnEditStats);
+            if (btnEdit != null) btnEdit.setOnClickListener(v -> showEditStatsDialog());
         }
 
         tabBat.setOnClickListener(v -> {
@@ -116,6 +125,45 @@ public class PlayerProfileActivity extends Activity {
 
         loadBattingStats();
         highlightTab(tabBat);
+        buildHighlights();
+    }
+
+    /** উপরে ৩টি মূল পরিসংখ্যান: Matches · Runs · Wickets */
+    private void buildHighlights() {
+        LinearLayout row = findViewById(R.id.layoutHighlights);
+        if (row == null || stats == null) return;
+        row.removeAllViews();
+        String[][] items = {
+            {"Matches", String.valueOf(stats.optInt("matches", 0)), "#2563EB"},
+            {"Runs",    String.valueOf(stats.optInt("runs", 0)),    "#16A34A"},
+            {"Wickets", String.valueOf(stats.optInt("wickets", 0)), "#DC2626"},
+        };
+        float d = getResources().getDisplayMetrics().density;
+        for (int i = 0; i < items.length; i++) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.WHITE);
+            bg.setCornerRadius(14 * d);
+            bg.setStroke((int) d, Color.parseColor("#E2E8F0"));
+            box.setBackground(bg);
+            box.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
+            TextView v = new TextView(this);
+            v.setText(items[i][1]);
+            v.setTextSize(20);
+            v.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            v.setTextColor(Color.parseColor(items[i][2]));
+            box.addView(v);
+            TextView l = new TextView(this);
+            l.setText(items[i][0]);
+            l.setTextSize(11);
+            l.setTextColor(Color.parseColor("#64748B"));
+            box.addView(l);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(i == 0 ? 0 : (int) (5 * d), 0, i == items.length - 1 ? 0 : (int) (5 * d), 0);
+            row.addView(box, lp);
+        }
     }
 
     @Override
@@ -123,6 +171,8 @@ public class PlayerProfileActivity extends Activity {
         super.onResume();
         stats = DataManager.getPlayerStats(this, playerName);
         loadBattingStats();
+        highlightTab(tabBat);
+        buildHighlights();
         loadPlayerPhoto();
     }
 
@@ -199,7 +249,7 @@ public class PlayerProfileActivity extends Activity {
         layout.setPadding(40, 20, 40, 20);
 
         // Batting Inputs
-        addSectionTitle(layout, "🏏 Batting");
+        addSectionTitle(layout, "Batting");
         EditText etMatches = addField(layout, "Matches", stats.optString("matches", "0"));
         EditText etInnings = addField(layout, "Innings", stats.optString("innings", "0"));
         EditText etRuns    = addField(layout, "Runs", stats.optString("runs", "0"));
@@ -209,14 +259,14 @@ public class PlayerProfileActivity extends Activity {
         EditText et100s    = addField(layout, "100s", stats.optString("100s", "0"));
 
         // Bowling Inputs
-        addSectionTitle(layout, "⚾ Bowling");
+        addSectionTitle(layout, "Bowling");
         EditText etOvers      = addField(layout, "Overs", stats.optString("overs", "0"));
         EditText etWickets    = addField(layout, "Wickets", stats.optString("wickets", "0"));
         EditText etBowlRuns   = addField(layout, "Runs Conceded", stats.optString("bowl_runs", "0"));
         EditText etMaidens    = addField(layout, "Maidens", stats.optString("maidens", "0"));
 
         // Fielding Inputs
-        addSectionTitle(layout, "🧤 Fielding");
+        addSectionTitle(layout, "Fielding");
         EditText etCatches   = addField(layout, "Catches", stats.optString("catches", "0"));
         EditText etStumpings = addField(layout, "Stumpings", stats.optString("stumpings", "0"));
         EditText etRunOuts   = addField(layout, "Run Outs", stats.optString("runouts", "0"));
@@ -338,46 +388,50 @@ public class PlayerProfileActivity extends Activity {
         resetTab(tabBat);
         resetTab(tabBowl);
         resetTab(tabField);
-
-        active.setBackgroundColor(Color.parseColor("#E0F2F1"));
-        active.setTextColor(Color.parseColor("#004D40"));
+        active.setBackgroundResource(R.drawable.bg_segment_on);
+        active.setTextColor(Color.parseColor("#0F172A"));
     }
 
     private void resetTab(Button btn) {
-        btn.setBackgroundColor(Color.WHITE);
-        btn.setTextColor(Color.parseColor("#00796B"));
+        btn.setBackgroundColor(Color.TRANSPARENT);
+        btn.setTextColor(Color.parseColor("#64748B"));
     }
 
-    /* ================= STAT CARD ================= */
+    /* ================= STAT CARD (compact 3-column tile) ================= */
 
     private void addStatCard(String title, String value) {
-
+        float d = getResources().getDisplayMetrics().density;
         LinearLayout card = new LinearLayout(this);
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = 0;
         params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-        params.setMargins(16, 16, 16, 16);
+        params.setMargins((int) (4 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
         card.setLayoutParams(params);
-
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setPadding(30, 40, 30, 40);
-        card.setBackgroundColor(Color.WHITE);
-
-        TextView tvTitle = new TextView(this);
-        tvTitle.setText(title);
-        tvTitle.setTextSize(12);
-        tvTitle.setTextColor(Color.GRAY);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(12 * d);
+        bg.setStroke((int) d, Color.parseColor("#E2E8F0"));
+        card.setBackground(bg);
+        card.setPadding((int) (6 * d), (int) (10 * d), (int) (6 * d), (int) (10 * d));
 
         TextView tvValue = new TextView(this);
         tvValue.setText(value);
-        tvValue.setTextSize(20);
-        tvValue.setTypeface(Typeface.DEFAULT_BOLD);
-        tvValue.setTextColor(Color.parseColor("#004D40"));
+        tvValue.setTextSize(17);
+        tvValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvValue.setTextColor(Color.parseColor("#0F172A"));
+        tvValue.setGravity(Gravity.CENTER);
 
-        card.addView(tvTitle);
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(11);
+        tvTitle.setTextColor(Color.parseColor("#64748B"));
+        tvTitle.setGravity(Gravity.CENTER);
+        tvTitle.setPadding(0, (int) (2 * d), 0, 0);
+
         card.addView(tvValue);
-
+        card.addView(tvTitle);
         gridStats.addView(card);
     }
 
