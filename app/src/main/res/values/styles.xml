@@ -15,6 +15,15 @@
         <item name="android:fitsSystemWindows">true</item>
     </style>
 
+    <!-- Splash: gradient window background so there's no white flash before the layout -->
+    <style name="AppTheme.Splash" parent="AppTheme">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+        <item name="android:statusBarColor">#1E3A8A</item>
+        <item name="android:navigationBarColor">#0F172A</item>
+    </style>
+
     <style name="AppTheme.NoActionBar" parent="AppTheme">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash window background: gradient + centred logo (shown instantly, before the layout loads) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#1E3A8A" android:endColor="#0F172A" />
+        </shape>
+    </item>
+</layer-list>

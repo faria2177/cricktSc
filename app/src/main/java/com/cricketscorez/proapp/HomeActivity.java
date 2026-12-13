@@ -72,7 +72,7 @@ public class HomeActivity extends Activity {
         applyThemeToUI();
 
         // ── Gmail cloud sync: ডেটা বদলালে ব্যাকআপ + লগইনের পর রিস্টোর চেক ──
-        AppUpdater.autoCheck(this);   // নতুন সংস্করণ থাকলে আপডেট ডায়ালগ
+        // আপডেট চেক হয় প্রতিবার হোমে ফিরলে (CricketScorezApp → onActivityResumed)
         CloudSync.startAutoBackup(this);
         CloudSync.checkOnLogin(this,
                 (cloudAt, useCloud, keepLocal) -> {

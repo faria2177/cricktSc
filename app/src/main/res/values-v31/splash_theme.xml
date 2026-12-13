@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: system splash uses the same brand colour, then hands over to SplashActivity seamlessly -->
+    <style name="AppTheme.Splash" parent="AppTheme">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+        <item name="android:statusBarColor">#1E3A8A</item>
+        <item name="android:navigationBarColor">#0F172A</item>
+        <item name="android:windowSplashScreenBackground">#1E3A8A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimationDuration">300</item>
+    </style>
+</resources>

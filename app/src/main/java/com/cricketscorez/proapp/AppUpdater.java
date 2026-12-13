@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -37,9 +39,12 @@ import java.util.concurrent.Executors;
  *  CI প্রতিটি বিল্ডে "latest" রিলিজে version.json রাখে:
  *    { "versionCode": 10, "versionName": "1.9", "apk": "CricketScoreZPro-release.apk", "notes": "..." }
  *
- *  - অ্যাপ খুললে (প্রতি ৩ ঘণ্টায় সর্বোচ্চ একবার) নিজে থেকে চেক করে।
- *  - নতুন সংস্করণ থাকলে ডায়ালগ → ডাউনলোড (প্রগ্রেসসহ) → Android ইনস্টল স্ক্রিন।
- *  - Android নিরাপত্তার কারণে শেষ "Install" চাপটা ইউজারকেই দিতে হয়।
+ *  - অ্যাপ খুললে বা অ্যাপে ফিরে এলে (প্রতি ১০ মিনিটে সর্বোচ্চ একবার) নিজে থেকে চেক করে।
+ *  - নতুন সংস্করণ পেলে নিজে থেকেই ব্যাকগ্রাউন্ডে ডাউনলোড করে, তারপর Android ইনস্টল স্ক্রিন খোলে।
+ *  - যে ধরনের APK ইনস্টল আছে (debug/release) সেটাই নামায় — অন্যটা নামালে signature না মেলায়
+ *    "App not installed" হতো, এটাই আগে অটো-আপডেট ব্যর্থ হওয়ার প্রধান কারণ।
+ *  - "Install unknown apps" অনুমতি দিয়ে ফিরলে নিজে থেকেই ইনস্টল চালু হয়।
+ *  - Android নিরাপত্তার কারণে শেষ "Install"/"Update" চাপটা ইউজারকেই দিতে হয়।
  * ========================================================
  */
 public final class AppUpdater {
@@ -47,7 +52,7 @@ public final class AppUpdater {
     private static final String BASE = "https://github.com/faria2177/cricktSc/releases/download/latest/";
     private static final String VERSION_URL = BASE + "version.json";
     private static final String PREF = "AppUpdaterMeta";
-    private static final long AUTO_INTERVAL_MS = 3L * 60 * 60 * 1000;
+    private static final long AUTO_INTERVAL_MS = 10L * 60 * 1000;
 
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -57,7 +62,8 @@ public final class AppUpdater {
 
     /** অ্যাপ খোলার সময়: নীরবে চেক, নতুন থাকলে ডায়ালগ। */
     public static void autoCheck(Activity a) {
-        if (shownThisSession) return;
+        if (resumePendingInstall(a)) return;
+        if (downloading) return;   // বারবার জ্বালাতন নয় — ১০ মিনিটের interval যথেষ্ট
         SharedPreferences p = a.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         long last = p.getLong("last_check", 0);
         if (System.currentTimeMillis() - last < AUTO_INTERVAL_MS) return;
@@ -90,14 +96,19 @@ public final class AppUpdater {
                 JSONObject j = new JSONObject(body);
                 final long remoteCode = j.optLong("versionCode", 0);
                 final String remoteName = j.optString("versionName", "");
-                final String apk = j.optString("apk", "CricketScoreZPro-release.apk");
+                // ইনস্টল থাকা APK-এর ধরন অনুযায়ী (debug হলে debug APK) — signature মিলতে হবে
+                final String apk = isDebugBuild(a) ? "CricketScoreZPro-debug.apk"
+                        : j.optString("apk", "CricketScoreZPro-release.apk");
                 final String notes = j.optString("notes", "");
                 final long localCode = installedVersionCode(a);
                 MAIN.post(() -> {
                     if (a.isFinishing()) return;
                     if (remoteCode > localCode) {
                         shownThisSession = true;
-                        showUpdateDialog(a, remoteName, notes, BASE + apk);
+                        File ready = readyApk(a, remoteCode);
+                        if (ready != null) { install(a, ready); return; }
+                        if (manual) showUpdateDialog(a, remoteName, notes, BASE + apk, remoteCode);
+                        else backgroundDownload(a, remoteName, BASE + apk, remoteCode);
                     } else if (manual) {
                         Toast.makeText(a, "You're on the latest version (v" + installedVersionName(a) + ")",
                                 Toast.LENGTH_LONG).show();
@@ -215,7 +226,80 @@ public final class AppUpdater {
         return t;
     }
 
-    private static void showUpdateDialog(final Activity a, String versionName, String notes, final String apkUrl) {
+    private static volatile boolean downloading = false;
+
+    static boolean isDebugBuild(Context c) {
+        return (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    private static File apkFile(Context c) { return new File(c.getExternalFilesDir(null), "update.apk"); }
+
+    /** আগে নামানো APK যদি এই (বা নতুন) সংস্করণের হয় তো সেটা, নইলে null। */
+    private static File readyApk(Context c, long minCode) {
+        File f = apkFile(c);
+        if (!f.exists() || f.length() < 1024) return null;
+        try {
+            PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (pi == null || !c.getPackageName().equals(pi.packageName)) return null;
+            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            return code >= minCode && code > installedVersionCode(c) ? f : null;
+        } catch (Exception e) { return null; }
+    }
+
+    /** অনুমতি দিয়ে ফিরে এলে বা ডাউনলোড শেষে আটকে থাকা ইনস্টল চালু করা। */
+    public static boolean resumePendingInstall(Activity a) {
+        SharedPreferences p = a.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        if (!p.getBoolean("pending_install", false)) return false;
+        File f = readyApk(a, 0);
+        if (f == null) { p.edit().remove("pending_install").apply(); return false; }
+        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) return false;
+        p.edit().remove("pending_install").apply();
+        install(a, f);
+        return true;
+    }
+
+    /** নীরবে নামিয়ে তারপর ইনস্টল স্ক্রিন — "অটোমেটিক আপডেট"। */
+    private static void backgroundDownload(final Activity a, String versionName, final String apkUrl, final long code) {
+        if (downloading) return;
+        downloading = true;
+        final Context app = a.getApplicationContext();
+        Toast.makeText(a, "Downloading update v" + versionName + "…", Toast.LENGTH_SHORT).show();
+        EXEC.execute(() -> {
+            File out = apkFile(app);
+            File tmp = new File(out.getParentFile(), "update.apk.part");
+            HttpURLConnection con = null;
+            try {
+                con = open(apkUrl);
+                try (InputStream in = new BufferedInputStream(con.getInputStream());
+                     FileOutputStream fo = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[64 * 1024]; int n;
+                    while ((n = in.read(buf)) != -1) fo.write(buf, 0, n);
+                }
+                if (out.exists()) out.delete();
+                if (!tmp.renameTo(out)) throw new Exception("save failed");
+                app.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("pending_install", true).apply();
+                MAIN.post(() -> {
+                    downloading = false;
+                    // শুধু হোম স্ক্রিনে থাকলে ইনস্টল স্ক্রিন খোলে; ম্যাচ স্কোরিংয়ের মাঝে নয় —
+                    // তখন pending থাকে, হোমে ফিরলে নিজে থেকে খোলে।
+                    Activity target = CricketScorezApp.currentActivity();
+                    if (!(target instanceof HomeActivity) || target.isFinishing()) return;
+                    File f = readyApk(target, code);
+                    if (f != null) {
+                        target.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().remove("pending_install").apply();
+                        install(target, f);
+                    }
+                });
+            } catch (Exception e) {
+                tmp.delete();
+                MAIN.post(() -> downloading = false);
+            } finally {
+                if (con != null) con.disconnect();
+            }
+        });
+    }
+
+    private static void showUpdateDialog(final Activity a, String versionName, String notes, final String apkUrl, final long code) {
         boolean dark = isDark(a);
         LinearLayout root = dialogRoot(a, R.drawable.ic_ui_download, 0xFF2563EB,
                 "Update available", "A new version of Cricket Scorez Pro is ready to install.");
@@ -303,7 +387,8 @@ public final class AppUpdater {
         dlg.setCancelable(false);
         dlg.show();
 
-        final File out = new File(a.getExternalFilesDir(null), "update.apk");
+        final File out = apkFile(a);
+        downloading = true;
         EXEC.execute(() -> {
             HttpURLConnection con = null;
             try {
@@ -325,9 +410,10 @@ public final class AppUpdater {
                         }
                     }
                 }
-                MAIN.post(() -> { dlg.dismiss(); install(a, out); });
+                MAIN.post(() -> { downloading = false; dlg.dismiss(); install(a, out); });
             } catch (Exception e) {
                 MAIN.post(() -> {
+                    downloading = false;
                     dlg.dismiss();
                     Toast.makeText(a, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
@@ -337,12 +423,48 @@ public final class AppUpdater {
         });
     }
 
+    /** নামানো APK-এর signature ইনস্টল থাকা অ্যাপের সাথে মেলে কিনা (না মিললে Android ইনস্টল করে না)। */
+    private static boolean sameSigner(Context c, File apk) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            if (Build.VERSION.SDK_INT >= 28) {
+                PackageInfo a1 = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNING_CERTIFICATES);
+                PackageInfo b1 = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                if (a1 == null || a1.signingInfo == null || b1.signingInfo == null) return true;
+                android.content.pm.Signature[] x = a1.signingInfo.getApkContentsSigners();
+                android.content.pm.Signature[] y = b1.signingInfo.getApkContentsSigners();
+                return x.length > 0 && y.length > 0 && x[0].equals(y[0]);
+            } else {
+                @SuppressWarnings("deprecation")
+                PackageInfo a1 = pm.getPackageArchiveInfo(apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
+                @SuppressWarnings("deprecation")
+                PackageInfo b1 = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES);
+                if (a1 == null || a1.signatures == null || b1.signatures == null) return true;
+                return a1.signatures.length > 0 && b1.signatures.length > 0 && a1.signatures[0].equals(b1.signatures[0]);
+            }
+        } catch (Throwable t) { return true; }
+    }
+
     private static void install(Activity a, File apk) {
+        if (!sameSigner(a, apk)) {
+            LinearLayout root = dialogRoot(a, R.drawable.ic_ui_alert, 0xFFDC2626,
+                    "Reinstall needed once",
+                    "This copy of the app was installed from a different build, so Android can't update it in place. "
+                            + "Uninstall it once and install the latest APK from GitHub — after that, updates install automatically. "
+                            + "(Back up first from About → Backup now.)");
+            final android.app.Dialog pd = makeDialog(a, root);
+            TextView ok = button(a, "OK", true);
+            ok.setOnClickListener(v -> pd.dismiss());
+            root.addView(buttonRow(a, null, ok));
+            pd.show();
+            return;
+        }
         // Android 8+: "Install unknown apps" অনুমতি লাগে
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+            a.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean("pending_install", true).apply();
             LinearLayout root = dialogRoot(a, R.drawable.ic_ui_shield, 0xFFF59E0B,
                     "Permission needed",
-                    "Allow \"Install unknown apps\" for Cricket Scorez Pro, then come back and tap Update now again.");
+                    "Allow \"Install unknown apps\" for Cricket Scorez Pro, then come back — the update installs automatically.");
             final android.app.Dialog pd = makeDialog(a, root);
             TextView cancel = button(a, "Cancel", false);
             TextView open = button(a, "Open Settings", true);
@@ -378,6 +500,8 @@ public final class AppUpdater {
             c.setConnectTimeout(15000);
             c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", "CricketScorezPro-Updater");
+            c.setRequestProperty("Cache-Control", "no-cache");
+            c.setUseCaches(false);
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");
