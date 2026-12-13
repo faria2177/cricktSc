@@ -96,6 +96,11 @@ public class ScorecardActivity extends Activity {
 
         // Data
         matchData = (MatchData) getIntent().getSerializableExtra("MATCH_DATA");
+        if (matchData == null) {
+            Toast.makeText(this, "Scorecard not available", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         team1     = getIntent().getStringExtra("TEAM_1");
         team2     = getIntent().getStringExtra("TEAM_2");
 

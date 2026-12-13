@@ -189,8 +189,8 @@ public class TournamentResultActivity extends Activity {
             scoresRow.setOrientation(LinearLayout.HORIZONTAL);
             scoresRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            EditText etScore1 = createModernInput("Score (e.g. 150/5)"); etScore1.setTag("etS1");
-            EditText etScore2 = createModernInput("Score (e.g. 145/8)"); etScore2.setTag("etS2");
+            EditText etScore1 = createModernInput("Score (e.g. 150/5 (20))"); etScore1.setTag("etS1");
+            EditText etScore2 = createModernInput("Score (e.g. 151/4 (18.3))"); etScore2.setTag("etS2");
             
             LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
             inputLp.setMargins(0, 0, dp(8), 0);
@@ -223,11 +223,7 @@ public class TournamentResultActivity extends Activity {
             btnScoreboard.setBackground(btnBg);
             btnScoreboard.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
             
-            btnScoreboard.setOnClickListener(v -> {
-                Intent intent = new Intent(TournamentResultActivity.this, ScorecardActivity.class);
-                intent.putExtra("MATCH_ID", matchId);
-                startActivity(intent);
-            });
+            btnScoreboard.setOnClickListener(v -> openDigitalScorecard(matchId));
             card.addView(btnScoreboard);
 
             // Pre-fill data if saved
@@ -342,6 +338,10 @@ public class TournamentResultActivity extends Activity {
     // ─────────────────────────────────────────────────────────────────────
     private void saveResultsAndAutomateKnockouts() {
         try {
+            // আগের সেভ করা তথ্য (overs1/overs2/team নাম — NRR-এর জন্য দরকার) রেখে দেওয়া হয়
+            JSONObject oldObj;
+            try { oldObj = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}")); }
+            catch (Exception e) { oldObj = new JSONObject(); }
             JSONObject resultObj = new JSONObject();
             for (int i = 0; i < resultsContainer.getChildCount(); i++) {
                 View child = resultsContainer.getChildAt(i);
@@ -356,9 +356,15 @@ public class TournamentResultActivity extends Activity {
                 if (etS1 == null) continue;
                 
                 if (!etS1.getText().toString().isEmpty() || !etS2.getText().toString().isEmpty()) {
+                    JSONObject old = oldObj.optJSONObject(matchId);
+                    String ns1 = etS1.getText().toString(), ns2 = etS2.getText().toString();
                     JSONObject d = new JSONObject();
-                    d.put("s1",  etS1.getText().toString());
-                    d.put("s2",  etS2.getText().toString());
+                    if (old != null && ns1.equals(old.optString("s1")) && ns2.equals(old.optString("s2"))) {
+                        // স্কোর না বদলালে অ্যাপে রেকর্ড হওয়া ওভার ইত্যাদি অক্ষত থাকে
+                        d = new JSONObject(old.toString());
+                    }
+                    d.put("s1",  ns1);
+                    d.put("s2",  ns2);
                     d.put("txt", etRes.getText().toString());
                     resultObj.put(matchId, d);
                 }
@@ -377,6 +383,25 @@ public class TournamentResultActivity extends Activity {
     //  (যেমন bye) মুছে না। গ্রুপের সব ম্যাচ শেষ হলে তবেই কোয়ালিফায়ার বসে,
     //  এবং ভিন্ন গ্রুপের দল মুখোমুখি হয় (A1 v B2, B1 v A2)।
     // ─────────────────────────────────────────────────────────────────────
+    /** অ্যাপে স্কোর করা এই টুর্নামেন্ট ম্যাচটা Match History থেকে খুঁজে Scorecard-এ দেখানো। */
+    private void openDigitalScorecard(String matchId) {
+        MatchData found = null;
+        try {
+            for (MatchData m : DataManager.getAllMatches(this)) {   // newest first
+                if (m != null && m.isTournamentMatch && matchId.equals(m.tournamentMatchId)) { found = m; break; }
+            }
+        } catch (Exception ignored) {}
+        if (found == null) {
+            Toast.makeText(this, resultPrefs.getString("RESULT_DATA", "{}").contains("\"" + matchId + "\"")
+                    ? "Detailed scorecard is only available for matches scored in the app"
+                    : "This match hasn't been played yet", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent intent = new Intent(this, ScorecardActivity.class);
+        intent.putExtra("MATCH_DATA", found);
+        startActivity(intent);
+    }
+
     private String teamAt(int idx) { return (allTeams != null && idx > 0 && idx < allTeams.size()) ? allTeams.get(idx) : ""; }
 
     private void automateKnockouts(JSONObject resultData) throws Exception {

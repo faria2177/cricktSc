@@ -154,12 +154,14 @@ public class PlayerProfileActivity extends Activity {
             v.setTextSize(20);
             v.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             v.setTextColor(Color.parseColor(items[i][2]));
-            box.addView(v);
+            v.setGravity(Gravity.CENTER);
+            box.addView(v, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             TextView l = new TextView(this);
             l.setText(items[i][0]);
             l.setTextSize(11);
             l.setTextColor(Color.parseColor("#64748B"));
-            box.addView(l);
+            l.setGravity(Gravity.CENTER);
+            box.addView(l, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins(i == 0 ? 0 : (int) (5 * d), 0, i == items.length - 1 ? 0 : (int) (5 * d), 0);
             row.addView(box, lp);

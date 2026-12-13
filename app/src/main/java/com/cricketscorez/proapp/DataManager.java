@@ -100,7 +100,7 @@ public class DataManager {
                 String serializedObject = (String) entry.getValue();
                 byte[] b = Base64.decode(serializedObject, Base64.DEFAULT);
                 ByteArrayInputStream bi = new ByteArrayInputStream(b);
-                ObjectInputStream si = new ObjectInputStream(bi);
+                ObjectInputStream si = new CompatObjectInputStream(bi);
                 MatchData match = (MatchData) si.readObject();
                 matches.add(match);
             } catch (Exception e) { e.printStackTrace(); }

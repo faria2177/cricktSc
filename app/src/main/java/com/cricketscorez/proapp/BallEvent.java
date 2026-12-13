@@ -3,6 +3,10 @@ package com.cricketscorez.proapp;
 import java.io.Serializable;
 
 public class BallEvent implements Serializable {
+    // ⚠️ নির্দিষ্ট UID — ক্লাসে ঘর যোগ করলেও সেভ করা ম্যাচ পড়া যাবে।
+    // এই মান v2.3–v2.8-এ সেভ হওয়া ম্যাচের (penalty ঘরসহ) স্বয়ংক্রিয় UID।
+    // তার আগের ম্যাচ legacy.BallEvent দিয়ে পড়া হয় (CompatObjectInputStream)।
+    private static final long serialVersionUID = -4564331198864023135L;
     public int runs;
     public boolean isWicket;
     public boolean isExtra;

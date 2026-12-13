@@ -86,87 +86,16 @@ public class PointTableActivity extends Activity {
 
             JSONObject mainObj  = new JSONObject(allData);
             JSONObject results  = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}"));
-            JSONObject ptSaved  = new JSONObject(tourPrefs.getString("POINT_TABLE", "{}"));
             JSONObject manualPT = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}"));
 
             JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
             if (dynGroups == null || dynGroups.length() == 0) { addEmptyState(); return; }
 
-            int winPts = 2, tiePts = 1;
-            try { winPts = Integer.parseInt(tourPrefs.getString("WIN_POINTS", "2")); } catch (Exception ignored) {}
-            try { tiePts = Integer.parseInt(tourPrefs.getString("TIE_POINTS", "1")); } catch (Exception ignored) {}
-
-            JSONArray groupMatches = mainObj.optJSONArray("MatchesGroup");
-            List<String> allTeams = getAllTeams(mainObj);
-
+            java.util.LinkedHashMap<String, List<TeamRow>> table = computeTable(mainObj, results, manualPT);
             boolean anyGroup = false;
-            for (int g = 0; g < dynGroups.length(); g++) {
-                JSONObject grpObj = dynGroups.getJSONObject(g);
-                String gName = grpObj.optString("name", "Group " + (char)('A' + g));
-                JSONArray tArr = grpObj.getJSONArray("teams");
-
-                List<TeamRow> rows = new ArrayList<>();
-                for (int t = 0; t < tArr.length(); t++) {
-                    rows.add(new TeamRow(tArr.getString(t)));
-                }
-
-                // Calculate from match results
-                if (groupMatches != null) {
-                    for (int i = 0; i < groupMatches.length(); i++) {
-                        String mid = "GroupMatch_" + i;
-                        if (!results.has(mid)) continue;
-                        int t1Idx = groupMatches.getJSONObject(i).getInt("team1_idx");
-                        int t2Idx = groupMatches.getJSONObject(i).getInt("team2_idx");
-                        if (t1Idx >= allTeams.size() || t2Idx >= allTeams.size()) continue;
-                        String t1 = allTeams.get(t1Idx), t2 = allTeams.get(t2Idx);
-                        JSONObject res = results.getJSONObject(mid);
-                        int s1 = getRuns(res.optString("s1","0"));
-                        int s2 = getRuns(res.optString("s2","0"));
-
-                        TeamRow r1 = findRow(rows, t1), r2 = findRow(rows, t2);
-                        if (r1 == null || r2 == null) continue;
-                        r1.played++; r2.played++;
-                        if (s1 > s2) { r1.won++; r2.lost++; r1.pts += winPts; }
-                        else if (s2 > s1) { r2.won++; r1.lost++; r2.pts += winPts; }
-                        else { r1.tied++; r2.tied++; r1.pts += tiePts; r2.pts += tiePts; }
-
-                        double overs = getOversValue(tourPrefs.getString("TOTAL_OVERS", "20"));
-                        if (overs > 0) {
-                            r1.runsFor += s1; r1.runsAgainst += s2;
-                            r2.runsFor += s2; r2.runsAgainst += s1;
-                            r1.oversFor += overs; r1.oversAgainst += overs;
-                            r2.oversFor += overs; r2.oversAgainst += overs;
-                        }
-                    }
-                }
-
-                // Merge auto-saved
-                for (TeamRow r : rows) {
-                    if (ptSaved.has(r.name) && r.played == 0) {
-                        JSONObject saved = ptSaved.getJSONObject(r.name);
-                        r.pts = saved.optInt("pts", 0);
-                        r.played = saved.optInt("played", 0);
-                        r.won = saved.optInt("won", 0);
-                        r.lost = r.played - r.won;
-                    }
-                }
-
-                // Merge manual overrides
-                for (TeamRow r : rows) {
-                    String key = gName + "__" + r.name;
-                    if (manualPT.has(key)) {
-                        JSONObject m = manualPT.getJSONObject(key);
-                        r.played  = m.optInt("played",  r.played);
-                        r.won     = m.optInt("won",     r.won);
-                        r.lost    = m.optInt("lost",    r.lost);
-                        r.tied    = m.optInt("tied",    r.tied);
-                        r.nr      = m.optInt("nr",      r.nr);
-                        r.pts     = m.optInt("pts",     r.pts);
-                        r.nrrManual = m.optDouble("nrr", Double.MAX_VALUE);
-                    }
-                }
-
-                Collections.sort(rows);
+            for (java.util.Map.Entry<String, List<TeamRow>> en : table.entrySet()) {
+                String gName = en.getKey();
+                List<TeamRow> rows = en.getValue();
                 renderGroupTable(gName, rows);
                 anyGroup = true;
             }
@@ -916,76 +845,19 @@ public class PointTableActivity extends Activity {
             String allData = tourPrefs.getString("ALL_DATA", "");
             JSONObject mainObj  = allData.isEmpty() ? new JSONObject() : new JSONObject(allData);
             JSONObject results  = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}"));
-            JSONObject ptSaved  = new JSONObject(tourPrefs.getString("POINT_TABLE", "{}"));
             JSONObject manualPT = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}"));
             JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
 
-            int winPts = 2, tiePts = 1;
-            try { winPts = Integer.parseInt(tourPrefs.getString("WIN_POINTS", "2")); } catch (Exception ignored) {}
-            try { tiePts = Integer.parseInt(tourPrefs.getString("TIE_POINTS", "1")); } catch (Exception ignored) {}
-            JSONArray groupMatches = mainObj.optJSONArray("MatchesGroup");
-            List<String> allTeams = getAllTeams(mainObj);
-
+            java.util.LinkedHashMap<String, List<TeamRow>> table = computeTable(mainObj, results, manualPT);
             if (dynGroups != null) {
-                for (int g = 0; g < dynGroups.length(); g++) {
-                    JSONObject grpObj = dynGroups.getJSONObject(g);
-                    String gName = grpObj.optString("name", "Group " + (char)('A' + g));
-                    JSONArray tArr = grpObj.getJSONArray("teams");
-
-                    List<TeamRow> rows = new ArrayList<>();
-                    for (int t = 0; t < tArr.length(); t++) rows.add(new TeamRow(tArr.getString(t)));
-
-                    if (groupMatches != null) {
-                        for (int i = 0; i < groupMatches.length(); i++) {
-                            String mid = "GroupMatch_" + i;
-                            if (!results.has(mid)) continue;
-                            int t1Idx = groupMatches.getJSONObject(i).getInt("team1_idx");
-                            int t2Idx = groupMatches.getJSONObject(i).getInt("team2_idx");
-                            if (t1Idx >= allTeams.size() || t2Idx >= allTeams.size()) continue;
-                            String t1 = allTeams.get(t1Idx), t2 = allTeams.get(t2Idx);
-                            JSONObject res = results.getJSONObject(mid);
-                            int s1 = getRuns(res.optString("s1","0"));
-                            int s2 = getRuns(res.optString("s2","0"));
-                            TeamRow r1 = findRow(rows, t1), r2 = findRow(rows, t2);
-                            if (r1 == null || r2 == null) continue;
-                            r1.played++; r2.played++;
-                            if (s1 > s2) { r1.won++; r2.lost++; r1.pts += winPts; }
-                            else if (s2 > s1) { r2.won++; r1.lost++; r2.pts += winPts; }
-                            else { r1.tied++; r2.tied++; r1.pts += tiePts; r2.pts += tiePts; }
-                            double overs = getOversValue(tourPrefs.getString("TOTAL_OVERS", "20"));
-                            if (overs > 0) {
-                                r1.runsFor += s1; r1.runsAgainst += s2;
-                                r2.runsFor += s2; r2.runsAgainst += s1;
-                                r1.oversFor += overs; r1.oversAgainst += overs;
-                                r2.oversFor += overs; r2.oversAgainst += overs;
-                            }
-                        }
-                    }
-                    for (TeamRow r : rows) {
-                        if (ptSaved.has(r.name) && r.played == 0) {
-                            JSONObject saved = ptSaved.getJSONObject(r.name);
-                            r.pts = saved.optInt("pts", 0); r.played = saved.optInt("played", 0);
-                            r.won = saved.optInt("won", 0); r.lost = r.played - r.won;
-                        }
-                    }
-                    for (TeamRow r : rows) {
-                        String key = gName + "__" + r.name;
-                        if (manualPT.has(key)) {
-                            JSONObject m = manualPT.getJSONObject(key);
-                            r.played = m.optInt("played", r.played); r.won = m.optInt("won", r.won);
-                            r.lost = m.optInt("lost", r.lost); r.tied = m.optInt("tied", r.tied);
-                            r.nr = m.optInt("nr", r.nr); r.pts = m.optInt("pts", r.pts);
-                            r.nrrManual = m.optDouble("nrr", Double.MAX_VALUE);
-                        }
-                    }
-                    Collections.sort(rows);
+                for (java.util.Map.Entry<String, List<TeamRow>> en : table.entrySet()) {
+                    String gName = en.getKey();
+                    List<TeamRow> rows = en.getValue();
 
                     pdfRows.add(new String[]{gName});
                     isGroupHeader.add(true);
                     for (TeamRow r : rows) {
-                        double nrr = (r.nrrManual != Double.MAX_VALUE) ? r.nrrManual
-                            : (r.oversFor > 0 && r.oversAgainst > 0)
-                                ? (r.runsFor / r.oversFor) - (r.runsAgainst / r.oversAgainst) : 0.0;
+                        double nrr = r.getNRR();
                         pdfRows.add(new String[]{
                             r.name, String.valueOf(r.played), String.valueOf(r.won),
                             String.valueOf(r.lost), String.valueOf(r.tied),
@@ -1149,8 +1021,145 @@ public class PointTableActivity extends Activity {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // ICC-নিয়মে পয়েন্ট টেবিল হিসাব
+    //  • জয় = WIN_POINTS (ডিফল্ট ২), টাই / নো-রেজাল্ট = TIE_POINTS (ডিফল্ট ১), হার = ০
+    //  • বিজয়ী ঠিক হয় ফলাফল-লেখা ("X won by …", "tied", "no result") থেকে; না থাকলে রান তুলনা
+    //  • NRR = (মোট রান ÷ মোট খেলা ওভার) − (মোট দেওয়া রান ÷ মোট করা ওভার)
+    //    – অল-আউট হলে পুরো কোটার ওভার ধরা হয়
+    //    – চেজ করে আগে জিতলে আসল খেলা ওভার (বল÷৬) ধরা হয়
+    //    – নো-রেজাল্ট ম্যাচ NRR-এ গোনা হয় না
+    //  • ক্রম: পয়েন্ট → জয় → NRR
+    // ─────────────────────────────────────────────────────────────────────
+    private java.util.LinkedHashMap<String, List<TeamRow>> computeTable(
+            JSONObject mainObj, JSONObject results, JSONObject manualPT) throws Exception {
+        java.util.LinkedHashMap<String, List<TeamRow>> out = new java.util.LinkedHashMap<>();
+        JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
+        if (dynGroups == null) return out;
+
+        int winPts = 2, tiePts = 1;
+        try { winPts = Integer.parseInt(tourPrefs.getString("WIN_POINTS", "2").trim()); } catch (Exception ignored) {}
+        try { tiePts = Integer.parseInt(tourPrefs.getString("TIE_POINTS", "1").trim()); } catch (Exception ignored) {}
+        double quota = getOversValue(tourPrefs.getString("TOTAL_OVERS", "20"));
+        int maxWkts = Math.max(1, MatchRules.players(this) - 1);
+
+        JSONArray groupMatches = mainObj.optJSONArray("MatchesGroup");
+        List<String> allTeams = getAllTeams(mainObj);
+
+        for (int g = 0; g < dynGroups.length(); g++) {
+            JSONObject grpObj = dynGroups.getJSONObject(g);
+            String gName = grpObj.optString("name", "Group " + (char) ('A' + g));
+            JSONArray tArr = grpObj.getJSONArray("teams");
+            List<TeamRow> rows = new ArrayList<>();
+            for (int t = 0; t < tArr.length(); t++) rows.add(new TeamRow(tArr.getString(t)));
+
+            if (groupMatches != null) {
+                for (int i = 0; i < groupMatches.length(); i++) {
+                    String mid = "GroupMatch_" + i;
+                    JSONObject res = results.optJSONObject(mid);
+                    if (res == null) continue;
+                    JSONObject fx = groupMatches.getJSONObject(i);
+                    String t1 = fx.optString("team1", ""), t2 = fx.optString("team2", "");
+                    int i1 = fx.optInt("team1_idx", 0), i2 = fx.optInt("team2_idx", 0);
+                    if ((t1.isEmpty() || findRow(rows, t1) == null) && i1 > 0 && i1 < allTeams.size()) t1 = allTeams.get(i1);
+                    if ((t2.isEmpty() || findRow(rows, t2) == null) && i2 > 0 && i2 < allTeams.size()) t2 = allTeams.get(i2);
+                    TeamRow r1 = findRow(rows, t1), r2 = findRow(rows, t2);
+                    if (r1 == null || r2 == null || r1 == r2) continue;
+
+                    String s1 = res.optString("s1", "").trim(), s2 = res.optString("s2", "").trim();
+                    String txt = res.optString("txt", "").trim();
+                    int runs1 = getRuns(s1), runs2 = getRuns(s2);
+                    int w1 = getWkts(s1), w2 = getWkts(s2);
+
+                    int outcome = outcome(txt, t1, t2, s1, s2, runs1, runs2); // 1, 2, 0 = tie, -1 = NR, -2 = not decided
+                    if (outcome == -2) continue;
+
+                    r1.played++; r2.played++;
+                    if (outcome == 1)      { r1.won++;  r2.lost++; r1.pts += winPts; }
+                    else if (outcome == 2) { r2.won++;  r1.lost++; r2.pts += winPts; }
+                    else if (outcome == 0) { r1.tied++; r2.tied++; r1.pts += tiePts; r2.pts += tiePts; }
+                    else                   { r1.nr++;   r2.nr++;   r1.pts += tiePts; r2.pts += tiePts; continue; }
+
+                    double ov1 = inningsOvers(res, "overs1", s1, w1, maxWkts, quota);
+                    double ov2 = inningsOvers(res, "overs2", s2, w2, maxWkts, quota);
+                    if (ov1 <= 0 || ov2 <= 0) continue;
+                    r1.runsFor += runs1; r1.oversFor += ov1; r1.runsAgainst += runs2; r1.oversAgainst += ov2;
+                    r2.runsFor += runs2; r2.oversFor += ov2; r2.runsAgainst += runs1; r2.oversAgainst += ov1;
+                }
+            }
+
+            for (TeamRow r : rows) {
+                String key = gName + "__" + r.name;
+                if (manualPT.has(key)) {
+                    JSONObject m = manualPT.getJSONObject(key);
+                    r.played = m.optInt("played", r.played); r.won = m.optInt("won", r.won);
+                    r.lost = m.optInt("lost", r.lost); r.tied = m.optInt("tied", r.tied);
+                    r.nr = m.optInt("nr", r.nr); r.pts = m.optInt("pts", r.pts);
+                    r.nrrManual = m.optDouble("nrr", Double.MAX_VALUE);
+                }
+            }
+            Collections.sort(rows);
+            out.put(gName, rows);
+        }
+        return out;
+    }
+
+    /** 1 = team1 জিতেছে, 2 = team2, 0 = টাই, -1 = নো-রেজাল্ট, -2 = ফলাফল এখনও নেই */
+    private int outcome(String txt, String t1, String t2, String s1, String s2, int runs1, int runs2) {
+        String low = txt.toLowerCase(java.util.Locale.ROOT);
+        if (low.contains("no result") || low.contains("abandon") || low.contains("washed")
+                || low.matches(".*\\bn/?r\\b.*") || low.contains("cancel")) return -1;
+        boolean superOver = low.contains("super over");
+        if (low.contains("won") || low.contains("win") || low.contains("beat")) {
+            String a = t1.toLowerCase(java.util.Locale.ROOT), b = t2.toLowerCase(java.util.Locale.ROOT);
+            int pa = a.isEmpty() ? -1 : low.indexOf(a), pb = b.isEmpty() ? -1 : low.indexOf(b);
+            // দুটো নামই থাকলে (যেমন "A beat B") — যে নাম আগে আসে সে বিজয়ী; একটা নাম অন্যটার অংশ হলে লম্বাটা আগে ধরা
+            if (pa >= 0 && pb >= 0) {
+                if (a.contains(b) && pa == pb) return 1;
+                if (b.contains(a) && pa == pb) return 2;
+                return pa < pb ? 1 : 2;
+            }
+            if (pa >= 0) return 1;
+            if (pb >= 0) return 2;
+        }
+        if (!superOver && (low.contains("tie") || low.contains("draw"))) return 0;
+        if (s1.isEmpty() && s2.isEmpty()) return -2;
+        if (runs1 > runs2) return 1;
+        if (runs2 > runs1) return 2;
+        return 0;
+    }
+
+    /** ইনিংসের ওভার (আসল দশমিক = বল÷৬)। অল-আউট হলে পুরো কোটা। */
+    private double inningsOvers(JSONObject res, String key, String score, int wkts, int maxWkts, double quota) {
+        if (wkts >= maxWkts || score.toLowerCase(java.util.Locale.ROOT).contains("all out")) return quota;
+        if (res.has(key)) {
+            double v = res.optDouble(key, -1);
+            if (v > 0) return Math.min(v, quota);
+        }
+        // হাতে লেখা স্কোর, যেমন "145/6 (18.3)" — ক্রিকেট নোটেশন থেকে বল÷৬
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\((\\d+)(?:\\.(\\d))?").matcher(score);
+        if (m.find()) {
+            int o = Integer.parseInt(m.group(1));
+            int b = m.group(2) == null ? 0 : Math.min(5, Integer.parseInt(m.group(2)));
+            double v = o + b / 6.0;
+            if (v > 0) return Math.min(v, quota);
+        }
+        return quota;
+    }
+
+    private int getWkts(String s) {
+        try {
+            String[] p = s.split("/");
+            if (p.length < 2) return 0;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*(\\d+)").matcher(p[1]);
+            return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        } catch (Exception e) { return 0; }
+    }
+
     private int getRuns(String s) {
-        try { return Integer.parseInt(s.split("/")[0].replaceAll("[^0-9]", "")); } catch (Exception e) { return 0; }
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(s);
+            return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        } catch (Exception e) { return 0; }
     }
     private double getOversValue(String s) {
         try { return Double.parseDouble(s); } catch (Exception e) { return 20.0; }
@@ -1183,7 +1192,9 @@ public class PointTableActivity extends Activity {
         }
         @Override public int compareTo(TeamRow o) {
             if (o.pts != pts) return o.pts - pts;
-            return Double.compare(o.getNRR(), getNRR());
+            if (o.won != won) return o.won - won;
+            int c = Double.compare(o.getNRR(), getNRR());
+            return c != 0 ? c : name.compareToIgnoreCase(o.name);
         }
     }
 }

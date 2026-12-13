@@ -115,7 +115,7 @@ public class LiveMatchProgressRepository {
         try {
             byte[] bytes = Base64.decode(base64Str, Base64.DEFAULT);
             ByteArrayInputStream bi = new ByteArrayInputStream(bytes);
-            ObjectInputStream si = new ObjectInputStream(bi);
+            ObjectInputStream si = new com.cricketscorez.proapp.CompatObjectInputStream(bi);
             return (MatchData) si.readObject();
         } catch (Exception e) {
             Log.e(TAG, "Error deserializing MatchData", e);
