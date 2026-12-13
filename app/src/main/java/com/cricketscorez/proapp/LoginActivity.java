@@ -180,6 +180,7 @@ public class LoginActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     Toast.makeText(LoginActivity.this, "Welcome! Entering Offline Mode", Toast.LENGTH_SHORT).show();
+                    SplashActivity.setGuest(LoginActivity.this, true);
                     goToHome();
                 }
             });
@@ -385,12 +386,14 @@ public class LoginActivity extends Activity {
     }
 
     private void goToHome() {
-        startActivity(new Intent(LoginActivity.this, HomeActivity.class));
+        Intent i = new Intent(LoginActivity.this, HomeActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
         finish();
     }
 
     @Override
     public void onBackPressed() {
-        ExitDialogHelper.show(this);
+        finish();   // Splash-এর সাইন-ইন অপশনে ফিরে যাওয়া
     }
 }

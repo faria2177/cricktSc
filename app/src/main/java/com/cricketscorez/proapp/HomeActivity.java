@@ -820,12 +820,32 @@ public class HomeActivity extends Activity {
             tvBackup.setOnClickListener(v -> {
                 tvBackup.setEnabled(false);
                 tvBackup.setText("Backing up…");
+                CloudSync.setBackupEnabled(this, true);
                 CloudSync.backupAll(this, (ok, msg) -> {
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                     if (dialog.isShowing()) dialog.dismiss();
                 });
             });
             root.addView(tvBackup, root.indexOfChild(tvSignOut));
+        } else {
+            // অতিথি — Google দিয়ে সংযোগ করলে ক্লাউড ব্যাকআপ চালু হয়
+            TextView tvSignIn = new TextView(this);
+            UiIcons.setInline(tvSignIn, R.drawable.ic_ui_user, isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"), 16, "Connect with Google");
+            tvSignIn.setTextSize(14);
+            tvSignIn.setTypeface(null, Typeface.BOLD);
+            tvSignIn.setTextColor(isDark ? Color.parseColor("#60A5FA") : Color.parseColor("#2563EB"));
+            tvSignIn.setGravity(Gravity.CENTER);
+            tvSignIn.setPadding(0, dp(6), 0, dp(18));
+            tvSignIn.setOnClickListener(v -> {
+                dialog.dismiss();
+                SplashActivity.setGuest(this, false);
+                Intent si = new Intent(this, SplashActivity.class);
+                si.putExtra(SplashActivity.EXTRA_SIGN_IN, true);
+                si.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(si);
+                finish();
+            });
+            root.addView(tvSignIn);
         }
 
         dialog.setContentView(root);
@@ -850,7 +870,9 @@ public class HomeActivity extends Activity {
                         @Override public void onError(androidx.credentials.exceptions.ClearCredentialException e) {}
                     });
         } catch (Exception ignored) {}
-        Intent i = new Intent(this, LoginActivity.class);
+        SplashActivity.setGuest(this, false);
+        Intent i = new Intent(this, SplashActivity.class);
+        i.putExtra(SplashActivity.EXTRA_SIGN_IN, true);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(i);
         finish();

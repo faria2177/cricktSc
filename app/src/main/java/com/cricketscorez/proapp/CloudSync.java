@@ -167,7 +167,7 @@ public final class CloudSync {
         ed.commit();
     }
 
-    private static boolean hasLocalData(Context c) {
+    static boolean hasLocalData(Context c) {
         // ম্যাচ/টিম/টুর্নামেন্ট ডেটা আছে কিনা (Settings/Theme বাদে)
         for (String name : SYNCED_PREFS) {
             if ("AppSettings".equals(name) || "AppTheme".equals(name)) continue;
@@ -234,7 +234,7 @@ public final class CloudSync {
         listening = true;
         for (final String name : SYNCED_PREFS) {
             SharedPreferences.OnSharedPreferenceChangeListener l = (prefs, key) -> {
-                if (suppress || !isSignedIn()) return;
+                if (suppress || !isSignedIn() || !isBackupEnabled(appCtx)) return;
                 pendingPrefs.add(name);
                 HANDLER.removeCallbacks(FLUSH);
                 HANDLER.postDelayed(FLUSH, DEBOUNCE_MS);
@@ -311,6 +311,38 @@ public final class CloudSync {
                 }
             });
         } catch (Exception ignored) {}
+    }
+
+    /** অটো-ব্যাকআপ চালু কিনা (সাইন-ইনের সময় "Not now" বাছলে বন্ধ; "Backup now" চাপলে আবার চালু)। */
+    public static boolean isBackupEnabled(Context c) {
+        return c.getApplicationContext().getSharedPreferences(META_PREF, Context.MODE_PRIVATE).getBoolean("backup_enabled", true);
+    }
+
+    public static void setBackupEnabled(Context c, boolean on) {
+        c.getApplicationContext().getSharedPreferences(META_PREF, Context.MODE_PRIVATE).edit().putBoolean("backup_enabled", on).apply();
+    }
+
+    /** ক্লাউডে ব্যাকআপ আছে কিনা: cb(ok, updatedAt বা null)। */
+    public interface Peek { void onResult(boolean ok, Long updatedAt); }
+
+    public static void peekBackup(Peek cb) {
+        FirebaseUser u = user();
+        if (u == null) { cb.onResult(false, null); return; }
+        try {
+            userRoot(u.getUid()).child("backup_meta").child("updatedAt").get().addOnCompleteListener(task -> {
+                if (!task.isSuccessful()) { cb.onResult(false, null); return; }
+                Long at = task.getResult() != null ? task.getResult().getValue(Long.class) : null;
+                cb.onResult(true, at);
+            });
+        } catch (Exception e) { cb.onResult(false, null); }
+    }
+
+    /** এই অ্যাকাউন্টের রিস্টোর-চেক হয়ে গেছে (Home আর জিজ্ঞেস করবে না)। */
+    public static void markChecked(Context ctx) {
+        FirebaseUser u = user();
+        if (u == null) return;
+        ctx.getApplicationContext().getSharedPreferences(META_PREF, Context.MODE_PRIVATE)
+                .edit().putString(KEY_CHECKED_UID, u.getUid()).apply();
     }
 
     /** Sign out-এর সময়: পরের লগইনে আবার চেক হবে। */
