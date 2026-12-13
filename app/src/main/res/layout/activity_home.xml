@@ -109,13 +109,13 @@
                     android:background="@drawable/bg_pill_menu_button"
                     android:clickable="true"
                     android:focusable="true"
-                    android:contentDescription="About App">
+                    android:contentDescription="Settings">
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_ui_info"
+                        android:src="@drawable/ic_ui_settings"
                         android:tint="#0F172A"
                         android:importantForAccessibility="no" />
                 </FrameLayout>
@@ -421,7 +421,7 @@
                         android:id="@+id/tvTitleMatchSetting"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Match Setting"
+                        android:text="Settings"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
@@ -432,7 +432,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Rules &amp; preferences"
+                        android:text="Account, rules &amp; backup"
                         android:textSize="12sp"
                         android:maxLines="1"
                         android:ellipsize="end"

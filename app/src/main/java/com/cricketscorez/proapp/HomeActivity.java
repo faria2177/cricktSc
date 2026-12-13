@@ -191,8 +191,7 @@ public class HomeActivity extends Activity {
 
         // 5. Match Setting (Opens App & Match Settings)
         if (btnMatchSetting != null) {
-            btnMatchSetting.setOnClickListener(v ->
-                startActivity(new Intent(this, AppSettingsActivity.class)));
+            btnMatchSetting.setOnClickListener(v -> SettingsSheet.show(this));
         }
 
         // Top Utility Buttons
@@ -201,7 +200,7 @@ public class HomeActivity extends Activity {
         }
 
         if (btnAbout != null) {
-            btnAbout.setOnClickListener(v -> showAboutDialog());
+            btnAbout.setOnClickListener(v -> SettingsSheet.show(this));
         }
 
         // Top Share Button
@@ -430,7 +429,7 @@ public class HomeActivity extends Activity {
     // ─────────────────────────────────────────────────────────────────────────
     // DYNAMIC THEME SELECTOR DIALOG
     // ─────────────────────────────────────────────────────────────────────────
-    private void showThemeDialog() {
+    void showThemeDialog() {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (dialog.getWindow() != null) {
@@ -635,7 +634,7 @@ public class HomeActivity extends Activity {
     // ─────────────────────────────────────────────────────────────────────────
     // ABOUT DIALOG
     // ─────────────────────────────────────────────────────────────────────────
-    private void showAboutDialog() {
+    void showAboutDialog() {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (dialog.getWindow() != null) {
@@ -856,7 +855,7 @@ public class HomeActivity extends Activity {
         dialog.show();
     }
 
-    private void doSignOut() {
+    void doSignOut() {
         CloudSync.onSignOut(this);
         try { com.google.firebase.auth.FirebaseAuth.getInstance().signOut(); } catch (Exception ignored) {}
         // Google অ্যাকাউন্ট বাছাইয়ের অবস্থাও রিসেট — পরের বার অন্য অ্যাকাউন্ট বাছা যাবে
