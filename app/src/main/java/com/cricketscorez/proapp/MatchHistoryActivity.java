@@ -8,42 +8,50 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Locale;
 
+/**
+ * Match History — আন্তর্জাতিক (Cricinfo-ধাঁচের) সাজানো তালিকা:
+ * ফিল্টার চিপ (All / Limited overs / Test / Tournament / In progress),
+ * মাস অনুযায়ী সেকশন, প্রতিটি কার্ডে ফরম্যাট লাইন, ডানে স্কোর, জয়ী দল বোল্ড, ফলাফল।
+ */
 public class MatchHistoryActivity extends Activity {
 
-    ListView listHistory;
-    ArrayList<MatchData> matchList;
-    HistoryAdapter adapter;
-    TextView tvEmpty;
-    TextView tvSummary;
+    private ArrayList<MatchData> matchList = new ArrayList<>();
+    private TextView tvEmpty, tvSummary;
+    private LinearLayout listBox, chipRow;
+    private ScrollView scroll;
+    private int filter = 0;   // 0 All, 1 Limited, 2 Test, 3 Tournament, 4 In progress
+    private static final String[] FILTERS = {"All", "Limited overs", "Test", "Tournament", "In progress"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (getIntent().getBooleanExtra("FILTER_TEST", false)) filter = 2;
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.parseColor("#F1F5F9"));
         ThemeManager.applyStatusBar(this);
 
-        // ─── Header (light, modern) ───────────────────────────
+        // ─── Header ───────────────────────────────────────────
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setBackgroundColor(Color.WHITE);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(12), dp(12), dp(16), dp(12));
-        header.setElevation(dp(1));
 
         android.widget.FrameLayout btnBack = new android.widget.FrameLayout(this);
         btnBack.setBackground(pill(Color.parseColor("#F1F5F9"), 12));
@@ -53,9 +61,7 @@ public class MatchHistoryActivity extends Activity {
         backLp.setMargins(0, 0, dp(12), 0);
         btnBack.setLayoutParams(backLp);
         btnBack.setContentDescription("Back");
-        btnBack.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
-        });
+        btnBack.setOnClickListener(v -> finish());
         header.addView(btnBack);
 
         LinearLayout titleCol = new LinearLayout(this);
@@ -73,7 +79,6 @@ public class MatchHistoryActivity extends Activity {
         titleCol.addView(tvSummary);
         header.addView(titleCol);
 
-        // Clear All — soft red pill with trash icon
         TextView btnClearAll = new TextView(this);
         UiIcons.setInline(btnClearAll, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 15, "Clear");
         btnClearAll.setTextColor(Color.parseColor("#DC2626"));
@@ -82,33 +87,38 @@ public class MatchHistoryActivity extends Activity {
         btnClearAll.setGravity(Gravity.CENTER);
         btnClearAll.setPadding(dp(12), dp(8), dp(14), dp(8));
         btnClearAll.setBackground(pill(Color.parseColor("#FEF2F2"), 12));
-        btnClearAll.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                showPremiumClearAllDialog();
-            }
-        });
+        btnClearAll.setOnClickListener(v -> showPremiumClearAllDialog());
         header.addView(btnClearAll);
+        root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(header, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // ─── Filter chips ─────────────────────────────────────
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setBackgroundColor(Color.WHITE);
+        chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setPadding(dp(12), dp(2), dp(12), dp(12));
+        hs.addView(chipRow);
+        root.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View line = new View(this);
+        line.setBackgroundColor(Color.parseColor("#E2E8F0"));
+        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
-        // ─── Empty state ──────────────────────────────────────
+        // ─── Empty + list ─────────────────────────────────────
         tvEmpty = new TextView(this);
-        tvEmpty.setText("No matches recorded yet.\nStart a new match to see history here.");
         tvEmpty.setTextColor(Color.parseColor("#94A3B8"));
         tvEmpty.setTextSize(15);
         tvEmpty.setGravity(Gravity.CENTER);
         tvEmpty.setPadding(dp(32), dp(80), dp(32), dp(80));
         tvEmpty.setVisibility(View.GONE);
-        root.addView(tvEmpty, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(tvEmpty, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // ─── List ─────────────────────────────────────────────
-        listHistory = new ListView(this);
-        listHistory.setDivider(null);
-        listHistory.setDividerHeight(0);
-        listHistory.setBackgroundColor(Color.TRANSPARENT);
-        listHistory.setPadding(dp(14), dp(14), dp(14), dp(16));
-        listHistory.setClipToPadding(false);
-        root.addView(listHistory, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll = new ScrollView(this);
+        listBox = new LinearLayout(this);
+        listBox.setOrientation(LinearLayout.VERTICAL);
+        listBox.setPadding(dp(14), dp(6), dp(14), dp(20));
+        scroll.addView(listBox);
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
     }
@@ -116,36 +126,319 @@ public class MatchHistoryActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        loadHistory();   // Resume/Scorecard/MoM থেকে ফিরে এলে তালিকা হালনাগাদ
+        loadHistory();
     }
 
     private void loadHistory() {
         matchList = DataManager.getAllMatches(this);
-        if (matchList.isEmpty()) {
-            tvEmpty.setVisibility(View.VISIBLE);
-            listHistory.setVisibility(View.GONE);
-            tvSummary.setText("0 matches");
-        } else {
-            tvEmpty.setVisibility(View.GONE);
-            listHistory.setVisibility(View.VISIBLE);
-            int completed = 0, inProgress = 0;
-            for (MatchData m : matchList) { if (isCompleted(m)) completed++; else inProgress++; }
-            tvSummary.setText(matchList.size() + " matches · " + completed + " completed · " + inProgress + " in progress");
-            adapter = new HistoryAdapter(this, matchList);
-            listHistory.setAdapter(adapter);
+        int completed = 0, inProgress = 0;
+        for (MatchData m : matchList) { if (isCompleted(m)) completed++; else inProgress++; }
+        tvSummary.setText(matchList.size() + (matchList.size() == 1 ? " match" : " matches") + " · " + completed + " completed · " + inProgress + " in progress");
+        renderChips();
+        renderList();
+    }
+
+    private boolean matches(MatchData m, int f) {
+        switch (f) {
+            case 1: return m.test == null;
+            case 2: return m.test != null;
+            case 3: return m.isTournamentMatch;
+            case 4: return !isCompleted(m);
+            default: return true;
         }
+    }
+
+    private void renderChips() {
+        chipRow.removeAllViews();
+        for (int i = 0; i < FILTERS.length; i++) {
+            final int idx = i;
+            int count = 0;
+            for (MatchData m : matchList) if (matches(m, i)) count++;
+            boolean on = i == filter;
+            TextView c = new TextView(this);
+            c.setText(FILTERS[i] + "  " + count);
+            c.setTextSize(13);
+            c.setTypeface(null, Typeface.BOLD);
+            c.setTextColor(Color.parseColor(on ? "#FFFFFF" : "#334155"));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(Color.parseColor(on ? "#0F172A" : "#F1F5F9"));
+            g.setCornerRadius(dp(18));
+            c.setBackground(g);
+            c.setPadding(dp(14), dp(7), dp(14), dp(7));
+            c.setOnClickListener(v -> { filter = idx; renderChips(); renderList(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, dp(8), 0);
+            chipRow.addView(c, lp);
+        }
+    }
+
+    private void renderList() {
+        listBox.removeAllViews();
+        String lastSection = null;
+        int shown = 0;
+        for (MatchData m : matchList) {
+            if (!matches(m, filter)) continue;
+            String sec = monthLabel(m.matchDate);
+            if (!sec.equals(lastSection)) {
+                TextView h = new TextView(this);
+                h.setText(sec.toUpperCase(Locale.ROOT));
+                h.setTextSize(12);
+                h.setLetterSpacing(0.08f);
+                h.setTypeface(null, Typeface.BOLD);
+                h.setTextColor(Color.parseColor("#64748B"));
+                h.setPadding(dp(4), dp(shown == 0 ? 10 : 18), 0, dp(8));
+                listBox.addView(h);
+                lastSection = sec;
+            }
+            listBox.addView(buildCard(m));
+            shown++;
+        }
+        boolean empty = shown == 0;
+        tvEmpty.setText(matchList.isEmpty() ? "No matches recorded yet.\nStart a new match to see history here."
+                : "No " + FILTERS[filter].toLowerCase(Locale.ROOT) + " matches");
+        tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        scroll.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    /** "dd/MM/yyyy - hh:mm a" → "December 2026" */
+    private static String monthLabel(String date) {
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US).parse(date.substring(0, 10));
+            return new java.text.SimpleDateFormat("MMMM yyyy", Locale.US).format(d);
+        } catch (Exception e) { return "Earlier"; }
+    }
+
+    private static String shortDate(String date) {
+        if (date == null) return "";
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US).parse(date.substring(0, 10));
+            String day = new java.text.SimpleDateFormat("EEE, d MMM", Locale.US).format(d);
+            int dash = date.indexOf(" - ");
+            return dash > 0 ? day + " · " + date.substring(dash + 3) : day;
+        } catch (Exception e) { return date; }
     }
 
     private boolean isCompleted(MatchData m) {
         if (m == null || m.matchStatus == null || m.matchStatus.trim().isEmpty()) return false;
-        String s = m.matchStatus.trim().toLowerCase();
-        if (s.equals("incomplete") || s.equals("in progress") || s.equals("live") || s.startsWith("incomplete")) {
-            return false;
+        String s = m.matchStatus.trim().toLowerCase(Locale.ROOT);
+        if (s.equals("incomplete") || s.equals("in progress") || s.equals("live") || s.startsWith("incomplete")) return false;
+        return s.equals("completed") || s.contains("won") || s.contains("tied") || s.contains("win") || s.contains("drawn");
+    }
+
+    private static String oversOnly(String o) {
+        if (o == null) return "";
+        int i = o.indexOf('/');
+        return (i > 0 ? o.substring(0, i) : o).trim();
+    }
+
+    // ─── Card ────────────────────────────────────────────────
+    private View buildCard(final MatchData match) {
+        final boolean completed = isCompleted(match);
+        final boolean isTest = match.test != null;
+        String status = match.matchStatus == null ? "" : match.matchStatus.trim();
+        String low = status.toLowerCase(Locale.ROOT);
+
+        String tA, tB, sA, sB;
+        boolean batA, batB;
+        if (isTest) {
+            TestMatch tm = match.test;
+            tA = tm.teamA; tB = tm.teamB;
+            String cur = tm.finished ? "" : match.getBattingTeamName();
+            sA = tm.scoreLine(tA, cur, match.totalRuns, match.totalWickets);
+            sB = tm.scoreLine(tB, cur, match.totalRuns, match.totalWickets);
+            batA = !sA.equals("Yet to bat"); batB = !sB.equals("Yet to bat");
+        } else {
+            tA = match.teamBattingFirst != null && !match.teamBattingFirst.isEmpty() ? match.teamBattingFirst : match.team1Name;
+            tB = match.teamBattingSecond != null && !match.teamBattingSecond.isEmpty() ? match.teamBattingSecond : match.team2Name;
+            if (match.isSecondInnings) {
+                sA = match.scoreInn1 + "  (" + oversOnly(match.oversInn1) + ")";
+                sB = match.totalRuns + "/" + match.totalWickets + "  (" + match.currentOvers + "." + match.currentBalls + ")";
+            } else {
+                sA = match.totalRuns + "/" + match.totalWickets + "  (" + match.currentOvers + "." + match.currentBalls + ")";
+                sB = "Yet to bat";
+            }
+            batA = true; batB = match.isSecondInnings;
         }
-        return s.equalsIgnoreCase("Completed")
-                || s.contains("won")
-                || s.contains("tied")
-                || s.contains("win");
+        boolean winA = completed && tA != null && low.startsWith(tA.toLowerCase(Locale.ROOT) + " won");
+        boolean winB = completed && tB != null && low.startsWith(tB.toLowerCase(Locale.ROOT) + " won");
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.setMargins(0, 0, 0, dp(10));
+        card.setLayoutParams(cardLp);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.WHITE);
+        cardBg.setCornerRadius(dp(14));
+        cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
+        card.setBackground(cardBg);
+        card.setPadding(dp(14), dp(12), dp(14), dp(10));
+
+        // Row 1: STATUS tag · format · date
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView tag = new TextView(this);
+        tag.setText(completed ? "RESULT" : "IN PROGRESS");
+        tag.setTextSize(10);
+        tag.setLetterSpacing(0.06f);
+        tag.setTypeface(null, Typeface.BOLD);
+        tag.setTextColor(Color.parseColor(completed ? "#0F172A" : "#B45309"));
+        tag.setBackground(pill(Color.parseColor(completed ? "#F1F5F9" : "#FEF3C7"), 6));
+        tag.setPadding(dp(6), dp(2), dp(6), dp(2));
+        top.addView(tag);
+
+        String fmt;
+        if (isTest) fmt = match.test.days + "-day Test";
+        else fmt = (match.totalOvers == null ? "" : match.totalOvers + " overs") + (match.isTournamentMatch ? " · Tournament" : "");
+        if (match.isTournamentMatch && match.tournamentName != null && !match.tournamentName.isEmpty())
+            fmt = match.totalOvers + " overs · " + match.tournamentName;
+        TextView tvFmt = new TextView(this);
+        tvFmt.setText(" " + fmt);
+        tvFmt.setTextSize(12);
+        tvFmt.setTextColor(Color.parseColor("#475569"));
+        tvFmt.setSingleLine(true);
+        tvFmt.setEllipsize(TextUtils.TruncateAt.END);
+        tvFmt.setPadding(dp(6), 0, dp(6), 0);
+        top.addView(tvFmt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView tvDate = new TextView(this);
+        tvDate.setText(shortDate(match.matchDate));
+        tvDate.setTextSize(11);
+        tvDate.setTextColor(Color.parseColor("#94A3B8"));
+        top.addView(tvDate);
+        card.addView(top);
+
+        // Team rows
+        card.addView(teamRow(tA, sA, winA, batA, Color.parseColor("#2563EB")), full(10));
+        card.addView(teamRow(tB, sB, winB, batB, Color.parseColor("#7C3AED")), full(6));
+
+        // Result / situation
+        TextView tvRes = new TextView(this);
+        String resText;
+        if (completed) resText = status.endsWith("!") ? status.substring(0, status.length() - 1) : status;
+        else if (isTest) resText = "Day " + match.test.dayNumber(match.ballsBowled) + " · " + TestScorecardActivity.ordinal(match.test.currentNumber()) + " innings";
+        else if (match.isSecondInnings) {
+            int need = match.targetRuns - match.totalRuns;
+            int left = 0;
+            try { left = Integer.parseInt(match.totalOvers) * 6 - match.ballsBowled; } catch (Exception ignored) {}
+            resText = tB + " need " + Math.max(0, need) + " runs" + (left > 0 ? " from " + left + " balls" : "");
+        } else resText = tA + " batting · 1st innings";
+        tvRes.setText(resText);
+        tvRes.setTextSize(13);
+        tvRes.setTypeface(null, Typeface.BOLD);
+        tvRes.setTextColor(Color.parseColor(completed ? "#1D4ED8" : "#B45309"));
+        card.addView(tvRes, full(10));
+
+        // Man of the Match (tournament)
+        if (completed && match.isTournamentMatch) {
+            ManOfMatch.Perf mom = ManOfMatch.get(this, match);
+            boolean manual = ManOfMatch.isManual(this, match);
+            String momSub = mom == null ? "" : ((mom.team == null || mom.team.isEmpty() ? "" : mom.team + "  ·  ") + mom.line());
+            LinearLayout momRow = MomDialog.row(this, mom == null ? null : mom.name, momSub, manual,
+                    v -> MomDialog.show(this, match, match.tournamentMatchId, mom == null ? null : mom.name, this::renderList));
+            card.addView(momRow, full(8));
+        }
+
+        // Divider + actions
+        View d = new View(this);
+        d.setBackgroundColor(Color.parseColor("#F1F5F9"));
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        dLp.setMargins(0, dp(10), 0, dp(8));
+        card.addView(d, dLp);
+
+        LinearLayout act = new LinearLayout(this);
+        act.setOrientation(LinearLayout.HORIZONTAL);
+        act.setGravity(Gravity.CENTER_VERTICAL);
+        act.addView(link(R.drawable.ic_ui_clipboard, "Scorecard", "#0F172A", v -> {
+            Intent i = new Intent(this, isTest ? TestScorecardActivity.class : ScorecardActivity.class);
+            i.putExtra("MATCH_DATA", match);
+            startActivity(i);
+        }));
+        if (!completed) {
+            act.addView(link(R.drawable.ic_ui_play_solid, "Resume", "#2563EB", v -> {
+                Intent i = new Intent(this, MainActivity.class);
+                i.putExtra("RESUME_MATCH_DATA", match);
+                startActivity(i);
+                finish();
+            }));
+        } else {
+            act.addView(link(R.drawable.ic_ui_share, "Share", "#0F172A", v -> MatchShareManager.showShareDialog(this, match)));
+        }
+        View sp = new View(this);
+        act.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView del = link(R.drawable.ic_ui_trash, "", "#DC2626", v -> showPremiumDeleteDialog(match));
+        del.setContentDescription("Delete match");
+        act.addView(del);
+        card.addView(act);
+        return card;
+    }
+
+    private View teamRow(String team, String score, boolean winner, boolean batted, int color) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ic = new TextView(this);
+        String initial = team != null && !team.isEmpty() ? team.substring(0, 1).toUpperCase(Locale.ROOT) : "?";
+        ic.setText(initial);
+        ic.setTextSize(12);
+        ic.setTypeface(null, Typeface.BOLD);
+        ic.setTextColor(color);
+        ic.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(8));
+        bg.setColor((color & 0x00FFFFFF) | 0x1F000000);
+        ic.setBackground(bg);
+        LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        icLp.setMargins(0, 0, dp(10), 0);
+        row.addView(ic, icLp);
+
+        TextView n = new TextView(this);
+        n.setText(team == null ? "Team" : team);
+        n.setTextSize(15);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setTypeface(winner ? Typeface.create("sans-serif-medium", Typeface.BOLD) : Typeface.DEFAULT);
+        n.setTextColor(Color.parseColor(winner ? "#0F172A" : "#334155"));
+        row.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (winner) {
+            android.widget.ImageView cup = UiIcons.image(this, R.drawable.ic_ui_trophy, Color.parseColor("#D97706"), 14);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(14), dp(14));
+            cl.setMargins(dp(4), 0, dp(8), 0);
+            row.addView(cup, cl);
+        }
+        TextView s = new TextView(this);
+        s.setText(score);
+        s.setTextSize(batted ? 15 : 13);
+        s.setGravity(Gravity.END);
+        s.setTypeface(batted ? Typeface.create("sans-serif-medium", winner ? Typeface.BOLD : Typeface.NORMAL) : Typeface.DEFAULT);
+        s.setTextColor(Color.parseColor(batted ? (winner ? "#0F172A" : "#334155") : "#94A3B8"));
+        row.addView(s);
+        return row;
+    }
+
+    private TextView link(int icon, String label, String color, View.OnClickListener l) {
+        TextView b = new TextView(this);
+        int c = Color.parseColor(color);
+        UiIcons.setInline(b, icon, c, 15, label);
+        b.setTextSize(13);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setTextColor(c);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight(dp(36));
+        b.setPadding(dp(label.isEmpty() ? 10 : 10), 0, dp(label.isEmpty() ? 10 : 12), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.TRANSPARENT);
+        bg.setCornerRadius(dp(10));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.parseColor("#1A000000")), bg, pill(Color.WHITE, 10)));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    private LinearLayout.LayoutParams full(int top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(top), 0, 0);
+        return lp;
     }
 
     private void showPremiumClearAllDialog() {
@@ -232,11 +525,7 @@ public class MatchHistoryActivity extends Activity {
         btnClear.setOnClickListener(v -> {
             dialog.dismiss();
             DataManager.clearAllMatches(this);
-            matchList.clear();
-            if (adapter != null) adapter.notifyDataSetChanged();
-            tvEmpty.setVisibility(View.VISIBLE);
-            listHistory.setVisibility(View.GONE);
-            tvSummary.setText("0 matches");
+            loadHistory();
             Toast.makeText(this, "Match history cleared!", Toast.LENGTH_SHORT).show();
         });
 
@@ -263,463 +552,111 @@ public class MatchHistoryActivity extends Activity {
         return d;
     }
 
-    // ─── Adapter ──────────────────────────────────────────────────────────────
-    public class HistoryAdapter extends BaseAdapter {
-        Context ctx;
-        ArrayList<MatchData> list;
+    private void showPremiumDeleteDialog(final MatchData match) {
+        final Context ctx = this;
+        final Dialog dialog = new Dialog(ctx);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        
+        // Main Container (Rounded White Background)
+        LinearLayout container = new LinearLayout(ctx);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(24), dp(32), dp(24), dp(24));
+        container.setGravity(Gravity.CENTER_HORIZONTAL);
+        
+        GradientDrawable bgShape = new GradientDrawable();
+        bgShape.setColor(Color.WHITE);
+        bgShape.setCornerRadius(dp(20)); // Premium rounded corners
+        container.setBackground(bgShape);
 
-        public HistoryAdapter(Context ctx, ArrayList<MatchData> list) { this.ctx = ctx; this.list = list; }
-        @Override public int getCount() { return list.size(); }
-        @Override public Object getItem(int pos) { return list.get(pos); }
-        @Override public long getItemId(int pos) { return pos; }
+        // Warning Icon
+        container.addView(UiIcons.badge(ctx, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 64, 30, 20));
 
-        @Override
-        public View getView(final int position, View convertView, ViewGroup parent) {
-            final MatchData match = list.get(position);
-            final boolean completed = isCompleted(match);
-            // প্রথমে যে দল ব্যাট করেছে তার নাম প্রথম স্কোরের পাশে (আগে team1 ধরে নেওয়ায় নাম-স্কোর উল্টে যেত)
-            final String batFirst  = match.teamBattingFirst  != null && !match.teamBattingFirst.isEmpty()  ? match.teamBattingFirst  : match.team1Name;
-            final String batSecond = match.teamBattingSecond != null && !match.teamBattingSecond.isEmpty() ? match.teamBattingSecond : match.team2Name;
+        // Dialog Title
+        TextView title = new TextView(ctx);
+        title.setText("Delete Match?");
+        title.setTextSize(20);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(Color.parseColor("#1E293B")); // Dark Slate color
+        title.setPadding(0, dp(16), 0, dp(8));
+        title.setGravity(Gravity.CENTER);
+        container.addView(title);
 
-            // ── Card ──────────────────────────────────────────
-            LinearLayout card = new LinearLayout(ctx);
-            card.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cardLp.setMargins(0, 0, 0, dp(12));
-            card.setLayoutParams(cardLp);
-            card.setPadding(dp(16), dp(14), dp(16), dp(14));
-            GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(Color.WHITE);
-            cardBg.setCornerRadius(dp(18));
-            cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
-            card.setBackground(cardBg);
+        // Dialog Message
+        TextView message = new TextView(ctx);
+        message.setText("Are you sure you want to delete this match from history? This action cannot be undone.");
+        message.setTextSize(14);
+        message.setTextColor(Color.parseColor("#64748B")); // Slate Grey color
+        message.setGravity(Gravity.CENTER);
+        message.setPadding(0, 0, 0, dp(28));
+        container.addView(message);
 
-            // ── Row 1: Date + Badge ───────────────────────────
-            LinearLayout row1 = new LinearLayout(ctx);
-            row1.setOrientation(LinearLayout.HORIZONTAL);
-            row1.setGravity(Gravity.CENTER_VERTICAL);
+        // Buttons Layout
+        LinearLayout btnLayout = new LinearLayout(ctx);
+        btnLayout.setOrientation(LinearLayout.HORIZONTAL);
+        btnLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        btnLayout.setGravity(Gravity.CENTER);
 
-            TextView tvDate = new TextView(ctx);
-            tvDate.setText(match.matchDate != null ? match.matchDate : "Unknown date");
-            tvDate.setTextSize(12);
-            tvDate.setTextColor(Color.parseColor("#64748B"));
-            UiIcons.setStart(tvDate, R.drawable.ic_ui_calendar, Color.parseColor("#94A3B8"), 14, 6);
-            LinearLayout.LayoutParams dateLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            tvDate.setLayoutParams(dateLp);
-            row1.addView(tvDate);
-
-            // Tournament badge
-            if (match.isTournamentMatch) {
-                TextView tourBadge = new TextView(ctx);
-                tourBadge.setText("Tournament");
-                tourBadge.setTextSize(11);
-                tourBadge.setTypeface(null, Typeface.BOLD);
-                tourBadge.setTextColor(Color.parseColor("#1D4ED8"));
-                UiIcons.setStart(tourBadge, R.drawable.ic_ui_trophy, Color.parseColor("#1D4ED8"), 12, 4);
-                tourBadge.setBackground(pill(Color.parseColor("#DBEAFE"), 20));
-                tourBadge.setPadding(dp(9), dp(4), dp(10), dp(4));
-                LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                tbLp.setMargins(0, 0, dp(6), 0);
-                tourBadge.setLayoutParams(tbLp);
-                row1.addView(tourBadge);
+        // Cancel Button (Flat look)
+        Button btnCancel = new Button(ctx);
+        btnCancel.setText("Cancel");
+        btnCancel.setTextColor(Color.parseColor("#475569"));
+        btnCancel.setBackgroundColor(Color.TRANSPARENT);
+        btnCancel.setAllCaps(false);
+        btnCancel.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
+                0, dp(48), 1.0f);
+        cancelParams.setMargins(0, 0, dp(8), 0);
+        btnCancel.setLayoutParams(cancelParams);
+        
+        btnCancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
             }
+        });
 
-            // Status badge
-            TextView tvBadge = new TextView(ctx);
-            if (completed) {
-                tvBadge.setText("Completed");
-                tvBadge.setTextColor(Color.parseColor("#15803D"));
-                UiIcons.setStart(tvBadge, R.drawable.ic_ui_check_circle, Color.parseColor("#15803D"), 12, 4);
-                tvBadge.setBackground(pill(Color.parseColor("#DCFCE7"), 20));
-            } else {
-                tvBadge.setText("In Progress");
-                tvBadge.setTextColor(Color.parseColor("#B45309"));
-                UiIcons.setStart(tvBadge, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 12, 4);
-                tvBadge.setBackground(pill(Color.parseColor("#FEF3C7"), 20));
+        // Delete Button (Premium Red color)
+        Button btnDelete = new Button(ctx);
+        btnDelete.setText("Delete");
+        btnDelete.setTextColor(Color.WHITE);
+        btnDelete.setAllCaps(false);
+        btnDelete.setTypeface(null, Typeface.BOLD);
+        GradientDrawable deleteBg = new GradientDrawable();
+        deleteBg.setColor(Color.parseColor("#EF4444")); // Modern Red
+        deleteBg.setCornerRadius(dp(12));
+        btnDelete.setBackground(deleteBg);
+        
+        LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
+                0, dp(48), 1.0f);
+        deleteParams.setMargins(dp(8), 0, 0, 0);
+        btnDelete.setLayoutParams(deleteParams);
+        
+        btnDelete.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // Database থেকে ডিলিট
+                DataManager.deleteMatch(ctx, match.matchId);
+                
+                loadHistory();
+
+                Toast.makeText(ctx, "Match deleted", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
             }
-            tvBadge.setTextSize(11);
-            tvBadge.setTypeface(null, Typeface.BOLD);
-            tvBadge.setPadding(dp(9), dp(4), dp(10), dp(4));
-            row1.addView(tvBadge);
-            card.addView(row1);
+        });
 
-            // ── Thin divider ──────────────────────────────────
-            card.addView(makeDivider(dp(12), dp(12)));
+        btnLayout.addView(btnCancel);
+        btnLayout.addView(btnDelete);
+        container.addView(btnLayout);
 
-            // ── Row 2: Teams & Scores ─────────────────────────
-            LinearLayout teamsRow = new LinearLayout(ctx);
-            teamsRow.setOrientation(LinearLayout.HORIZONTAL);
-            teamsRow.setGravity(Gravity.CENTER_VERTICAL);
-
-            // Team 1 block
-            LinearLayout t1 = new LinearLayout(ctx);
-            t1.setOrientation(LinearLayout.VERTICAL);
-            t1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            LinearLayout t1nr = new LinearLayout(ctx);
-            t1nr.setOrientation(LinearLayout.HORIZONTAL);
-            t1nr.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t1ic = makeCircleIcon(batFirst, Color.parseColor("#2563EB"));
-            LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(32), dp(32));
-            icLp.setMargins(0, 0, dp(8), 0);
-            t1ic.setLayoutParams(icLp);
-            t1nr.addView(t1ic);
-            TextView tvT1n = new TextView(ctx);
-            tvT1n.setText(batFirst != null ? batFirst : "Team 1");
-            tvT1n.setTextSize(13);
-            tvT1n.setTypeface(null, Typeface.BOLD);
-            tvT1n.setTextColor(Color.parseColor("#334155"));
-            tvT1n.setTextSize(14);
-            tvT1n.setMaxLines(1);
-            t1nr.addView(tvT1n);
-            t1.addView(t1nr);
-
-            String t1Score = match.isSecondInnings
-                    ? match.scoreInn1 + "  (" + match.oversInn1 + ")"
-                    : match.totalRuns + "/" + match.totalWickets + "  (" + match.currentOvers + "." + match.currentBalls + ")";
-            TextView tvT1s = new TextView(ctx);
-            tvT1s.setText(t1Score);
-            tvT1s.setTextSize(18);
-            tvT1s.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            tvT1s.setTextColor(Color.parseColor("#0F172A"));
-            LinearLayout.LayoutParams s1Lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            s1Lp.setMargins(dp(40), dp(2), 0, 0);
-            tvT1s.setLayoutParams(s1Lp);
-            t1.addView(tvT1s);
-            teamsRow.addView(t1);
-
-            TextView tvVs = new TextView(ctx);
-            tvVs.setText("vs");
-            tvVs.setTextSize(10);
-            tvVs.setTypeface(null, Typeface.BOLD);
-            tvVs.setTextColor(Color.parseColor("#64748B"));
-            tvVs.setBackground(pill(Color.parseColor("#F1F5F9"), 20));
-            tvVs.setPadding(dp(8), dp(3), dp(8), dp(3));
-            LinearLayout.LayoutParams vsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            vsLp.setMargins(dp(8), 0, dp(8), 0);
-            tvVs.setLayoutParams(vsLp);
-            teamsRow.addView(tvVs);
-
-            // Team 2 block
-            LinearLayout t2 = new LinearLayout(ctx);
-            t2.setOrientation(LinearLayout.VERTICAL);
-            t2.setGravity(Gravity.END);
-            t2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            LinearLayout t2nr = new LinearLayout(ctx);
-            t2nr.setOrientation(LinearLayout.HORIZONTAL);
-            t2nr.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-            TextView tvT2n = new TextView(ctx);
-            tvT2n.setText(batSecond != null ? batSecond : "Team 2");
-            tvT2n.setTextSize(13);
-            tvT2n.setTypeface(null, Typeface.BOLD);
-            tvT2n.setTextColor(Color.parseColor("#334155"));
-            tvT2n.setTextSize(14);
-            tvT2n.setMaxLines(1);
-            LinearLayout.LayoutParams t2nLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            t2nLp.setMargins(0, 0, dp(6), 0);
-            tvT2n.setLayoutParams(t2nLp);
-            t2nr.addView(tvT2n);
-            TextView t2ic = makeCircleIcon(batSecond, Color.parseColor("#7C3AED"));
-            t2ic.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(32)));
-            t2nr.addView(t2ic);
-            t2.addView(t2nr);
-
-            String t2Score = match.isSecondInnings
-                    ? match.totalRuns + "/" + match.totalWickets + "  (" + match.currentOvers + "." + match.currentBalls + ")"
-                    : "Yet to bat";
-            TextView tvT2s = new TextView(ctx);
-            tvT2s.setText(t2Score);
-            boolean t2Batted = match.isSecondInnings;
-            tvT2s.setTextSize(t2Batted ? 18 : 14);
-            tvT2s.setTypeface(t2Batted ? Typeface.create("sans-serif-medium", Typeface.BOLD) : Typeface.DEFAULT);
-            tvT2s.setTextColor(Color.parseColor(t2Batted ? "#0F172A" : "#94A3B8"));
-            tvT2s.setGravity(Gravity.END);
-            LinearLayout.LayoutParams s2Lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            s2Lp.setMargins(0, dp(2), dp(40), 0);
-            tvT2s.setLayoutParams(s2Lp);
-            t2.addView(tvT2s);
-            teamsRow.addView(t2);
-
-            card.addView(teamsRow);
-
-            // ── Result banner ────────────────────────────────
-            if (completed && match.matchStatus != null && !match.matchStatus.isEmpty()) {
-                TextView tvResult = new TextView(ctx);
-                UiIcons.setInline(tvResult, R.drawable.ic_ui_trophy, Color.parseColor("#15803D"), 15, match.matchStatus);
-                tvResult.setTextSize(13);
-                tvResult.setTypeface(null, Typeface.BOLD);
-                tvResult.setTextColor(Color.parseColor("#15803D"));
-                tvResult.setGravity(Gravity.CENTER);
-                GradientDrawable rb = new GradientDrawable();
-                rb.setColor(Color.parseColor("#F0FDF4"));
-                rb.setCornerRadius(dp(12));
-                tvResult.setBackground(rb);
-                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.setMargins(0, dp(12), 0, dp(2));
-                tvResult.setLayoutParams(rLp);
-                tvResult.setPadding(dp(12), dp(9), dp(12), dp(9));
-                card.addView(tvResult);
-
-                // ── Man of the Match (টুর্নামেন্ট ম্যাচ) — অটো বা ম্যানুয়াল ──
-                if (match.isTournamentMatch) {
-                    ManOfMatch.Perf mom = ManOfMatch.get(ctx, match);
-                    boolean manual = ManOfMatch.isManual(ctx, match);
-                    String momSub = mom == null ? "" : ((mom.team == null || mom.team.isEmpty() ? "" : mom.team + "  ·  ") + mom.line());
-                    LinearLayout momRow = MomDialog.row(MatchHistoryActivity.this,
-                            mom == null ? null : mom.name, momSub, manual,
-                            v -> MomDialog.show(MatchHistoryActivity.this, match, match.tournamentMatchId,
-                                    mom == null ? null : mom.name, () -> { if (adapter != null) adapter.notifyDataSetChanged(); }));
-                    LinearLayout.LayoutParams momLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    momLp.setMargins(0, dp(8), 0, dp(2));
-                    card.addView(momRow, momLp);
-                }
-            } else if (!completed) {
-                TextView tvResult = new TextView(ctx);
-                UiIcons.setInline(tvResult, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 15,
-                        "Incomplete · Over " + match.currentOvers + "." + match.currentBalls);
-                tvResult.setTextSize(13);
-                tvResult.setTypeface(null, Typeface.BOLD);
-                tvResult.setTextColor(Color.parseColor("#B45309"));
-                tvResult.setGravity(Gravity.CENTER);
-                GradientDrawable rb = new GradientDrawable();
-                rb.setColor(Color.parseColor("#FFFBEB"));
-                rb.setCornerRadius(dp(12));
-                tvResult.setBackground(rb);
-                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.setMargins(0, dp(12), 0, dp(2));
-                tvResult.setLayoutParams(rLp);
-                tvResult.setPadding(dp(12), dp(9), dp(12), dp(9));
-                card.addView(tvResult);
-            }
-
-            // ── Thin divider ──────────────────────────────────
-            card.addView(makeDivider(dp(12), dp(12)));
-
-            // ── Action buttons row ────────────────────────────
-            LinearLayout actRow = new LinearLayout(ctx);
-            actRow.setOrientation(LinearLayout.HORIZONTAL);
-            actRow.setGravity(Gravity.CENTER_VERTICAL);
-
-            // Scorecard button
-            TextView btnSc = makeActionBtn(R.drawable.ic_ui_clipboard, "Scorecard",
-                    Color.parseColor("#0F172A"), Color.parseColor("#F1F5F9"), Color.parseColor("#E2E8F0"));
-            LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            scLp.setMargins(0, 0, dp(8), 0);
-            btnSc.setLayoutParams(scLp);
-            btnSc.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Intent i = new Intent(ctx, ScorecardActivity.class);
-                    i.putExtra("MATCH_DATA", match);
-                    ctx.startActivity(i);
-                }
-            });
-            actRow.addView(btnSc);
-
-            // Resume button — ONLY for incomplete matches
-            if (!completed) {
-                TextView btnRes = makeActionBtn(R.drawable.ic_ui_play_solid, "Resume",
-                        Color.WHITE, Color.parseColor("#2563EB"), Color.parseColor("#2563EB"));
-                btnRes.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                btnRes.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        Intent i = new Intent(ctx, MainActivity.class);
-                        i.putExtra("RESUME_MATCH_DATA", match);
-                        ctx.startActivity(i);
-                        ((Activity) ctx).finish();
-                    }
-                });
-                actRow.addView(btnRes);
-            }
-
-            // Spacer
-            View spacer = new View(ctx);
-            spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
-            actRow.addView(spacer);
-
-            // Delete button (Premium Dialog Trigger)
-            TextView btnDel = makeActionBtn(R.drawable.ic_ui_trash, "",
-                    Color.parseColor("#DC2626"), Color.parseColor("#FEF2F2"), Color.parseColor("#FEE2E2"));
-            btnDel.setContentDescription("Delete match");
-            btnDel.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
-            btnDel.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    showPremiumDeleteDialog(ctx, match, position);
-                }
-            });
-            actRow.addView(btnDel);
-
-            card.addView(actRow);
-            return card;
+        dialog.setContentView(container);
+        
+        // Background Transparent for showing curved corners
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            int width = (int)(ctx.getResources().getDisplayMetrics().widthPixels * 0.85);
+            dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         
-        // ─── Premium Delete Dialog Method ─────────────────────────────────────────
-        private void showPremiumDeleteDialog(final Context ctx, final MatchData match, final int position) {
-            final Dialog dialog = new Dialog(ctx);
-            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-            
-            // Main Container (Rounded White Background)
-            LinearLayout container = new LinearLayout(ctx);
-            container.setOrientation(LinearLayout.VERTICAL);
-            container.setPadding(dp(24), dp(32), dp(24), dp(24));
-            container.setGravity(Gravity.CENTER_HORIZONTAL);
-            
-            GradientDrawable bgShape = new GradientDrawable();
-            bgShape.setColor(Color.WHITE);
-            bgShape.setCornerRadius(dp(20)); // Premium rounded corners
-            container.setBackground(bgShape);
-
-            // Warning Icon
-            container.addView(UiIcons.badge(ctx, R.drawable.ic_ui_trash, Color.parseColor("#DC2626"), 64, 30, 20));
-
-            // Dialog Title
-            TextView title = new TextView(ctx);
-            title.setText("Delete Match?");
-            title.setTextSize(20);
-            title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(Color.parseColor("#1E293B")); // Dark Slate color
-            title.setPadding(0, dp(16), 0, dp(8));
-            title.setGravity(Gravity.CENTER);
-            container.addView(title);
-
-            // Dialog Message
-            TextView message = new TextView(ctx);
-            message.setText("Are you sure you want to delete this match from history? This action cannot be undone.");
-            message.setTextSize(14);
-            message.setTextColor(Color.parseColor("#64748B")); // Slate Grey color
-            message.setGravity(Gravity.CENTER);
-            message.setPadding(0, 0, 0, dp(28));
-            container.addView(message);
-
-            // Buttons Layout
-            LinearLayout btnLayout = new LinearLayout(ctx);
-            btnLayout.setOrientation(LinearLayout.HORIZONTAL);
-            btnLayout.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            btnLayout.setGravity(Gravity.CENTER);
-
-            // Cancel Button (Flat look)
-            Button btnCancel = new Button(ctx);
-            btnCancel.setText("Cancel");
-            btnCancel.setTextColor(Color.parseColor("#475569"));
-            btnCancel.setBackgroundColor(Color.TRANSPARENT);
-            btnCancel.setAllCaps(false);
-            btnCancel.setTypeface(null, Typeface.BOLD);
-            LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(
-                    0, dp(48), 1.0f);
-            cancelParams.setMargins(0, 0, dp(8), 0);
-            btnCancel.setLayoutParams(cancelParams);
-            
-            btnCancel.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    dialog.dismiss();
-                }
-            });
-
-            // Delete Button (Premium Red color)
-            Button btnDelete = new Button(ctx);
-            btnDelete.setText("Delete");
-            btnDelete.setTextColor(Color.WHITE);
-            btnDelete.setAllCaps(false);
-            btnDelete.setTypeface(null, Typeface.BOLD);
-            GradientDrawable deleteBg = new GradientDrawable();
-            deleteBg.setColor(Color.parseColor("#EF4444")); // Modern Red
-            deleteBg.setCornerRadius(dp(12));
-            btnDelete.setBackground(deleteBg);
-            
-            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
-                    0, dp(48), 1.0f);
-            deleteParams.setMargins(dp(8), 0, 0, 0);
-            btnDelete.setLayoutParams(deleteParams);
-            
-            btnDelete.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // Database থেকে ডিলিট
-                    DataManager.deleteMatch(ctx, match.matchId);
-                    
-                    // List থেকে রিমুভ করে Adapter আপডেট
-                    list.remove(position);
-                    notifyDataSetChanged();
-                    
-                    // Summary Text Update লজিক
-                    if (list.isEmpty()) {
-                        tvEmpty.setVisibility(View.VISIBLE);
-                        listHistory.setVisibility(View.GONE);
-                        tvSummary.setText("0 matches");
-                    } else {
-                        int completed = 0, inProgress = 0;
-                        for (MatchData m : list) { 
-                            if (isCompleted(m)) completed++; 
-                            else inProgress++; 
-                        }
-                        tvSummary.setText(list.size() + " matches · " + completed + " completed · " + inProgress + " in progress");
-                    }
-                    
-                    Toast.makeText(ctx, "Match deleted", Toast.LENGTH_SHORT).show();
-                    dialog.dismiss();
-                }
-            });
-
-            btnLayout.addView(btnCancel);
-            btnLayout.addView(btnDelete);
-            container.addView(btnLayout);
-
-            dialog.setContentView(container);
-            
-            // Background Transparent for showing curved corners
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-                int width = (int)(ctx.getResources().getDisplayMetrics().widthPixels * 0.85);
-                dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-            }
-            
-            dialog.show();
-        }
-
-        private TextView makeCircleIcon(String teamName, int color) {
-            TextView ic = new TextView(ctx);
-            String initial = (teamName != null && teamName.length() > 0) ? teamName.substring(0, 1).toUpperCase() : "?";
-            ic.setText(initial);
-            ic.setTextSize(13);
-            ic.setTextColor(color);
-            ic.setTypeface(null, Typeface.BOLD);
-            ic.setGravity(Gravity.CENTER);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(10));
-            bg.setColor((color & 0x00FFFFFF) | 0x22000000);
-            ic.setBackground(bg);
-            return ic;
-        }
-
-        private TextView makeActionBtn(int iconRes, String label, int textColor, int bgColor, int borderColor) {
-            TextView btn = new TextView(ctx);
-            UiIcons.setInline(btn, iconRes, textColor, 15, label);
-            btn.setTextSize(13);
-            btn.setTextColor(textColor);
-            btn.setTypeface(null, Typeface.BOLD);
-            btn.setGravity(Gravity.CENTER);
-            btn.setMinHeight(dp(40));
-            btn.setClickable(true);
-            btn.setFocusable(true);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(bgColor);
-            bg.setCornerRadius(dp(12));
-            bg.setStroke(dp(1), borderColor);
-            btn.setBackground(new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(Color.parseColor("#1A000000")), bg, null));
-            btn.setPadding(label.isEmpty() ? 0 : dp(14), 0, label.isEmpty() ? 0 : dp(16), 0);
-            return btn;
-        }
-
-        private View makeDivider(int topMargin, int bottomMargin) {
-            View d = new View(ctx);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1);
-            lp.setMargins(0, topMargin, 0, bottomMargin);
-            d.setLayoutParams(lp);
-            d.setBackgroundColor(Color.parseColor("#F1F5F9"));
-            return d;
-        }
-    }
-}
+        dialog.show();
+    }}

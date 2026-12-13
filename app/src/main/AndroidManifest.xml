@@ -94,6 +94,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".TestScorecardActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".TestMatchSetupActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".LoginActivity"
             android:exported="true">
         </activity>

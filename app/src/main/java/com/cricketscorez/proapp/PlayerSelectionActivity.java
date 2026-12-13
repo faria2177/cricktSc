@@ -66,6 +66,7 @@ public class PlayerSelectionActivity extends Activity {
         etBowler         = findViewById(R.id.etBowler);
 
         btnStartInnings.setText(isSecondInnings ? "Start 2nd Innings" : "Start Match");
+        if (intent.getStringExtra("BUTTON_LABEL") != null) btnStartInnings.setText(intent.getStringExtra("BUTTON_LABEL"));
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         setupHeaderAndSquadChips(intent);
@@ -113,6 +114,11 @@ public class PlayerSelectionActivity extends Activity {
                                          final String bowler) {
         if (team1 == null || team2 == null || overs == null) {
             Toast.makeText(this, "Match data missing. Please restart the match setup.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Test match — টুর্নামেন্ট fixture নয়, সরাসরি শুরু
+        if (getIntent().getBooleanExtra("IS_TEST", false)) {
+            launchMainActivity(striker, nonStriker, bowler, false, "");
             return;
         }
 
@@ -271,6 +277,13 @@ public class PlayerSelectionActivity extends Activity {
         i.putExtra("BOWLER",              b);
         i.putExtra("IS_TOURNAMENT",       isTour);
         i.putExtra("TOURNAMENT_MATCH_ID", tourId);
+        Intent src = getIntent();
+        if (src.getBooleanExtra("IS_TEST", false)) {
+            i.putExtra("IS_TEST", true);
+            i.putExtra("TEST_DAYS", src.getIntExtra("TEST_DAYS", 5));
+            i.putExtra("TEST_OPD", src.getIntExtra("TEST_OPD", 90));
+            i.putExtra("TOSS_INFO", src.getStringExtra("TOSS_INFO"));
+        }
         startActivity(i);
         finish();
     }

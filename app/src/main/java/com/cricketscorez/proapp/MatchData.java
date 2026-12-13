@@ -11,6 +11,9 @@ public class MatchData implements Serializable {
 
     // Tournament Automation Fields
     public boolean isTournamentMatch = false;
+    // Test match (null = সীমিত ওভারের ম্যাচ)
+    public TestMatch test;
+    public boolean isTest() { return test != null; }
     public String tournamentMatchId = "";
     public String tournamentName = "";
 
@@ -650,7 +653,59 @@ public class MatchData implements Serializable {
         this.manualSwapMarkers.clear();
     }
 
-    public boolean isInningsFinished() { try { return ballsBowled >= Integer.parseInt(totalOvers) * 6; } catch (Exception e) { return false; } }
+    public boolean isInningsFinished() {
+        if (test != null) return false;   // Test: ওভারের সীমা নেই — অল-আউট বা ঘোষণায় শেষ
+        try { return ballsBowled >= Integer.parseInt(totalOvers) * 6; } catch (Exception e) { return false; }
+    }
+
+    /**
+     * Test: চলতি ইনিংস শেষ করে জমা রাখা, তারপর নতুন ইনিংসের জন্য সব খালি করা।
+     * undo ইনিংসের সীমানা পার হয় না (আগের ইনিংস TestMatch-এ চলে যায়)।
+     */
+    public TestMatch.Innings archiveTestInnings(boolean declared) {
+        TestMatch.Innings in = new TestMatch.Innings();
+        in.batting = getBattingTeamName();
+        in.bowling = in.batting.equals(teamBattingFirst) ? teamBattingSecond : teamBattingFirst;
+        if (test != null) { in.batting = currentTestBatting; in.bowling = test.other(currentTestBatting); }
+        in.runs = totalRuns;
+        in.wkts = totalWickets;
+        in.balls = ballsBowled;
+        in.declared = declared;
+        in.allOut = totalWickets >= maxWickets();
+        if (test != null) in.followOn = test.followOnEnforced && test.innings.size() == 2;
+        in.batsmen.addAll(getAllBattingStats());
+        in.bowlers.addAll(getAllBowlingStats());
+        in.fow.addAll(fallOfWickets);
+        in.ballEvents.addAll(ballHistory);
+        in.extras = getExtrasString();
+        in.extrasTotal = getTotalExtras();
+        return in;
+    }
+
+    /** Test-এ এখন কোন দল ব্যাট করছে (ইনিংস ১–৪)। */
+    public String currentTestBatting = "";
+
+    public void resetForTestInnings(String batting) {
+        currentTestBatting = batting;
+        totalRuns = 0; totalWickets = 0; currentBalls = 0; currentOvers = 0; ballsBowled = 0;
+        extraWide = 0; extraNoBall = 0; extraByes = 0; extraLegByes = 0; extraPenalty = 0;
+        strikerRuns = 0; strikerBalls = 0; striker4s = 0; striker6s = 0;
+        nonStrikerRuns = 0; nonStrikerBalls = 0; nonStriker4s = 0; nonStriker6s = 0;
+        bowlerRegistry.clear(); bowlerDisplayNames.clear();
+        currentBowlerName = "Bowler"; bowlerRuns = 0; bowlerWickets = 0; currentBowlerMaidens = 0; bowlerBallsBowled = 0;
+        partnershipRuns = 0; partnershipBalls = 0;
+        currentOverBalls.clear();
+        ballHistory.clear();
+        commentaryList.clear();
+        batsmanHistory.clear();
+        bowlerHistory.clear();
+        fallOfWickets.clear();
+        manualSwapMarkers.clear();
+        isOverFinished = false;
+        isMaidenOver = true;
+        ensureUndoStack();
+        undoStack.clear();
+    }
 
     public ArrayList<String[]> getAllBattingStats() {
         ArrayList<String[]> fullList = new ArrayList<>(this.batsmanHistory);
@@ -806,7 +861,7 @@ public class MatchData implements Serializable {
 
     public void resetStrikerStats() { strikerRuns = 0; strikerBalls = 0; striker4s = 0; striker6s = 0; partnershipRuns = 0; partnershipBalls = 0; }
     public String getExtrasString() { return String.format("Extras: %d (wd %d, nb %d, b %d, lb %d, p %d)", getTotalExtras(), extraWide, extraNoBall, extraByes, extraLegByes, extraPenalty); }
-    public String getOversString() { return currentOvers + "." + currentBalls + " / " + totalOvers; }
+    public String getOversString() { return test != null ? currentOvers + "." + currentBalls : currentOvers + "." + currentBalls + " / " + totalOvers; }
     public String getScoreString() { return totalRuns + "/" + totalWickets; }
     public String getBatsmanSR(int runs, int balls) { if (balls == 0) return "0.00"; return String.format("%.2f", (double) runs * 100 / balls); }
     public String getStrikerSR() { return getBatsmanSR(strikerRuns, strikerBalls); }
@@ -815,5 +870,8 @@ public class MatchData implements Serializable {
     public String getBowlerER() { if (bowlerBallsBowled == 0) return "0.00"; return String.format("%.2f", (double) bowlerRuns / (bowlerBallsBowled / 6.0)); }
     public String getCRR() { return String.format("%.2f", getCurrentRunRate()); }
     public String getPartnershipString() { return "Partnership: " + partnershipRuns + " (" + partnershipBalls + ")"; }
-    public String getBattingTeamName() { return isSecondInnings ? teamBattingSecond : teamBattingFirst; }
+    public String getBattingTeamName() {
+        if (test != null && currentTestBatting != null && !currentTestBatting.isEmpty()) return currentTestBatting;
+        return isSecondInnings ? teamBattingSecond : teamBattingFirst;
+    }
 }

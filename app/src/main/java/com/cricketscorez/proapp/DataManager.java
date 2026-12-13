@@ -167,9 +167,14 @@ public class DataManager {
     }
 
     public static void updateBatting(Context c, String p, int runs, int balls, int fours, int sixes, boolean isOut) {
+        updateBatting(c, p, runs, balls, fours, sixes, isOut, true);
+    }
+
+    /** countMatch=false: Test-এর ২য় ইনিংস — ম্যাচ সংখ্যা আবার বাড়বে না, শুধু ইনিংস। */
+    public static void updateBatting(Context c, String p, int runs, int balls, int fours, int sixes, boolean isOut, boolean countMatch) {
         try {
             JSONObject s = getPlayerStats(c, p);
-            s.put("matches", s.optInt("matches", 0) + 1);
+            if (countMatch) s.put("matches", s.optInt("matches", 0) + 1);
             s.put("innings", s.optInt("innings", 0) + 1);
             s.put("runs", s.optInt("runs", 0) + runs);
             s.put("balls", s.optInt("balls", 0) + balls);
@@ -236,7 +241,7 @@ public class DataManager {
                 String p = b.getString(0);
                 int runs = b.getInt(1); boolean isOut = b.getInt(5) == 1;
                 JSONObject st = getPlayerStats(c, p);
-                dec(st, "matches", 1); dec(st, "innings", 1);
+                dec(st, "matches", b.optInt(6, 1)); dec(st, "innings", 1);
                 dec(st, "runs", runs); dec(st, "balls", b.getInt(2));
                 dec(st, "fours", b.getInt(3)); dec(st, "sixes", b.getInt(4));
                 if (!isOut) dec(st, "not_outs", 1);

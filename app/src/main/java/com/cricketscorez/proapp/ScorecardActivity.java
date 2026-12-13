@@ -96,6 +96,14 @@ public class ScorecardActivity extends Activity {
 
         // Data
         matchData = (MatchData) getIntent().getSerializableExtra("MATCH_DATA");
+        if (matchData != null && matchData.test != null) {
+            // Test match — সব ইনিংসসহ আলাদা স্কোরকার্ড
+            android.content.Intent ti = new android.content.Intent(this, TestScorecardActivity.class);
+            ti.putExtra("MATCH_DATA", matchData);
+            startActivity(ti);
+            finish();
+            return;
+        }
         if (matchData == null) {
             Toast.makeText(this, "Scorecard not available", Toast.LENGTH_SHORT).show();
             finish();

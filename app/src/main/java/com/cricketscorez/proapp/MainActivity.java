@@ -72,6 +72,10 @@ public class MainActivity extends Activity {
     private static final int REQUEST_CODE_BATSMAN_RETIRE = 4;
     private static final int REQUEST_CODE_BOWLER_INJURED = 5;
     private static final int REQUEST_CODE_SECOND_INNINGS = 10;
+    private static final int REQUEST_CODE_TEST_INNINGS = 31;
+    /** Test: পরের ইনিংসে যে দল ব্যাট করবে / follow-on কিনা (অপেক্ষমাণ) */
+    private String pendingTestBatting = null;
+    private boolean pendingTestFollowOn = false, pendingTestDeclared = false;
 
     // Data
     private String strikerName;
@@ -178,6 +182,14 @@ public class MainActivity extends Activity {
                 matchData.tossMessage = tossInfo;
             }
 
+            boolean isTestIntent = intent.getBooleanExtra("IS_TEST", false);
+            if (isTestIntent) {
+                matchData.test = new TestMatch(intent.getIntExtra("TEST_DAYS", 5),
+                        intent.getIntExtra("TEST_OPD", 90), team1, team2);
+                matchData.currentTestBatting = team1;
+                matchData.isTournamentMatch = false;
+            } else
+
             // ✅ FIX: PlayerSelectionActivity থেকে IS_TOURNAMENT intent পড়া হচ্ছে।
             // যদি সেখান থেকে সিদ্ধান্ত আসে (হ্যাঁ/না), তাহলে আর popup দেখাবে না।
             // যদি IS_TOURNAMENT extra না থাকে (পুরোনো flow), তাহলে নিজে চেক করবে।
@@ -198,7 +210,8 @@ public class MainActivity extends Activity {
                 checkForTournamentFixture();
             }
         }
-        tvMatchTitle.setText(matchData.team1Name + " v/s " + matchData.team2Name);
+        tvMatchTitle.setText(matchData.team1Name + " v/s " + matchData.team2Name + (matchData.isTest() ? "  ·  Test" : ""));
+        if (matchData.isTest() && btnCompare != null) btnCompare.setText("☰ Test options");
         tvStrikerName.setText(matchData.strikerName + " *");
         tvNonStrikerName.setText(matchData.nonStrikerName);
         tvBowlerName.setText(matchData.currentBowlerName);
@@ -242,6 +255,12 @@ public class MainActivity extends Activity {
 
         btnLiveScoreboard.setOnClickListener(new View.OnClickListener() {
 				@Override public void onClick(View v) {
+					if (matchData.isTest()) {
+						Intent ti = new Intent(MainActivity.this, TestScorecardActivity.class);
+						ti.putExtra("MATCH_DATA", matchData);
+						startActivity(ti);
+						return;
+					}
 					Intent i = new Intent(MainActivity.this, ScorecardActivity.class);
 					i.putExtra("MATCH_DATA", matchData);
 					i.putExtra("TEAM_1", matchData.teamBattingFirst); 
@@ -270,6 +289,7 @@ public class MainActivity extends Activity {
 		btnCompare.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
+					if (matchData.isTest()) { showTestOptions(); return; }
 					if (matchData.ballHistory.isEmpty() && !matchData.isSecondInnings) {
 						Toast.makeText(MainActivity.this, "Not enough match data yet", Toast.LENGTH_SHORT).show();
 						return;
@@ -1055,7 +1075,8 @@ public class MainActivity extends Activity {
                 status.equals("Completed") ||
                 status.contains("won") ||
                 status.contains("Tied") ||
-                status.contains("tied")
+                status.contains("tied") ||
+                status.contains("Drawn")
         );
         if (!isMatchOver) {
             matchData.matchStatus = "Incomplete";
@@ -1082,7 +1103,10 @@ public class MainActivity extends Activity {
 		if (resultCode == RESULT_OK && data != null) {
 
 			// ---------- SECOND INNINGS ----------
-			if (requestCode == REQUEST_CODE_SECOND_INNINGS) {
+			if (requestCode == REQUEST_CODE_TEST_INNINGS) {
+				startNextTestInnings(data.getStringExtra("STRIKER"), data.getStringExtra("NON_STRIKER"), data.getStringExtra("BOWLER"));
+			}
+			else if (requestCode == REQUEST_CODE_SECOND_INNINGS) {
 				String s = data.getStringExtra("STRIKER");
 				String ns = data.getStringExtra("NON_STRIKER");
 				String b = data.getStringExtra("BOWLER");
@@ -1243,7 +1267,9 @@ public class MainActivity extends Activity {
 		}
 		else if (resultCode == RESULT_CANCELED) {
 			setScoringButtonsEnabled(true);
-			if (requestCode == REQUEST_CODE_SECOND_INNINGS) {
+			if (requestCode == REQUEST_CODE_TEST_INNINGS) {
+				showTestInningsBreak(pendingTestDeclared);
+			} else if (requestCode == REQUEST_CODE_SECOND_INNINGS) {
 				// ২য় ইনিংসের খেলোয়াড় বাছাই না করে ফিরলে আবার ইনিংস বিরতি (Undo-ও সেখানে আছে)
 				showInningsBreakDialog();
 			} else if (requestCode == REQUEST_CODE_NEW_BOWLER) {
@@ -1350,6 +1376,7 @@ public class MainActivity extends Activity {
 
     /** প্রতিটি বল/উইকেট/পেনাল্টি/রিটায়ারের পরে: ম্যাচ জেতা, ইনিংস শেষ, বা ওভার শেষে নতুন বোলার। */
     private void afterBallChecks() {
+        if (matchData.isTest()) { testAfterBallChecks(); return; }
         boolean isAllOut = matchData.totalWickets >= matchData.maxWickets();
         boolean isOversDone = matchData.isInningsFinished();
 
@@ -1678,10 +1705,249 @@ public class MainActivity extends Activity {
 
     // 🔥 UPDATED: Match Result Dialog triggering Automation
     // 🔥 UPDATED: Match Result Dialog — Modern Custom UI
+
+    // ═════════════════════════════════════════════════════════════════════
+    //  TEST MATCH — ICC Test playing conditions
+    // ═════════════════════════════════════════════════════════════════════
+    private static String ordinal(int n) {
+        switch (n) { case 1: return "1st"; case 2: return "2nd"; case 3: return "3rd"; default: return n + "th"; }
+    }
+
+    private void testAfterBallChecks() {
+        TestMatch tm = matchData.test;
+        int n = tm.currentNumber();
+        boolean allOut = matchData.totalWickets >= matchData.maxWickets();
+        if (n == 4 && tm.target > 0 && matchData.totalRuns >= tm.target) {
+            int left = matchData.maxWickets() - matchData.totalWickets;
+            showMatchResultDialog(matchData.getBattingTeamName() + " won by " + left + (left == 1 ? " wicket!" : " wickets!"));
+            return;
+        }
+        if (allOut) {
+            String res = testResultIfOver(false);
+            if (res != null) showMatchResultDialog(res);
+            else showTestInningsBreak(false);
+        } else if (matchData.isOverFinished) {
+            setScoringButtonsEnabled(false);
+            launchNewBowlerActivity();
+        }
+    }
+
+    /** চলতি ইনিংস শেষ হলে ম্যাচের ফল নির্ধারিত হয় কিনা (null = এখনো চলবে)। */
+    private String testResultIfOver(boolean declared) {
+        TestMatch tm = matchData.test;
+        int n = tm.currentNumber();
+        String bat = matchData.getBattingTeamName();
+        String bowl = tm.other(bat);
+        int batTotal = tm.totalOf(bat) + matchData.totalRuns;
+        int bowlTotal = tm.totalOf(bowl);
+        if (n == 3 && tm.inningsCount(bat) == 1 && batTotal < bowlTotal) {
+            // follow-on দল দুই ইনিংস মিলিয়েও পিছিয়ে → ইনিংস ব্যবধানে জয়
+            int m = bowlTotal - batTotal;
+            return bowl + " won by an innings and " + m + (m == 1 ? " run!" : " runs!");
+        }
+        if (n == 4) {
+            if (batTotal == bowlTotal && !declared) return "Match Tied!";
+            if (batTotal < bowlTotal) {
+                if (declared) return "Match Drawn!";
+                int m = bowlTotal - batTotal;
+                return bowl + " won by " + m + (m == 1 ? " run!" : " runs!");
+            }
+        }
+        return null;
+    }
+
+    private void showTestOptions() {
+        TestMatch tm = matchData.test;
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout root = mdCard();
+        root.addView(mdBadge(R.drawable.ic_ui_sliders, 0xFF2563EB));
+        root.addView(mdTag("TEST MATCH", 0xFF1D4ED8, 0xFFDBEAFE));
+        root.addView(mdTitle("Day " + tm.dayNumber(matchData.ballsBowled) + " · " + ordinal(tm.currentNumber()) + " innings"));
+        TextView info = mdText(tm.teamA + "  " + tm.scoreLine(tm.teamA, matchData.getBattingTeamName(), matchData.totalRuns, matchData.totalWickets)
+                + "\n" + tm.teamB + "  " + tm.scoreLine(tm.teamB, matchData.getBattingTeamName(), matchData.totalRuns, matchData.totalWickets)
+                + "\n" + tm.days + "-day match · " + tm.oversPerDay + " overs per day", 13, 0xFF475569, false);
+        info.setPadding(0, dp(12), 0, dp(6));
+        root.addView(info, mdFull());
+
+        TextView btnDeclare = mdButton("Declare innings", R.drawable.ic_ui_check_circle, true);
+        btnDeclare.setOnClickListener(v -> {
+            d.dismiss();
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Declare innings?")
+                    .setMessage(matchData.getBattingTeamName() + " " + matchData.totalRuns + "/" + matchData.totalWickets + " declared")
+                    .setPositiveButton("Declare", (x, y) -> {
+                        String res = testResultIfOver(true);
+                        if (res != null) showMatchResultDialog(res);
+                        else showTestInningsBreak(true);
+                    })
+                    .setNegativeButton("Cancel", null).show();
+        });
+        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        b1.setMargins(0, dp(14), 0, 0);
+        root.addView(btnDeclare, b1);
+
+        TextView btnCard = mdButton("Full scorecard", R.drawable.ic_ui_clipboard, false);
+        btnCard.setOnClickListener(v -> {
+            d.dismiss();
+            Intent ti = new Intent(MainActivity.this, TestScorecardActivity.class);
+            ti.putExtra("MATCH_DATA", matchData);
+            startActivity(ti);
+        });
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        b2.setMargins(0, dp(10), 0, 0);
+        root.addView(btnCard, b2);
+
+        TextView btnDraw = mdButton("End match — Draw", R.drawable.ic_ui_users, false);
+        btnDraw.setOnClickListener(v -> {
+            d.dismiss();
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("End as a draw?")
+                    .setMessage("সময় শেষ (stumps on final day) — ম্যাচটি ড্র হিসেবে শেষ হবে।")
+                    .setPositiveButton("Draw", (x, y) -> showMatchResultDialog("Match Drawn!"))
+                    .setNegativeButton("Cancel", null).show();
+        });
+        LinearLayout.LayoutParams b3 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        b3.setMargins(0, dp(10), 0, 0);
+        root.addView(btnDraw, b3);
+
+        TextView btnClose = mdButton("Close", R.drawable.ic_ui_arrow_left, false);
+        btnClose.setOnClickListener(v -> d.dismiss());
+        root.addView(btnClose, b3);
+        mdShow(d, root);
+    }
+
+    /** ইনিংস বিরতি (অল-আউট বা ঘোষণা) — follow-on সহ পরের ইনিংস বাছাই। */
+    private void showTestInningsBreak(boolean declared) {
+        syncTeamRosters(true);
+        TestMatch tm = matchData.test;
+        int n = tm.currentNumber();
+        String bat = matchData.getBattingTeamName();
+        String bowl = tm.other(bat);
+        pendingTestDeclared = declared;
+
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCancelable(false);
+        LinearLayout root = mdCard();
+        root.addView(mdBadge(R.drawable.ic_ui_cricket, 0xFF2563EB));
+        root.addView(mdTag(declared ? "INNINGS DECLARED" : "ALL OUT", 0xFF1D4ED8, 0xFFDBEAFE));
+        root.addView(mdTitle(ordinal(n) + " Innings Complete"));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(mdRound(0xFFF8FAFC, 16, 0xFFE2E8F0));
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.addView(mdText(bat, 14, 0xFF64748B, true));
+        TextView sc = mdText(matchData.totalRuns + (declared ? "/" + matchData.totalWickets + "d" : ""), 36, 0xFF0F172A, true);
+        sc.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        box.addView(sc);
+        box.addView(mdText(oversOnly(matchData.getOversString()) + " overs", 13, 0xFF64748B, false));
+        LinearLayout.LayoutParams bl = mdFull();
+        bl.setMargins(0, dp(16), 0, 0);
+        root.addView(box, bl);
+
+        int batTotal = tm.totalOf(bat) + matchData.totalRuns;
+        int bowlTotal = tm.totalOf(bowl);
+        String situation;
+        boolean followOnOption = false;
+        if (n == 1) {
+            situation = bowl + " to bat";
+        } else if (n == 2) {
+            int lead = bowlTotal - batTotal;   // bowl = প্রথমে ব্যাট করা দল
+            if (lead >= tm.followOnMargin()) {
+                followOnOption = true;
+                situation = bowl + " lead by " + lead + " runs — follow-on available (" + tm.followOnMargin() + "+ lead)";
+            } else situation = lead >= 0 ? bowl + " lead by " + lead + " runs" : bat + " lead by " + (-lead) + " runs";
+        } else {
+            // n == 3 → ৪র্থ ইনিংসের টার্গেট
+            int target = batTotal - bowlTotal + 1;
+            situation = bowl + " need " + target + " runs to win";
+        }
+        TextView tvS = mdText(situation, 14, 0xFF475569, false);
+        tvS.setPadding(0, dp(14), 0, 0);
+        root.addView(tvS, mdFull());
+
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        bLp.setMargins(0, dp(18), 0, 0);
+        if (followOnOption) {
+            TextView btnFo = mdButton("Enforce follow-on (" + bat + " bat)", R.drawable.ic_ui_bolt, true);
+            btnFo.setOnClickListener(v -> { dialog.dismiss(); requestTestOpeners(bat, true); });
+            root.addView(btnFo, bLp);
+            TextView btnBat = mdButton(bowl + " bat again", R.drawable.ic_ui_play_solid, false);
+            btnBat.setOnClickListener(v -> { dialog.dismiss(); requestTestOpeners(bowl, false); });
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+            l2.setMargins(0, dp(10), 0, 0);
+            root.addView(btnBat, l2);
+        } else {
+            TextView btnStart = mdButton("Start " + ordinal(n + 1) + " Innings", R.drawable.ic_ui_play_solid, true);
+            btnStart.setOnClickListener(v -> { dialog.dismiss(); requestTestOpeners(bowl, false); });
+            root.addView(btnStart, bLp);
+        }
+
+        TextView btnUndo = mdButton(declared ? "Cancel declaration" : "Undo last ball", R.drawable.ic_ui_history, false);
+        btnUndo.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (!declared) performUndo();
+            else setScoringButtonsEnabled(true);
+        });
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        uLp.setMargins(0, dp(10), 0, 0);
+        root.addView(btnUndo, uLp);
+        mdShow(dialog, root);
+    }
+
+    private void requestTestOpeners(String nextBat, boolean followOn) {
+        pendingTestBatting = nextBat;
+        pendingTestFollowOn = followOn;
+        Intent i = new Intent(MainActivity.this, PlayerSelectionActivity.class);
+        i.putExtra("IS_SECOND_INNINGS", true);
+        i.putExtra("BATTING_TEAM", nextBat);
+        i.putExtra("BOWLING_TEAM", matchData.test.other(nextBat));
+        i.putExtra("BUTTON_LABEL", "Start " + ordinal(matchData.test.currentNumber() + 1) + " Innings");
+        startActivityForResult(i, REQUEST_CODE_TEST_INNINGS);
+    }
+
+    private void startNextTestInnings(String s, String ns, String b) {
+        TestMatch tm = matchData.test;
+        if (pendingTestBatting == null) return;
+        TestMatch.Innings done = matchData.archiveTestInnings(pendingTestDeclared);
+        tm.innings.add(done);
+        if (pendingTestFollowOn) tm.followOnEnforced = true;
+        int n = tm.innings.size();
+        String nextBat = pendingTestBatting;
+        matchData.resetForTestInnings(nextBat);
+        if (n == 3) {
+            // ৪র্থ ইনিংসের টার্গেট
+            tm.target = tm.totalOf(tm.other(nextBat)) - tm.totalOf(nextBat) + 1;
+        }
+        matchData.switchBowler(b);
+        strikerName = s; nonStrikerName = ns;
+        matchData.strikerName = s; matchData.nonStrikerName = ns;
+        tvStrikerName.setText(s + " *");
+        tvNonStrikerName.setText(ns);
+        tvBowlerName.setText(b);
+        pendingTestBatting = null;
+        pendingTestDeclared = false;
+        if (pendingTestFollowOn) Toast.makeText(this, nextBat + " follow on", Toast.LENGTH_LONG).show();
+        pendingTestFollowOn = false;
+        setScoringButtonsEnabled(true);
+        updateScoreboardDisplay();
+        DataManager.saveMatchToHistory(this, matchData);
+        Toast.makeText(this, ordinal(n + 1) + " Innings Started!", Toast.LENGTH_SHORT).show();
+    }
+
     private void showMatchResultDialog(String message) {
         // 🔥 BUG FIX: matchStatus এ directly message লিখলে onPause() "Completed" check fail করত।
         // তাই matchStatus = message রাখা হচ্ছে (won/Tied contain check onPause এ আছে)।
         matchData.matchStatus = message;
+        if (matchData.isTest() && !matchData.test.finished) {
+            // শেষ ইনিংস জমা — undo করলে revertMatchCompletion() আবার সরিয়ে দেয়
+            matchData.test.innings.add(matchData.archiveTestInnings(false));
+            matchData.test.finished = true;
+            matchData.test.result = message;
+        }
         DataManager.saveMatchToHistory(this, matchData);
         saveMatchDataToProfiles();
         updateTournamentAutomation();
@@ -1704,13 +1970,14 @@ public class MainActivity extends Activity {
         resultDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         resultDialog.setCancelable(false);
 
-        boolean isTied = message != null && message.toLowerCase(java.util.Locale.ROOT).contains("tie");
+        boolean isTied = message != null && (message.toLowerCase(java.util.Locale.ROOT).contains("tie")
+                || message.toLowerCase(java.util.Locale.ROOT).contains("drawn"));
         String result = message == null ? "" : message.trim();
         if (result.endsWith("!")) result = result.substring(0, result.length() - 1);
 
         LinearLayout root = mdCard();
         root.addView(mdBadge(isTied ? R.drawable.ic_ui_users : R.drawable.ic_ui_trophy, isTied ? 0xFF7C3AED : 0xFFD97706));
-        root.addView(mdTag(isTied ? "MATCH TIED" : "MATCH COMPLETE", isTied ? 0xFF6D28D9 : 0xFFB45309, isTied ? 0xFFEDE9FE : 0xFFFEF3C7));
+        root.addView(mdTag(isTied ? (message.toLowerCase(java.util.Locale.ROOT).contains("drawn") ? "MATCH DRAWN" : "MATCH TIED") : "MATCH COMPLETE", isTied ? 0xFF6D28D9 : 0xFFB45309, isTied ? 0xFFEDE9FE : 0xFFFEF3C7));
         root.addView(mdTitle(result));
 
         String t1 = matchData.teamBattingFirst, t2 = matchData.teamBattingSecond;
@@ -1727,8 +1994,14 @@ public class MainActivity extends Activity {
         l1.setMargins(0, 0, dp(6), 0);
         LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         l2.setMargins(dp(6), 0, 0, 0);
+        if (matchData.isTest()) {
+            TestMatch tm = matchData.test;
+            tiles.addView(mdTeamTile(tm.teamA, tm.scoreLine(tm.teamA, "", 0, 0), "Test · " + tm.days + " days", w1), l1);
+            tiles.addView(mdTeamTile(tm.teamB, tm.scoreLine(tm.teamB, "", 0, 0), "Test · " + tm.days + " days", w2), l2);
+        } else {
         tiles.addView(mdTeamTile(t1, matchData.scoreInn1, oversOnly(matchData.oversInn1), w1), l1);
         tiles.addView(mdTeamTile(t2, matchData.getScoreString(), oversOnly(matchData.getOversString()), w2), l2);
+        }
 
         TextView tvSaved = mdText("", 13, 0xFF64748B, false);
         UiIcons.setInline(tvSaved, R.drawable.ic_ui_check_circle, 0xFF16A34A, 15, "Saved to match history");
@@ -1766,7 +2039,8 @@ public class MainActivity extends Activity {
             revertMatchCompletion();
             performUndo();
             if (matchData.matchStatus == null || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("won")
-                    || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("tie")) {
+                    || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("tie")
+                    || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("drawn")) {
                 matchData.matchStatus = "Incomplete";
             }
             DataManager.saveMatchToHistory(MainActivity.this, matchData);
@@ -1846,8 +2120,17 @@ public class MainActivity extends Activity {
         JSONArray recBat = new JSONArray(), recBowl = new JSONArray();
 
         ArrayList<String[]> allBatsmen = new ArrayList<>();
+        ArrayList<String[]> allBowlers = new ArrayList<>();
+        if (matchData.isTest()) {
+            for (TestMatch.Innings in : matchData.test.innings) { allBatsmen.addAll(in.batsmen); allBowlers.addAll(in.bowlers); }
+            if (!matchData.test.finished) { allBatsmen.addAll(matchData.getAllBattingStats()); allBowlers.addAll(matchData.getAllBowlingStats()); }
+        } else {
         if (matchData.isSecondInnings && matchData.batsmanHistoryInn1 != null) allBatsmen.addAll(matchData.batsmanHistoryInn1);
         allBatsmen.addAll(matchData.getAllBattingStats());
+        if (matchData.isSecondInnings && matchData.bowlerHistoryInn1 != null) allBowlers.addAll(matchData.bowlerHistoryInn1);
+        allBowlers.addAll(matchData.getAllBowlingStats());
+        }
+        java.util.HashSet<String> countedBat = new java.util.HashSet<>();
 
         for (String[] bat : allBatsmen) {
             try {
@@ -1858,14 +2141,12 @@ public class MainActivity extends Activity {
                 int fours = Integer.parseInt(bat[3].trim());
                 int sixes = Integer.parseInt(bat[4].trim());
                 boolean isOut = !bat[0].contains("*") && !bat[0].contains("Not Out") && !bat[0].contains("(Ret Hurt)");
-                DataManager.updateBatting(this, name, runs, balls, fours, sixes, isOut);
-                recBat.put(new JSONArray().put(name).put(runs).put(balls).put(fours).put(sixes).put(isOut ? 1 : 0));
+                boolean firstTime = countedBat.add(name.toLowerCase(java.util.Locale.ROOT));
+                DataManager.updateBatting(this, name, runs, balls, fours, sixes, isOut, firstTime);
+                recBat.put(new JSONArray().put(name).put(runs).put(balls).put(fours).put(sixes).put(isOut ? 1 : 0).put(firstTime ? 1 : 0));
             } catch (Exception ignored) {}
         }
 
-        ArrayList<String[]> allBowlers = new ArrayList<>();
-        if (matchData.isSecondInnings && matchData.bowlerHistoryInn1 != null) allBowlers.addAll(matchData.bowlerHistoryInn1);
-        allBowlers.addAll(matchData.getAllBowlingStats());
 
         for (String[] bowl : allBowlers) {
             try {
@@ -1919,6 +2200,12 @@ public class MainActivity extends Activity {
      */
     private void revertMatchCompletion() {
         DataManager.revertProfileContribution(this, matchData.matchId);
+        if (matchData.isTest() && matchData.test.finished) {
+            TestMatch tm = matchData.test;
+            if (!tm.innings.isEmpty()) tm.innings.remove(tm.innings.size() - 1);
+            tm.finished = false;
+            tm.result = "";
+        }
         if (!matchData.isTournamentMatch || matchData.tournamentMatchId == null || matchData.tournamentMatchId.isEmpty()) return;
         String id = matchData.tournamentMatchId;
         String winner = determineWinner();
@@ -2422,7 +2709,24 @@ public class MainActivity extends Activity {
     }
 
     private void updateScoreboardDisplay() {
-        if (matchData.isSecondInnings) {
+        if (matchData.isTest()) {
+            TestMatch tm = matchData.test;
+            int n = tm.currentNumber();
+            String bat = matchData.getBattingTeamName();
+            tvBattingTeam.setText("Day " + tm.dayNumber(matchData.ballsBowled) + " · " + ordinal(n) + " Innings");
+            tvRRR.setVisibility(View.GONE);
+            String eq;
+            if (n == 1) eq = "";
+            else if (tm.target > 0) {
+                int need = tm.target - matchData.totalRuns;
+                eq = need <= 0 ? "Target reached" : bat + " need " + need + " runs to win (" + (matchData.maxWickets() - matchData.totalWickets) + " wkts left)";
+            } else {
+                int diff = tm.totalOf(bat) + matchData.totalRuns - tm.totalOf(tm.other(bat));
+                eq = diff < 0 ? bat + " trail by " + (-diff) + " runs" : diff == 0 ? "Scores level" : bat + " lead by " + diff + " runs";
+            }
+            tvMatchEquation.setText(eq);
+            tvMatchEquation.setVisibility(eq.isEmpty() ? View.GONE : View.VISIBLE);
+        } else if (matchData.isSecondInnings) {
             tvBattingTeam.setText("2nd Innings");
             int runsNeeded = matchData.targetRuns - matchData.totalRuns;
             int totalBalls = Integer.parseInt(matchData.totalOvers) * 6;

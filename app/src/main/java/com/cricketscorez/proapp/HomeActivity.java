@@ -189,6 +189,10 @@ public class HomeActivity extends Activity {
                 startActivity(new Intent(this, MatchHistoryActivity.class)));
         }
 
+        // 4b. Test Match
+        View btnTestMatch = findViewById(R.id.btnTestMatch);
+        if (btnTestMatch != null) btnTestMatch.setOnClickListener(v -> TestMatchMenu.show(this));
+
         // 5. Match Setting (Opens App & Match Settings)
         if (btnMatchSetting != null) {
             btnMatchSetting.setOnClickListener(v -> SettingsSheet.show(this));
