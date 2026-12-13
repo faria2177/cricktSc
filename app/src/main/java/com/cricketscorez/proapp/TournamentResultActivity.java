@@ -32,6 +32,7 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class TournamentResultActivity extends Activity {
 
@@ -58,6 +59,8 @@ public class TournamentResultActivity extends Activity {
         tournamentName = tournamentPrefs.getString("TOURNAMENT_NAME", "Cricket Tournament");
         if (tournamentName.isEmpty()) tournamentName = "Cricket Tournament";
 
+        TextView tvSub = findViewById(R.id.tvResultsSubtitle);
+        if (tvSub != null) tvSub.setText(tournamentName);
         btnBack.setOnClickListener(v -> finish());
         btnSaveResults.setOnClickListener(v -> saveResultsAndAutomateKnockouts());
         btnPdfResults.setOnClickListener(v -> generateResultsPDF());
@@ -68,271 +71,502 @@ public class TournamentResultActivity extends Activity {
     // ─────────────────────────────────────────────────────────────────────
     private void loadAllMatchesForResults() {
         resultsContainer.removeAllViews();
-        addTournamentHeader();
         try {
             String data = tournamentPrefs.getString("ALL_DATA", "");
-            if (data.isEmpty()) { addEmptyState(); return; }
+            if (data.isEmpty()) { addTournamentHeader(0, 0); addEmptyState(); return; }
 
             JSONObject mainObj = new JSONObject(data);
             allTeams = getAllTeams(mainObj);
             JSONObject savedResults = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}"));
+            try { history = DataManager.getAllMatches(this); } catch (Exception e) { history = new ArrayList<>(); }
 
-            renderSection("⚽  GROUP STAGE", mainObj.optJSONArray("MatchesGroup"), "GroupMatch_", savedResults);
-            renderSection("⚡  QUARTER FINALS",  mainObj.optJSONArray("MatchesQF"),    "QFMatch_",    savedResults);
-            renderSection("🔥  SEMI FINALS",     mainObj.optJSONArray("MatchesSF"),    "SFMatch_",    savedResults);
-            renderSection("🏆  FINAL",           mainObj.optJSONArray("MatchesFinal"), "FinalMatch_", savedResults);
+            String[][] stages = {
+                    {"Group Stage",    "MatchesGroup", "GroupMatch_", "M",     "#2563EB"},
+                    {"Quarter Finals", "MatchesQF",    "QFMatch_",    "QF ",   "#0891B2"},
+                    {"Semi Finals",    "MatchesSF",    "SFMatch_",    "SF ",   "#EA580C"},
+                    {"Final",          "MatchesFinal", "FinalMatch_", "Final", "#D97706"}};
+            int total = 0, played = 0;
+            for (String[] st : stages) {
+                JSONArray arr = mainObj.optJSONArray(st[1]);
+                if (arr == null) continue;
+                for (int i = 0; i < arr.length(); i++) {
+                    total++;
+                    if (hasResult(savedResults.optJSONObject(st[2] + i))) played++;
+                }
+            }
+            addTournamentHeader(played, total);
 
             // Champion card
-            if (savedResults.has("FinalMatch_0")) {
-                JSONObject fRes = savedResults.getJSONObject("FinalMatch_0");
+            JSONObject fRes = savedResults.optJSONObject("FinalMatch_0");
+            if (fRes != null) {
                 String txt = fRes.optString("txt", "");
-                String champion = "";
-                if (txt.contains(" won ")) champion = txt.substring(0, txt.indexOf(" won ")).trim();
-                if (!champion.isEmpty()) addChampionCard(champion);
+                int w = txt.toLowerCase(Locale.ROOT).indexOf(" won");
+                if (w > 0) addChampionCard(txt.substring(0, w).trim());
             }
 
+            if (total == 0) { addEmptyState(); return; }
+            int[] icons = {R.drawable.ic_ui_users, R.drawable.ic_ui_bolt, R.drawable.ic_ui_target, R.drawable.ic_ui_trophy};
+            for (int k = 0; k < stages.length; k++) {
+                renderSection(stages[k][0], icons[k], Color.parseColor(stages[k][4]), stages[k][3],
+                        mainObj.optJSONArray(stages[k][1]), stages[k][2], savedResults);
+            }
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // 🔥 Premium programmatic UI creation (No XML item needed)
-    private void renderSection(String title, JSONArray matches, String idPrefix, JSONObject savedResults) throws Exception {
+    private List<MatchData> history = new ArrayList<>();
+
+    private static boolean hasResult(JSONObject r) {
+        return r != null && (!r.optString("s1", "").trim().isEmpty()
+                || !r.optString("s2", "").trim().isEmpty() || !r.optString("txt", "").trim().isEmpty());
+    }
+
+    private GradientDrawable round(int color, float r, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp((int) r));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
+    private TextView chip(String text, int fg, int bg) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(10.5f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(fg);
+        t.setBackground(round(bg, 20, 0));
+        t.setPadding(dp(9), dp(3), dp(9), dp(3));
+        return t;
+    }
+
+    private static int soft(int color) { return (color & 0x00FFFFFF) | 0x1F000000; }
+
+    private void renderSection(String title, int icon, int color, String prefixLabel, JSONArray matches,
+                               String idPrefix, JSONObject savedResults) throws Exception {
         if (matches == null || matches.length() == 0) return;
 
-        // Section header
-        LinearLayout sectionHeader = new LinearLayout(this);
-        sectionHeader.setOrientation(LinearLayout.HORIZONTAL);
-        sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
-        sectionHeader.setPadding(dp(16), dp(16), dp(16), dp(8));
+        int done = 0;
+        for (int i = 0; i < matches.length(); i++) if (hasResult(savedResults.optJSONObject(idPrefix + i))) done++;
 
+        LinearLayout sh = new LinearLayout(this);
+        sh.setOrientation(LinearLayout.HORIZONTAL);
+        sh.setGravity(Gravity.CENTER_VERTICAL);
+        sh.setPadding(dp(16), dp(18), dp(16), dp(10));
+        View b = UiIcons.badge(this, icon, color, 30, 16, 9);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        blp.setMarginEnd(dp(10));
+        sh.addView(b, blp);
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
-        tvTitle.setTextSize(13);
-        tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.parseColor("#64748B")); // Slate Gray
-        sectionHeader.addView(tvTitle);
-        resultsContainer.addView(sectionHeader);
+        tvTitle.setTextSize(15);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvTitle.setTextColor(Color.parseColor("#0F172A"));
+        sh.addView(tvTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        boolean all = done == matches.length();
+        sh.addView(chip(done + "/" + matches.length() + " played",
+                Color.parseColor(all ? "#15803D" : "#475569"), Color.parseColor(all ? "#DCFCE7" : "#E2E8F0")));
+        resultsContainer.addView(sh);
 
-        // Match cards
         for (int i = 0; i < matches.length(); i++) {
             JSONObject match = matches.getJSONObject(i);
             String t1 = teamAt(match.optInt("team1_idx", 0)); if (t1.isEmpty()) t1 = "TBD";
             String t2 = teamAt(match.optInt("team2_idx", 0)); if (t2.isEmpty()) t2 = "TBD";
-            final String matchId = idPrefix + i;
-
-            // Main Card Container
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setTag(matchId); // Important for saving
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cardLp.setMargins(dp(16), 0, dp(16), dp(16));
-            card.setLayoutParams(cardLp);
-            card.setPadding(dp(16), dp(16), dp(16), dp(16));
-            
-            GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(Color.WHITE);
-            cardBg.setCornerRadius(dp(16));
-            card.setBackground(cardBg);
-            card.setElevation(dp(3));
-
-            // Top Bar: Match Number & Status
-            LinearLayout topBar = new LinearLayout(this);
-            topBar.setOrientation(LinearLayout.HORIZONTAL);
-            topBar.setGravity(Gravity.CENTER_VERTICAL);
-            topBar.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            TextView tvMatchNo = new TextView(this);
-            tvMatchNo.setText("MATCH " + (i + 1));
-            tvMatchNo.setTextSize(10);
-            tvMatchNo.setTypeface(null, Typeface.BOLD);
-            tvMatchNo.setTextColor(Color.WHITE);
-            tvMatchNo.setPadding(dp(8), dp(4), dp(8), dp(4));
-            GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setColor(Color.parseColor("#3B82F6")); // Blue badge
-            badgeBg.setCornerRadius(dp(8));
-            tvMatchNo.setBackground(badgeBg);
-            
-            TextView tvStatus = new TextView(this);
-            tvStatus.setText("✅ Completed");
-            tvStatus.setTextSize(11);
-            tvStatus.setTypeface(null, Typeface.BOLD);
-            tvStatus.setTextColor(Color.parseColor("#16A34A")); // Green
-            tvStatus.setGravity(Gravity.END);
-            tvStatus.setVisibility(View.GONE);
-            
-            LinearLayout.LayoutParams spaceLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            topBar.addView(tvMatchNo);
-            TextView space = new TextView(this); space.setLayoutParams(spaceLp);
-            topBar.addView(space);
-            topBar.addView(tvStatus);
-            card.addView(topBar);
-
-            // Teams Row
-            LinearLayout teamsRow = new LinearLayout(this);
-            teamsRow.setOrientation(LinearLayout.HORIZONTAL);
-            teamsRow.setPadding(0, dp(12), 0, dp(12));
-            teamsRow.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView tvT1 = new TextView(this);
-            tvT1.setText(t1); tvT1.setTextSize(16); tvT1.setTypeface(null, Typeface.BOLD); tvT1.setTextColor(Color.parseColor("#0F172A")); tvT1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            
-            TextView tvVS = new TextView(this);
-            tvVS.setText(" VS "); tvVS.setTextSize(12); tvVS.setTypeface(null, Typeface.BOLD); tvVS.setTextColor(Color.parseColor("#EF4444"));
-            
-            TextView tvT2 = new TextView(this);
-            tvT2.setText(t2); tvT2.setTextSize(16); tvT2.setTypeface(null, Typeface.BOLD); tvT2.setTextColor(Color.parseColor("#0F172A")); tvT2.setGravity(Gravity.END); tvT2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            
-            teamsRow.addView(tvT1); teamsRow.addView(tvVS); teamsRow.addView(tvT2);
-            card.addView(teamsRow);
-
-            // Inputs Row (Scores)
-            LinearLayout scoresRow = new LinearLayout(this);
-            scoresRow.setOrientation(LinearLayout.HORIZONTAL);
-            scoresRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            EditText etScore1 = createModernInput("Score (e.g. 150/5 (20))"); etScore1.setTag("etS1");
-            EditText etScore2 = createModernInput("Score (e.g. 151/4 (18.3))"); etScore2.setTag("etS2");
-            
-            LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-            inputLp.setMargins(0, 0, dp(8), 0);
-            etScore1.setLayoutParams(inputLp);
-            LinearLayout.LayoutParams inputLp2 = new LinearLayout.LayoutParams(0, dp(48), 1f);
-            etScore2.setLayoutParams(inputLp2);
-
-            scoresRow.addView(etScore1); scoresRow.addView(etScore2);
-            card.addView(scoresRow);
-
-            // Result Summary Input
-            EditText etSummary = createModernInput("Result (e.g. Team A won by 5 runs)");
-            etSummary.setTag("etRes");
-            LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-            sumLp.setMargins(0, dp(8), 0, dp(12));
-            etSummary.setLayoutParams(sumLp);
-            card.addView(etSummary);
-
-            // Scoreboard Button
-            Button btnScoreboard = new Button(this);
-            btnScoreboard.setText("View Digital Scorecard");
-            btnScoreboard.setTextColor(Color.parseColor("#10B981"));
-            btnScoreboard.setTextSize(12);
-            btnScoreboard.setAllCaps(false);
-            btnScoreboard.setTypeface(null, Typeface.BOLD);
-            GradientDrawable btnBg = new GradientDrawable();
-            btnBg.setColor(Color.parseColor("#F0FDF4"));
-            btnBg.setCornerRadius(dp(12));
-            btnBg.setStroke(dp(1), Color.parseColor("#10B981"));
-            btnScoreboard.setBackground(btnBg);
-            btnScoreboard.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
-            
-            btnScoreboard.setOnClickListener(v -> openDigitalScorecard(matchId));
-            card.addView(btnScoreboard);
-
-            // Pre-fill data if saved
-            if (savedResults.has(matchId)) {
-                JSONObject res = savedResults.getJSONObject(matchId);
-                etScore1.setText(res.optString("s1", ""));
-                etScore2.setText(res.optString("s2", ""));
-                etSummary.setText(res.optString("txt", ""));
-                tvStatus.setVisibility(View.VISIBLE); // Show completed badge
-            }
-
-            resultsContainer.addView(card);
+            String label = "Final".equals(prefixLabel) ? (matches.length() > 1 ? "Final " + (i + 1) : "Final")
+                    : prefixLabel + (i + 1);
+            resultsContainer.addView(buildMatchCard(idPrefix + i, label, color, t1, t2, savedResults.optJSONObject(idPrefix + i)));
         }
+    }
+
+    private View buildMatchCard(final String matchId, String label, int color, final String t1, final String t2, JSONObject res) {
+        final boolean has = hasResult(res);
+        String s1 = res == null ? "" : res.optString("s1", "");
+        String s2 = res == null ? "" : res.optString("s2", "");
+        String txt = res == null ? "" : res.optString("txt", "");
+        int winner = winnerSide(txt, t1, t2);
+        final MatchData found = ManOfMatch.findIn(history, matchId, t1, t2);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setTag(matchId); // Save এই tag দিয়ে ম্যাচ চেনে
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.setMargins(dp(16), 0, dp(16), dp(12));
+        card.setLayoutParams(cardLp);
+        card.setBackground(round(Color.WHITE, 18, Color.parseColor("#E2E8F0")));
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+
+        // Top: match label + status
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(chip(label.toUpperCase(Locale.ROOT), color, soft(color)));
+        View sp = new View(this);
+        top.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView status;
+        if (has) {
+            status = chip("Completed", Color.parseColor("#15803D"), Color.parseColor("#DCFCE7"));
+            UiIcons.setStart(status, R.drawable.ic_ui_check_circle, Color.parseColor("#15803D"), 12, 4);
+        } else {
+            status = chip("Pending", Color.parseColor("#B45309"), Color.parseColor("#FEF3C7"));
+            UiIcons.setStart(status, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 12, 4);
+        }
+        top.addView(status);
+        card.addView(top);
+
+        // Teams + scores
+        LinearLayout teams = new LinearLayout(this);
+        teams.setOrientation(LinearLayout.HORIZONTAL);
+        teams.setGravity(Gravity.CENTER_VERTICAL);
+        teams.setPadding(0, dp(14), 0, dp(4));
+        teams.addView(teamBlock(t1, s1, winner == 1, Color.parseColor("#2563EB"), false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView vs = chip("VS", Color.parseColor("#64748B"), Color.parseColor("#F1F5F9"));
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        vlp.setMargins(dp(8), 0, dp(8), 0);
+        teams.addView(vs, vlp);
+        teams.addView(teamBlock(t2, s2, winner == 2, Color.parseColor("#7C3AED"), true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(teams);
+
+        // Result banner
+        if (!txt.trim().isEmpty()) {
+            TextView tvRes = new TextView(this);
+            UiIcons.setInline(tvRes, R.drawable.ic_ui_trophy, Color.parseColor("#15803D"), 14, txt.trim());
+            tvRes.setTextSize(13);
+            tvRes.setTypeface(null, Typeface.BOLD);
+            tvRes.setTextColor(Color.parseColor("#15803D"));
+            tvRes.setGravity(Gravity.CENTER);
+            tvRes.setBackground(round(Color.parseColor("#F0FDF4"), 12, 0));
+            tvRes.setPadding(dp(12), dp(8), dp(12), dp(8));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.setMargins(0, dp(10), 0, 0);
+            card.addView(tvRes, rl);
+        }
+
+        // Man of the Match
+        final LinearLayout momHolder = new LinearLayout(this);
+        momHolder.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ml.setMargins(0, dp(8), 0, 0);
+        card.addView(momHolder, ml);
+        if (has || found != null) fillMom(momHolder, matchId, found);
+        else momHolder.setVisibility(View.GONE);
+
+        // Edit box (inputs) — ফলাফল থাকলে লুকানো, "Edit" চাপলে খোলে
+        final LinearLayout edit = new LinearLayout(this);
+        edit.setOrientation(LinearLayout.VERTICAL);
+        edit.setBackground(round(Color.parseColor("#F8FAFC"), 14, Color.parseColor("#E2E8F0")));
+        edit.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        el.setMargins(0, dp(10), 0, 0);
+        card.addView(edit, el);
+
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.HORIZONTAL);
+        labels.addView(fieldLabel(t1 + " score"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        View gap = new View(this);
+        labels.addView(gap, new LinearLayout.LayoutParams(dp(8), 1));
+        labels.addView(fieldLabel(t2 + " score"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        edit.addView(labels);
+
+        LinearLayout scoresRow = new LinearLayout(this);
+        scoresRow.setOrientation(LinearLayout.HORIZONTAL);
+        EditText etScore1 = createModernInput("150/5 (20)"); etScore1.setTag("etS1");
+        EditText etScore2 = createModernInput("151/4 (18.3)"); etScore2.setTag("etS2");
+        LinearLayout.LayoutParams in1 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        in1.setMargins(0, dp(4), dp(8), 0);
+        LinearLayout.LayoutParams in2 = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        in2.setMargins(0, dp(4), 0, 0);
+        scoresRow.addView(etScore1, in1);
+        scoresRow.addView(etScore2, in2);
+        edit.addView(scoresRow);
+
+        TextView rl2 = fieldLabel("Result");
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMargins(0, dp(10), 0, 0);
+        edit.addView(rl2, rlp);
+        EditText etSummary = createModernInput("e.g. " + (t1.equals("TBD") ? "Team A" : t1) + " won by 5 runs");
+        etSummary.setTag("etRes");
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        sl.setMargins(0, dp(4), 0, 0);
+        edit.addView(etSummary, sl);
+
+        TextView tip = new TextView(this);
+        tip.setText("Add overs in brackets for exact NRR · use \"Tied\" or \"No result\" when needed");
+        tip.setTextSize(11);
+        tip.setTextColor(Color.parseColor("#94A3B8"));
+        tip.setPadding(0, dp(8), 0, 0);
+        edit.addView(tip);
+
+        etScore1.setText(s1);
+        etScore2.setText(s2);
+        etSummary.setText(txt);
+        edit.setVisibility(has ? View.GONE : View.VISIBLE);
+
+        // Actions
+        LinearLayout act = new LinearLayout(this);
+        act.setOrientation(LinearLayout.HORIZONTAL);
+        act.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        al.setMargins(0, dp(12), 0, 0);
+        card.addView(act, al);
+
+        TextView btnSc = actionPill("Scorecard", R.drawable.ic_ui_clipboard,
+                found != null ? Color.parseColor("#0F172A") : Color.parseColor("#94A3B8"));
+        btnSc.setOnClickListener(v -> openDigitalScorecard(found, has));
+        act.addView(btnSc);
+        View sp2 = new View(this);
+        act.addView(sp2, new LinearLayout.LayoutParams(0, 1, 1f));
+        final TextView btnEdit = actionPill(has ? "Edit result" : "Hide", R.drawable.ic_ui_edit, Color.parseColor("#2563EB"));
+        btnEdit.setOnClickListener(v -> {
+            boolean open = edit.getVisibility() != View.VISIBLE;
+            edit.setVisibility(open ? View.VISIBLE : View.GONE);
+            UiIcons.setStart(btnEdit, open ? R.drawable.ic_ui_minus : R.drawable.ic_ui_edit, Color.parseColor("#2563EB"), 14, 6);
+            btnEdit.setText(open ? "Hide" : (has ? "Edit result" : "Enter result"));
+        });
+        if (!has) UiIcons.setStart(btnEdit, R.drawable.ic_ui_minus, Color.parseColor("#2563EB"), 14, 6);
+        act.addView(btnEdit);
+        return card;
+    }
+
+    private void fillMom(LinearLayout holder, String matchId, MatchData found) {
+        holder.removeAllViews();
+        holder.setVisibility(View.VISIBLE);
+        String name, sub = "";
+        boolean manual;
+        if (found != null) {
+            ManOfMatch.Perf p = ManOfMatch.get(this, found);
+            name = p == null ? null : p.name;
+            if (p != null) sub = (p.team == null || p.team.isEmpty() ? "" : p.team + "  ·  ") + p.line();
+            manual = ManOfMatch.isManual(this, found);
+        } else {
+            JSONObject r = null;
+            try { r = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}")).optJSONObject(matchId); } catch (Exception ignored) {}
+            name = r == null ? null : r.optString("mom", "");
+            manual = true;
+        }
+        final String cur = name;
+        holder.addView(MomDialog.row(this, name, sub, manual,
+                v -> MomDialog.show(this, found, matchId, cur, () -> fillMom(holder, matchId, found))));
+    }
+
+    private View teamBlock(String name, String score, boolean winner, int color, boolean right) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(right ? Gravity.END : Gravity.START);
+
+        LinearLayout nr = new LinearLayout(this);
+        nr.setOrientation(LinearLayout.HORIZONTAL);
+        nr.setGravity(Gravity.CENTER_VERTICAL | (right ? Gravity.END : Gravity.START));
+        TextView av = new TextView(this);
+        av.setText(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT));
+        av.setTextSize(13);
+        av.setTypeface(null, Typeface.BOLD);
+        av.setTextColor(color);
+        av.setGravity(Gravity.CENTER);
+        av.setBackground(round(soft(color), 16, 0));
+        LinearLayout.LayoutParams avl = new LinearLayout.LayoutParams(dp(30), dp(30));
+        TextView tn = new TextView(this);
+        tn.setText(name);
+        tn.setTextSize(14);
+        tn.setTypeface(null, Typeface.BOLD);
+        tn.setTextColor(Color.parseColor(winner ? "#15803D" : "#334155"));
+        tn.setMaxLines(2);
+        tn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tn.setGravity(right ? Gravity.END : Gravity.START);
+        if (winner) UiIcons.setStart(tn, R.drawable.ic_ui_trophy, Color.parseColor("#15803D"), 13, 4);
+        LinearLayout.LayoutParams tnl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (right) {
+            tnl.setMarginEnd(dp(8));
+            nr.addView(tn, tnl);
+            nr.addView(av, avl);
+        } else {
+            avl.setMarginEnd(dp(8));
+            nr.addView(av, avl);
+            nr.addView(tn, tnl);
+        }
+        col.addView(nr, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView sc = new TextView(this);
+        boolean hasScore = score != null && !score.trim().isEmpty();
+        sc.setText(hasScore ? score.trim() : "—");
+        sc.setTextSize(hasScore ? 18 : 15);
+        sc.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        sc.setTextColor(Color.parseColor(hasScore ? "#0F172A" : "#CBD5E1"));
+        sc.setGravity(right ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams scl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scl.setMargins(0, dp(4), 0, 0);
+        col.addView(sc, scl);
+        return col;
+    }
+
+    /** ১ = প্রথম দল জিতেছে, ২ = দ্বিতীয়, ০ = জানা নেই/টাই। */
+    private static int winnerSide(String txt, String t1, String t2) {
+        String low = txt == null ? "" : txt.toLowerCase(Locale.ROOT);
+        if (!low.contains("won") && !low.contains("beat")) return 0;
+        int a = t1.isEmpty() ? -1 : low.indexOf(t1.toLowerCase(Locale.ROOT));
+        int b = t2.isEmpty() ? -1 : low.indexOf(t2.toLowerCase(Locale.ROOT));
+        if (a >= 0 && (b < 0 || a < b)) return 1;
+        if (b >= 0) return 2;
+        return 0;
+    }
+
+    private TextView fieldLabel(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(11.5f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(Color.parseColor("#475569"));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private TextView actionPill(String text, int icon, int color) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(12.5f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setBackground(round(Color.parseColor("#F1F5F9"), 20, 0));
+        t.setPadding(dp(12), dp(8), dp(14), dp(8));
+        UiIcons.setStart(t, icon, color, 14, 6);
+        t.setClickable(true);
+        return t;
     }
 
     private EditText createModernInput(String hint) {
         EditText et = new EditText(this);
         et.setHint(hint);
-        et.setTextSize(13);
+        et.setTextSize(14);
+        et.setSingleLine(true);
         et.setPadding(dp(12), 0, dp(12), 0);
-        et.setTextColor(Color.parseColor("#1E293B"));
+        et.setTextColor(Color.parseColor("#0F172A"));
         et.setHintTextColor(Color.parseColor("#94A3B8"));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#F8FAFC"));
-        bg.setCornerRadius(dp(8));
-        bg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
-        et.setBackground(bg);
+        et.setBackground(round(Color.WHITE, 12, Color.parseColor("#E2E8F0")));
         return et;
     }
 
-    private void addTournamentHeader() {
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.parseColor("#0F172A"), Color.parseColor("#1E293B")});
-        bg.setCornerRadius(dp(16));
-        header.setBackground(bg);
-        header.setPadding(dp(20), dp(24), dp(20), dp(24));
+    private void addTournamentHeader(int played, int total) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(round(Color.WHITE, 18, Color.parseColor("#E2E8F0")));
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(16), dp(16), dp(16), dp(8));
-        header.setLayoutParams(lp);
+        lp.setMargins(dp(16), dp(12), dp(16), dp(2));
+        card.setLayoutParams(lp);
 
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         String logoPath = ImageStorageHelper.getTournamentLogoPath(this);
         if (logoPath != null) {
-            ImageView ivLogo = new ImageView(this);
-            LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(dp(56), dp(56));
-            imgLp.setMargins(0, 0, 0, dp(8));
-            ivLogo.setLayoutParams(imgLp);
-            ImageStorageHelper.loadTournamentLogoInto(this, ivLogo, 0);
-            header.addView(ivLogo);
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setBackground(round(Color.parseColor("#F1F5F9"), 14, 0));
+            iv.setClipToOutline(true);
+            ImageStorageHelper.loadTournamentLogoInto(this, iv, 0);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(48), dp(48));
+            il.setMarginEnd(dp(12));
+            row.addView(iv, il);
         } else {
-            TextView tvIcon = new TextView(this);
-            tvIcon.setText("🏆");
-            tvIcon.setTextSize(32);
-            tvIcon.setGravity(Gravity.CENTER);
-            header.addView(tvIcon);
+            View b = UiIcons.badge(this, R.drawable.ic_ui_trophy, Color.parseColor("#D97706"), 48, 24, 14);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(48), dp(48));
+            bl.setMarginEnd(dp(12));
+            row.addView(b, bl);
         }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(tournamentName);
+        name.setTextSize(17);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        name.setTextColor(Color.parseColor("#0F172A"));
+        col.addView(name);
+        TextView sub = new TextView(this);
+        sub.setText(total == 0 ? "No fixtures yet" : played + " of " + total + " matches played");
+        sub.setTextSize(12);
+        sub.setTextColor(Color.parseColor("#64748B"));
+        col.addView(sub);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (total > 0) {
+            int pct = Math.round(played * 100f / total);
+            row.addView(chip(pct + "%", Color.parseColor("#1D4ED8"), Color.parseColor("#DBEAFE")));
+        }
+        card.addView(row);
 
-        TextView tvName = new TextView(this);
-        tvName.setText(tournamentName);
-        tvName.setTextSize(20);
-        tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(Color.WHITE);
-        tvName.setGravity(Gravity.CENTER);
-        header.addView(tvName);
-
-        resultsContainer.addView(header);
+        if (total > 0) {
+            LinearLayout track = new LinearLayout(this);
+            track.setOrientation(LinearLayout.HORIZONTAL);
+            track.setBackground(round(Color.parseColor("#E2E8F0"), 4, 0));
+            View fill = new View(this);
+            fill.setBackground(round(Color.parseColor("#2563EB"), 4, 0));
+            track.setWeightSum(total);
+            track.addView(fill, new LinearLayout.LayoutParams(0, dp(6), Math.max(played, 0)));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
+            tl.setMargins(0, dp(14), 0, 0);
+            card.addView(track, tl);
+        }
+        resultsContainer.addView(card);
     }
 
     private void addChampionCard(String champion) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#F59E0B"), Color.parseColor("#D97706")});
-        bg.setCornerRadius(dp(16));
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor("#F59E0B"), Color.parseColor("#D97706")});
+        bg.setCornerRadius(dp(18));
         card.setBackground(bg);
-        card.setPadding(dp(20), dp(24), dp(20), dp(24));
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(16), dp(16), dp(16), dp(32));
+        lp.setMargins(dp(16), dp(12), dp(16), dp(2));
         card.setLayoutParams(lp);
 
-        TextView icon = new TextView(this); icon.setText("👑"); icon.setTextSize(40); icon.setGravity(Gravity.CENTER);
-        card.addView(icon);
-
-        TextView tvLabel = new TextView(this);
-        tvLabel.setText("CHAMPION");
-        tvLabel.setTextSize(12); tvLabel.setTypeface(null, Typeface.BOLD);
-        tvLabel.setTextColor(Color.parseColor("#FEF3C7")); tvLabel.setGravity(Gravity.CENTER);
-        tvLabel.setLetterSpacing(0.1f);
-        card.addView(tvLabel);
-
-        TextView tvName = new TextView(this);
-        tvName.setText(champion);
-        tvName.setTextSize(26); tvName.setTypeface(null, Typeface.BOLD);
-        tvName.setTextColor(Color.WHITE); tvName.setGravity(Gravity.CENTER);
-        card.addView(tvName);
+        View b = UiIcons.badge(this, R.drawable.ic_ui_crown, Color.WHITE, 52, 28, 16);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(52), dp(52));
+        bl.setMarginEnd(dp(14));
+        card.addView(b, bl);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView l = new TextView(this);
+        l.setText("CHAMPION");
+        l.setTextSize(11);
+        l.setLetterSpacing(0.12f);
+        l.setTypeface(null, Typeface.BOLD);
+        l.setTextColor(Color.parseColor("#FEF3C7"));
+        col.addView(l);
+        TextView n = new TextView(this);
+        n.setText(champion);
+        n.setTextSize(22);
+        n.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        n.setTextColor(Color.WHITE);
+        col.addView(n);
+        card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         resultsContainer.addView(card);
     }
 
     private void addEmptyState() {
-        TextView tv = new TextView(this);
-        tv.setText("📭  No tournament data found.\nSet up fixtures first.");
-        tv.setTextColor(Color.parseColor("#94A3B8")); tv.setTextSize(14);
-        tv.setGravity(Gravity.CENTER); tv.setPadding(0, dp(100), 0, dp(60));
-        resultsContainer.addView(tv);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(32), dp(60), dp(32), dp(40));
+        box.addView(UiIcons.badge(this, R.drawable.ic_ui_calendar, Color.parseColor("#64748B"), 64, 30, 20));
+        TextView t = new TextView(this);
+        t.setText("No fixtures yet");
+        t.setTextSize(17);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(Color.parseColor("#0F172A"));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(14), 0, dp(4));
+        box.addView(t);
+        TextView s = new TextView(this);
+        s.setText("Create fixtures first — results will appear here.");
+        s.setTextSize(13);
+        s.setTextColor(Color.parseColor("#64748B"));
+        s.setGravity(Gravity.CENTER);
+        box.addView(s);
+        resultsContainer.addView(box);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -355,13 +589,29 @@ public class TournamentResultActivity extends Activity {
                 
                 if (etS1 == null) continue;
                 
-                if (!etS1.getText().toString().isEmpty() || !etS2.getText().toString().isEmpty()) {
+                boolean filled = !etS1.getText().toString().trim().isEmpty() || !etS2.getText().toString().trim().isEmpty()
+                        || !etRes.getText().toString().trim().isEmpty();
+                if (!filled) {
+                    // শুধু Man of the Match থাকলে সেটা রেখে দেওয়া
+                    JSONObject old = oldObj.optJSONObject(matchId);
+                    if (old != null && !old.optString("mom", "").isEmpty()) {
+                        JSONObject keep = new JSONObject();
+                        keep.put("mom", old.optString("mom"));
+                        keep.put("mom_manual", old.optBoolean("mom_manual", true));
+                        resultObj.put(matchId, keep);
+                    }
+                    continue;
+                }
+                {
                     JSONObject old = oldObj.optJSONObject(matchId);
                     String ns1 = etS1.getText().toString(), ns2 = etS2.getText().toString();
                     JSONObject d = new JSONObject();
                     if (old != null && ns1.equals(old.optString("s1")) && ns2.equals(old.optString("s2"))) {
                         // স্কোর না বদলালে অ্যাপে রেকর্ড হওয়া ওভার ইত্যাদি অক্ষত থাকে
                         d = new JSONObject(old.toString());
+                    }
+                    if (old != null) {
+                        for (String k : new String[]{"mom", "mom_manual", "team1", "team2"}) if (old.has(k) && !d.has(k)) d.put(k, old.get(k));
                     }
                     d.put("s1",  ns1);
                     d.put("s2",  ns2);
@@ -371,7 +621,7 @@ public class TournamentResultActivity extends Activity {
             }
             resultPrefs.edit().putString("RESULT_DATA", resultObj.toString()).apply();
             automateKnockouts(resultObj);
-            Toast.makeText(this, "✅ Results Saved & Fixtures Updated!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Results saved · fixtures updated", Toast.LENGTH_SHORT).show();
             loadAllMatchesForResults();
         } catch (Exception e) {
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
@@ -384,15 +634,9 @@ public class TournamentResultActivity extends Activity {
     //  এবং ভিন্ন গ্রুপের দল মুখোমুখি হয় (A1 v B2, B1 v A2)।
     // ─────────────────────────────────────────────────────────────────────
     /** অ্যাপে স্কোর করা এই টুর্নামেন্ট ম্যাচটা Match History থেকে খুঁজে Scorecard-এ দেখানো। */
-    private void openDigitalScorecard(String matchId) {
-        MatchData found = null;
-        try {
-            for (MatchData m : DataManager.getAllMatches(this)) {   // newest first
-                if (m != null && m.isTournamentMatch && matchId.equals(m.tournamentMatchId)) { found = m; break; }
-            }
-        } catch (Exception ignored) {}
+    private void openDigitalScorecard(MatchData found, boolean hasResult) {
         if (found == null) {
-            Toast.makeText(this, resultPrefs.getString("RESULT_DATA", "{}").contains("\"" + matchId + "\"")
+            Toast.makeText(this, hasResult
                     ? "Detailed scorecard is only available for matches scored in the app"
                     : "This match hasn't been played yet", Toast.LENGTH_LONG).show();
             return;
@@ -413,7 +657,7 @@ public class TournamentResultActivity extends Activity {
         List<String> winners = new ArrayList<>();
         for (int i = 0; i < matches.length(); i++) {
             String matchId = prefix + i;
-            if (!results.has(matchId)) continue;
+            if (!hasResult(results.optJSONObject(matchId))) continue;
             String txt = results.getJSONObject(matchId).optString("txt", "");
             int s1 = getRuns(results.getJSONObject(matchId).optString("s1", "0"));
             int s2 = getRuns(results.getJSONObject(matchId).optString("s2", "0"));
@@ -505,13 +749,15 @@ public class TournamentResultActivity extends Activity {
             c.drawText(t1, 30, startY, p);
             p.setColor(Color.parseColor("#C62828")); p.setTextSize(10); p.setTextAlign(Paint.Align.CENTER); c.drawText("VS", 297, startY, p);
             p.setColor(Color.parseColor("#1A237E")); p.setTextSize(12); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextAlign(Paint.Align.RIGHT); c.drawText(t2, 565, startY, p);
-            if (results.has(matchId)) {
+            if (hasResult(results.optJSONObject(matchId))) {
                 JSONObject res = results.getJSONObject(matchId);
                 p.setColor(Color.parseColor("#2563EB")); p.setTextSize(11); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)); p.setTextAlign(Paint.Align.LEFT); c.drawText(res.optString("s1","-"), 30, startY + 14, p);
                 p.setTextAlign(Paint.Align.RIGHT); c.drawText(res.optString("s2","-"), 565, startY + 14, p);
                 String txt = res.optString("txt","");
                 if (!txt.isEmpty()) { p.setColor(Color.parseColor("#546E7A")); p.setTextSize(9); p.setTextAlign(Paint.Align.CENTER); c.drawText(txt, 297, startY + 14, p); }
                 startY += 14;
+                String mom = res.optString("mom", "");
+                if (!mom.isEmpty()) { p.setColor(Color.parseColor("#B45309")); p.setTextSize(9); p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextAlign(Paint.Align.CENTER); c.drawText("Man of the Match: " + mom, 297, startY + 14, p); startY += 14; }
             }
             p.setColor(Color.parseColor("#E0E0E0")); p.setStrokeWidth(1); c.drawLine(20, startY + 16, 575, startY + 16, p); startY += 30;
         }

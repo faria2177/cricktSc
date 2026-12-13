@@ -452,6 +452,20 @@ public class MatchHistoryActivity extends Activity {
                 tvResult.setLayoutParams(rLp);
                 tvResult.setPadding(dp(12), dp(9), dp(12), dp(9));
                 card.addView(tvResult);
+
+                // ── Man of the Match (টুর্নামেন্ট ম্যাচ) — অটো বা ম্যানুয়াল ──
+                if (match.isTournamentMatch) {
+                    ManOfMatch.Perf mom = ManOfMatch.get(ctx, match);
+                    boolean manual = ManOfMatch.isManual(ctx, match);
+                    String momSub = mom == null ? "" : ((mom.team == null || mom.team.isEmpty() ? "" : mom.team + "  ·  ") + mom.line());
+                    LinearLayout momRow = MomDialog.row(MatchHistoryActivity.this,
+                            mom == null ? null : mom.name, momSub, manual,
+                            v -> MomDialog.show(MatchHistoryActivity.this, match, match.tournamentMatchId,
+                                    mom == null ? null : mom.name, () -> { if (adapter != null) adapter.notifyDataSetChanged(); }));
+                    LinearLayout.LayoutParams momLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    momLp.setMargins(0, dp(8), 0, dp(2));
+                    card.addView(momRow, momLp);
+                }
             } else if (!completed) {
                 TextView tvResult = new TextView(ctx);
                 UiIcons.setInline(tvResult, R.drawable.ic_ui_clock, Color.parseColor("#B45309"), 15,

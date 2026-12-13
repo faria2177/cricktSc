@@ -806,208 +806,224 @@ public class FixturesActivity extends Activity {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // 📝 MANUAL FIXTURES DIALOG
+    // 📝 MANUAL FIXTURES DIALOG — পর্যায়ভিত্তিক ট্যাব, দল বাছাই, তারিখ, যোগ/বাদ
     // ═══════════════════════════════════════════════════════════════════════
+    private static final String[] MF_KEYS   = {"MatchesGroup", "MatchesQF", "MatchesSF", "MatchesFinal"};
+    private static final String[] MF_TABS   = {"Group", "Quarter", "Semi", "Final"};
+    private static final String[] MF_LABEL  = {"Match", "QF", "SF", "Final"};
+    private static final String[] MF_COLORS = {"#2563EB", "#0891B2", "#EA580C", "#D97706"};
+
+    /** ম্যানুয়াল ফিক্সচারের একটি সারি। base = আগের ম্যাচের JSON (তারিখ ইত্যাদি রাখার জন্য)। */
+    private static class ManualRow {
+        Spinner a, b;
+        JSONObject base;
+        String date = "";
+        View card;
+        TextView number;
+    }
+
+    private GradientDrawable mfRound(int color, float r, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp((int) r));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
+
     private void showManualFixturesDialog() {
-        List<String> teams = collectAllTeams();
-        if (teams.size() < 2) {
+        JSONObject mainObjTmp;
+        try { mainObjTmp = new JSONObject(prefs.getString("ALL_DATA", "{}")); } catch (Exception e) { mainObjTmp = new JSONObject(); }
+        final List<String> canonical = canonicalTeams(mainObjTmp);
+        if (canonical.size() < 3) {
             Toast.makeText(this, "Please add at least 2 teams in groups first!", Toast.LENGTH_LONG).show();
             return;
         }
+        final JSONObject mainObjStart = mainObjTmp;
+        // teamOptions[i] == canonical[i] (index 0 = placeholder) — তাই সেভ করা team*_idx সরাসরি মেলে
+        final List<String> teamOptions = new ArrayList<>(canonical);
+        teamOptions.set(0, "Select team");
 
-        Dialog dialog = new Dialog(this);
+        final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCancelable(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE); rootBg.setCornerRadius(dp(20));
-        root.setBackground(rootBg);
+        root.setBackground(mfRound(Color.parseColor("#F8FAFC"), 22, 0));
 
-        // Header
+        // ── Header ──
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(dp(20), dp(22), dp(20), dp(18));
-        GradientDrawable hBg = new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        hBg.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
-        header.setBackground(hBg);
+        GradientDrawable hb = new GradientDrawable();
+        hb.setColor(Color.WHITE);
+        hb.setCornerRadii(new float[]{dp(22), dp(22), dp(22), dp(22), 0, 0, 0, 0});
+        header.setBackground(hb);
+        header.setPadding(dp(18), dp(18), dp(18), dp(12));
 
-        TextView tvIcon = new TextView(this); UiIcons.setInline(tvIcon, R.drawable.ic_ui_edit, Color.parseColor("#7C3AED"), 20, "");
-        tvIcon.setTextSize(32); tvIcon.setGravity(Gravity.CENTER);
-        header.addView(tvIcon);
-        TextView tvTitle = new TextView(this); tvTitle.setText("Manual Fixtures");
-        tvTitle.setTextSize(18); tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.WHITE); tvTitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, dp(6), 0, 0); tvTitle.setLayoutParams(tlp);
-        header.addView(tvTitle);
-        TextView tvSub = new TextView(this); tvSub.setText(teams.size() + " teams available");
-        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#BFDBFE")); tvSub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMargins(0, dp(3), 0, 0); tvSub.setLayoutParams(slp);
-        header.addView(tvSub);
+        LinearLayout hRow = new LinearLayout(this);
+        hRow.setOrientation(LinearLayout.HORIZONTAL);
+        hRow.setGravity(Gravity.CENTER_VERTICAL);
+        View hBadge = UiIcons.badge(this, R.drawable.ic_ui_edit, Color.parseColor("#2563EB"), 42, 20, 13);
+        LinearLayout.LayoutParams hbl = new LinearLayout.LayoutParams(dp(42), dp(42));
+        hbl.setMarginEnd(dp(12));
+        hRow.addView(hBadge, hbl);
+        LinearLayout hCol = new LinearLayout(this);
+        hCol.setOrientation(LinearLayout.VERTICAL);
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("Manual Fixtures");
+        tvTitle.setTextSize(18);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvTitle.setTextColor(Color.parseColor("#0F172A"));
+        hCol.addView(tvTitle);
+        TextView tvSub = new TextView(this);
+        tvSub.setText((canonical.size() - 1) + " teams · choose both teams for each match");
+        tvSub.setTextSize(12);
+        tvSub.setTextColor(Color.parseColor("#64748B"));
+        hCol.addView(tvSub);
+        hRow.addView(hCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(hRow);
+
+        // Stage tabs (segmented)
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setBackground(mfRound(Color.parseColor("#F1F5F9"), 12, 0));
+        tabs.setPadding(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tabsLp.setMargins(0, dp(14), 0, 0);
+        header.addView(tabs, tabsLp);
         root.addView(header);
 
-        // Body — scrollable
+        View hDiv = new View(this);
+        hDiv.setBackgroundColor(Color.parseColor("#E2E8F0"));
+        root.addView(hDiv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        // ── Body ──
+        final LinearLayout[] stageBodies = new LinearLayout[4];
+        final List<List<ManualRow>> rows = new ArrayList<>();
+        final TextView[] tabViews = new TextView[4];
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(14), dp(16), dp(8));
+        body.setPadding(dp(14), dp(14), dp(14), dp(14));
 
-        // Build Spinner adapter (team names) — index 0 = "Select Team" placeholder
-        final List<String> teamOptions = new ArrayList<>();
-        teamOptions.add("— Select Team —");
-        teamOptions.addAll(teams);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, teamOptions);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        for (int k = 0; k < 4; k++) {
+            final int stage = k;
+            final int color = Color.parseColor(MF_COLORS[k]);
+            final List<ManualRow> list = new ArrayList<>();
+            rows.add(list);
 
-        // Load existing fixture data
-        JSONArray existingGroup = new JSONArray();
-        JSONArray existingQF    = new JSONArray();
-        JSONArray existingSF    = new JSONArray();
-        JSONArray existingFinal = new JSONArray();
-        try {
-            JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
-            existingGroup = mainObj.optJSONArray("MatchesGroup") != null ? mainObj.optJSONArray("MatchesGroup") : new JSONArray();
-            existingQF    = mainObj.optJSONArray("MatchesQF")    != null ? mainObj.optJSONArray("MatchesQF")    : new JSONArray();
-            existingSF    = mainObj.optJSONArray("MatchesSF")    != null ? mainObj.optJSONArray("MatchesSF")    : new JSONArray();
-            existingFinal = mainObj.optJSONArray("MatchesFinal") != null ? mainObj.optJSONArray("MatchesFinal") : new JSONArray();
-        } catch (Exception ignored) {}
+            LinearLayout sb = new LinearLayout(this);
+            sb.setOrientation(LinearLayout.VERTICAL);
+            stageBodies[k] = sb;
+            final LinearLayout container = new LinearLayout(this);
+            container.setOrientation(LinearLayout.VERTICAL);
+            sb.addView(container);
 
-        // Holders for spinners per stage
-        final List<Spinner[]> groupSpinners = new ArrayList<>();
-        final List<Spinner[]> qfSpinners    = new ArrayList<>();
-        final List<Spinner[]> sfSpinners    = new ArrayList<>();
-        final List<Spinner[]> finalSpinners = new ArrayList<>();
-
-        // ── GROUP STAGE section ──────────────────────────────────────────
-        addManualSectionHeader(body, "GROUP STAGE", "#1D4ED8");
-        int grpCount = Math.max(existingGroup.length(), 4);
-        final int[] grpMatchCount = {grpCount};
-        final LinearLayout grpContainer = new LinearLayout(this);
-        grpContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(grpContainer);
-
-        // populate existing group matches
-        try {
-            for (int i = 0; i < existingGroup.length(); i++) {
-                JSONObject m = existingGroup.getJSONObject(i);
-                int t1 = m.optInt("team1_idx", 0);
-                int t2 = m.optInt("team2_idx", 0);
-                Spinner[] row = addManualMatchRow(grpContainer, adapter, "Group Match " + (i + 1), t1, t2);
-                groupSpinners.add(row);
+            JSONArray existing = mainObjStart.optJSONArray(MF_KEYS[k]);
+            if (existing != null) {
+                for (int i = 0; i < existing.length(); i++) {
+                    JSONObject m = existing.optJSONObject(i);
+                    if (m == null) continue;
+                    addManualRow(container, list, teamOptions, stage, color, m);
+                }
             }
-        } catch (Exception ignored) {}
+            if (list.isEmpty() && stage == 0) addManualRow(container, list, teamOptions, stage, color, null);
 
-        // "Add Match" button for group
-        Button btnAddGroup2 = makeAddMatchBtn("＋  Add Group Match");
-        btnAddGroup2.setOnClickListener(v -> {
-            Spinner[] row = addManualMatchRow(grpContainer, adapter, "Group Match " + (groupSpinners.size() + 1), 0, 0);
-            groupSpinners.add(row);
-        });
-        LinearLayout.LayoutParams addGrpLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
-        addGrpLp.setMargins(0, dp(4), 0, dp(14)); btnAddGroup2.setLayoutParams(addGrpLp);
-        body.addView(btnAddGroup2);
+            TextView add = new TextView(this);
+            add.setText(stage == 3 ? "Add final" : "Add " + (stage == 0 ? "group match" : MF_LABEL[stage] + " match"));
+            add.setTextSize(13);
+            add.setTypeface(null, Typeface.BOLD);
+            add.setTextColor(color);
+            add.setGravity(Gravity.CENTER);
+            add.setBackground(mfRound(Color.WHITE, 14, (color & 0x00FFFFFF) | 0x66000000));
+            UiIcons.setStart(add, R.drawable.ic_ui_plus, color, 15, 6);
+            add.setPadding(dp(12), dp(12), dp(12), dp(12));
+            add.setOnClickListener(v -> {
+                addManualRow(container, list, teamOptions, stage, color, null);
+                updateManualTabs(tabViews, rows, stageBodies);
+            });
+            LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            al.setMargins(0, dp(2), 0, 0);
+            sb.addView(add, al);
 
-        // ── QUARTER FINALS section ───────────────────────────────────────
-        addManualSectionHeader(body, "QUARTER FINALS", "#0891B2");
-        final LinearLayout qfContainer = new LinearLayout(this);
-        qfContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(qfContainer);
-        try {
-            for (int i = 0; i < existingQF.length(); i++) {
-                JSONObject m = existingQF.getJSONObject(i);
-                Spinner[] row = addManualMatchRow(qfContainer, adapter, "QF " + (i + 1), m.optInt("team1_idx", 0), m.optInt("team2_idx", 0));
-                qfSpinners.add(row);
-            }
-        } catch (Exception ignored) {}
-        Button btnAddQF = makeAddMatchBtn("＋  Add QF Match");
-        btnAddQF.setOnClickListener(v -> {
-            Spinner[] row = addManualMatchRow(qfContainer, adapter, "QF " + (qfSpinners.size() + 1), 0, 0);
-            qfSpinners.add(row);
-        });
-        LinearLayout.LayoutParams addQFLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
-        addQFLp.setMargins(0, dp(4), 0, dp(14)); btnAddQF.setLayoutParams(addQFLp);
-        body.addView(btnAddQF);
+            body.addView(sb);
 
-        // ── SEMI FINALS section ──────────────────────────────────────────
-        addManualSectionHeader(body, "SEMI FINALS", "#EA580C");
-        final LinearLayout sfContainer = new LinearLayout(this);
-        sfContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(sfContainer);
-        try {
-            for (int i = 0; i < existingSF.length(); i++) {
-                JSONObject m = existingSF.getJSONObject(i);
-                Spinner[] row = addManualMatchRow(sfContainer, adapter, "SF " + (i + 1), m.optInt("team1_idx", 0), m.optInt("team2_idx", 0));
-                sfSpinners.add(row);
-            }
-        } catch (Exception ignored) {}
-        Button btnAddSF = makeAddMatchBtn("＋  Add SF Match");
-        btnAddSF.setOnClickListener(v -> {
-            Spinner[] row = addManualMatchRow(sfContainer, adapter, "SF " + (sfSpinners.size() + 1), 0, 0);
-            sfSpinners.add(row);
-        });
-        LinearLayout.LayoutParams addSFLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
-        addSFLp.setMargins(0, dp(4), 0, dp(14)); btnAddSF.setLayoutParams(addSFLp);
-        body.addView(btnAddSF);
-
-        // ── FINAL section ────────────────────────────────────────────────
-        addManualSectionHeader(body, "FINAL", "#D97706");
-        final LinearLayout finalContainer = new LinearLayout(this);
-        finalContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(finalContainer);
-        try {
-            for (int i = 0; i < existingFinal.length(); i++) {
-                JSONObject m = existingFinal.getJSONObject(i);
-                Spinner[] row = addManualMatchRow(finalContainer, adapter, "Final", m.optInt("team1_idx", 0), m.optInt("team2_idx", 0));
-                finalSpinners.add(row);
-            }
-        } catch (Exception ignored) {}
-        if (existingFinal.length() == 0) {
-            Spinner[] row = addManualMatchRow(finalContainer, adapter, "Final", 0, 0);
-            finalSpinners.add(row);
+            TextView tab = new TextView(this);
+            tab.setGravity(Gravity.CENTER);
+            tab.setTextSize(12.5f);
+            tab.setTypeface(null, Typeface.BOLD);
+            tab.setPadding(0, dp(8), 0, dp(8));
+            tab.setOnClickListener(v -> {
+                for (int j = 0; j < 4; j++) stageBodies[j].setVisibility(j == stage ? View.VISIBLE : View.GONE);
+                updateManualTabs(tabViews, rows, stageBodies);
+            });
+            tabViews[k] = tab;
+            tabs.addView(tab, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
+        for (int j = 0; j < 4; j++) stageBodies[j].setVisibility(j == 0 ? View.VISIBLE : View.GONE);
+        updateManualTabs(tabViews, rows, stageBodies);
 
         ScrollView sv = new ScrollView(this);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.addView(body);
-        LinearLayout.LayoutParams svLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        sv.setLayoutParams(svLp);
-        root.addView(sv);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Save / Cancel
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.setPadding(dp(16), dp(12), dp(16), dp(16));
+        // ── Footer ──
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.HORIZONTAL);
+        GradientDrawable fb = new GradientDrawable();
+        fb.setColor(Color.WHITE);
+        fb.setCornerRadii(new float[]{0, 0, 0, 0, dp(22), dp(22), dp(22), dp(22)});
+        footer.setBackground(fb);
+        footer.setPadding(dp(16), dp(12), dp(16), dp(16));
 
-        Button btnCancel = new Button(this); btnCancel.setText("Cancel"); btnCancel.setAllCaps(false);
-        btnCancel.setTextColor(Color.parseColor("#64748B"));
-        GradientDrawable cancelBg = new GradientDrawable();
-        cancelBg.setColor(Color.parseColor("#F1F5F9")); cancelBg.setCornerRadius(dp(10));
-        btnCancel.setBackground(cancelBg);
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        cancelLp.setMargins(0, 0, dp(8), 0); btnCancel.setLayoutParams(cancelLp);
+        TextView btnCancel = new TextView(this);
+        btnCancel.setText("Cancel");
+        btnCancel.setGravity(Gravity.CENTER);
+        btnCancel.setTextSize(14);
+        btnCancel.setTypeface(null, Typeface.BOLD);
+        btnCancel.setTextColor(Color.parseColor("#334155"));
+        btnCancel.setBackground(mfRound(Color.parseColor("#F1F5F9"), 14, 0));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        cl.setMarginEnd(dp(10));
+        footer.addView(btnCancel, cl);
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
-        Button btnSave2 = new Button(this); btnSave2.setText("Save Fixtures"); btnSave2.setAllCaps(false);
-        btnSave2.setTextColor(Color.WHITE); btnSave2.setTypeface(null, Typeface.BOLD);
-        GradientDrawable saveBg2 = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        saveBg2.setCornerRadius(dp(10)); btnSave2.setBackground(saveBg2);
-        btnSave2.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1.5f));
+        TextView btnSave2 = new TextView(this);
+        btnSave2.setText("Save fixtures");
+        btnSave2.setGravity(Gravity.CENTER);
+        btnSave2.setTextSize(14);
+        btnSave2.setTypeface(null, Typeface.BOLD);
+        btnSave2.setTextColor(Color.WHITE);
+        btnSave2.setBackground(mfRound(Color.parseColor("#2563EB"), 14, 0));
+        UiIcons.setStart(btnSave2, R.drawable.ic_ui_check, Color.WHITE, 16, 6);
+        footer.addView(btnSave2, new LinearLayout.LayoutParams(0, dp(48), 1.4f));
+        root.addView(footer);
+
         btnSave2.setOnClickListener(v -> {
+            // একই দল দুই পাশে থাকলে আটকানো
+            for (int k = 0; k < 4; k++) {
+                for (ManualRow r : rows.get(k)) {
+                    int x = r.a.getSelectedItemPosition(), y = r.b.getSelectedItemPosition();
+                    if (x > 0 && x == y) {
+                        for (int j = 0; j < 4; j++) stageBodies[j].setVisibility(j == k ? View.VISIBLE : View.GONE);
+                        updateManualTabs(tabViews, rows, stageBodies);
+                        r.card.setBackground(mfRound(Color.parseColor("#FEF2F2"), 16, Color.parseColor("#FCA5A5")));
+                        Toast.makeText(this, "A team can't play itself — fix the highlighted match", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                }
+            }
             try {
                 JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
-                mainObj.put("MatchesGroup", buildMatchArray(groupSpinners, teamOptions));
-                mainObj.put("MatchesQF",    buildMatchArray(qfSpinners,    teamOptions));
-                mainObj.put("MatchesSF",    buildMatchArray(sfSpinners,    teamOptions));
-                mainObj.put("MatchesFinal", buildMatchArray(finalSpinners, teamOptions));
-                reindexMatches(mainObj, teamOptions, null, null);
+                int total = 0;
+                for (int k = 0; k < 4; k++) {
+                    JSONArray arr = buildManualArray(rows.get(k), teamOptions);
+                    mainObj.put(MF_KEYS[k], arr);
+                    total += arr.length();
+                }
+                reindexMatches(mainObj, canonical, null, null);
                 prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-                int total = groupSpinners.size() + qfSpinners.size() + sfSpinners.size() + finalSpinners.size();
-                Toast.makeText(this, total + " fixtures saved", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, total + " fixture" + (total == 1 ? "" : "s") + " saved", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
                 loadExistingData();
             } catch (Exception e) {
@@ -1015,125 +1031,178 @@ public class FixturesActivity extends Activity {
             }
         });
 
-        btnRow.addView(btnCancel); btnRow.addView(btnSave2);
-        root.addView(btnRow);
-
         dialog.setContentView(root);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             dialog.getWindow().setLayout(
-                (int)(getResources().getDisplayMetrics().widthPixels * 0.95f),
-                (int)(getResources().getDisplayMetrics().heightPixels * 0.88f));
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.95f),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.88f));
         }
         dialog.show();
     }
 
-    private void addManualSectionHeader(LinearLayout parent, String label, String colorHex) {
-        TextView tv = new TextView(this); tv.setText(label);
-        tv.setTextSize(11); tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor(colorHex));
-        tv.setLetterSpacing(0.06f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(4), 0, dp(8)); tv.setLayoutParams(lp);
-        parent.addView(tv);
+    private void updateManualTabs(TextView[] tabs, List<List<ManualRow>> rows, LinearLayout[] bodies) {
+        for (int k = 0; k < tabs.length; k++) {
+            boolean on = bodies[k].getVisibility() == View.VISIBLE;
+            int n = rows.get(k).size();
+            tabs[k].setText(MF_TABS[k] + (n > 0 ? "  " + n : ""));
+            tabs[k].setTextColor(on ? Color.parseColor(MF_COLORS[k]) : Color.parseColor("#64748B"));
+            tabs[k].setBackground(on ? mfRound(Color.WHITE, 10, 0) : null);
+            tabs[k].setElevation(on ? dp(1) : 0);
+        }
+        for (int k = 0; k < rows.size(); k++) {
+            List<ManualRow> l = rows.get(k);
+            for (int i = 0; i < l.size(); i++) l.get(i).number.setText(String.valueOf(i + 1));
+        }
     }
 
-    private Spinner[] addManualMatchRow(LinearLayout container, ArrayAdapter<String> adapter, String label, int t1Idx, int t2Idx) {
+    private void addManualRow(LinearLayout container, List<ManualRow> list, List<String> teamOptions,
+                              int stage, int color, JSONObject base) {
+        final ManualRow row = new ManualRow();
+        row.base = base;
+        String d0 = base == null ? "" : base.optString("date", "");
+        row.date = (d0.equalsIgnoreCase("TBD") || d0.equalsIgnoreCase("TBC")) ? "" : d0;
+
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.WHITE);
-        cardBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
-        cardBg.setCornerRadius(dp(10)); card.setBackground(cardBg);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.setMargins(0, 0, 0, dp(8)); card.setLayoutParams(cardLp);
+        card.setBackground(mfRound(Color.WHITE, 16, Color.parseColor("#E2E8F0")));
+        card.setPadding(dp(12), dp(10), dp(10), dp(10));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.setMargins(0, 0, 0, dp(10));
+        card.setLayoutParams(cl);
+        row.card = card;
 
-        // Match label
-        TextView tvLabel = new TextView(this); tvLabel.setText(label);
-        tvLabel.setTextSize(11); tvLabel.setTypeface(null, Typeface.BOLD);
-        tvLabel.setTextColor(Color.parseColor("#94A3B8"));
-        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lblLp.setMargins(0, 0, 0, dp(6)); tvLabel.setLayoutParams(lblLp);
-        card.addView(tvLabel);
+        // top line: number + label + date + delete
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView num = new TextView(this);
+        num.setTextSize(11.5f);
+        num.setTypeface(null, Typeface.BOLD);
+        num.setTextColor(color);
+        num.setGravity(Gravity.CENTER);
+        num.setBackground(mfRound((color & 0x00FFFFFF) | 0x1F000000, 12, 0));
+        row.number = num;
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(24), dp(24));
+        nl.setMarginEnd(dp(8));
+        top.addView(num, nl);
+        TextView lbl = new TextView(this);
+        lbl.setText(stage == 0 ? "Group match" : stage == 1 ? "Quarter final" : stage == 2 ? "Semi final" : "Final");
+        lbl.setTextSize(12);
+        lbl.setTypeface(null, Typeface.BOLD);
+        lbl.setTextColor(Color.parseColor("#64748B"));
+        top.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Team vs Team row
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView dateChip = new TextView(this);
+        dateChip.setTextSize(11.5f);
+        dateChip.setTypeface(null, Typeface.BOLD);
+        dateChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        dateChip.setGravity(Gravity.CENTER_VERTICAL);
+        Runnable paintDate = () -> {
+            boolean has = !row.date.isEmpty();
+            dateChip.setText(has ? row.date : "Set date");
+            int c = Color.parseColor(has ? "#1D4ED8" : "#64748B");
+            dateChip.setTextColor(c);
+            dateChip.setBackground(mfRound(Color.parseColor(has ? "#DBEAFE" : "#F1F5F9"), 20, 0));
+            UiIcons.setStart(dateChip, R.drawable.ic_ui_calendar, c, 12, 4);
+        };
+        paintDate.run();
+        dateChip.setOnClickListener(v -> {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            android.app.DatePickerDialog picker = new android.app.DatePickerDialog(this, (view, y, m, d) -> {
+                java.util.Calendar sel = java.util.Calendar.getInstance();
+                sel.set(y, m, d);
+                row.date = new java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.US).format(sel.getTime());
+                paintDate.run();
+            }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH));
+            picker.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "No date", (di, w) -> { row.date = ""; paintDate.run(); });
+            picker.show();
+        });
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dl.setMarginEnd(dp(6));
+        top.addView(dateChip, dl);
 
-        Spinner sp1 = new Spinner(this);
-        sp1.setAdapter(adapter);
-        // Adjust selection — allTeams has "Select Team" at 0, but our teamOptions also does
-        // t1Idx in saved data is based on allTeams list (which starts with "Select Team")
-        // so offset is same — just clamp
-        int sel1 = (t1Idx >= 0 && t1Idx < adapter.getCount()) ? t1Idx : 0;
-        int sel2 = (t2Idx >= 0 && t2Idx < adapter.getCount()) ? t2Idx : 0;
-        sp1.setSelection(sel1);
-        sp1.setLayoutParams(new LinearLayout.LayoutParams(0, dp(42), 1f));
+        ImageView del = new ImageView(this);
+        del.setImageResource(R.drawable.ic_ui_trash);
+        del.setColorFilter(Color.parseColor("#DC2626"));
+        del.setBackground(mfRound(Color.parseColor("#FEF2F2"), 10, 0));
+        del.setPadding(dp(7), dp(7), dp(7), dp(7));
+        del.setContentDescription("Remove match");
+        top.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        card.addView(top);
 
-        TextView tvVs = new TextView(this); tvVs.setText("vs");
-        tvVs.setTextSize(12); tvVs.setTypeface(null, Typeface.BOLD);
-        tvVs.setTextColor(Color.parseColor("#94A3B8")); tvVs.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams vsLp = new LinearLayout.LayoutParams(dp(32), ViewGroup.LayoutParams.WRAP_CONTENT);
-        tvVs.setLayoutParams(vsLp);
+        // teams line
+        LinearLayout teams = new LinearLayout(this);
+        teams.setOrientation(LinearLayout.HORIZONTAL);
+        teams.setGravity(Gravity.CENTER_VERTICAL);
+        int i1 = base == null ? 0 : base.optInt("team1_idx", 0);
+        int i2 = base == null ? 0 : base.optInt("team2_idx", 0);
+        row.a = teamSpinner(teamOptions, i1);
+        row.b = teamSpinner(teamOptions, i2);
+        teams.addView(row.a, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        TextView vs = new TextView(this);
+        vs.setText("VS");
+        vs.setTextSize(10.5f);
+        vs.setTypeface(null, Typeface.BOLD);
+        vs.setTextColor(Color.parseColor("#64748B"));
+        vs.setGravity(Gravity.CENTER);
+        teams.addView(vs, new LinearLayout.LayoutParams(dp(34), ViewGroup.LayoutParams.WRAP_CONTENT));
+        teams.addView(row.b, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.setMargins(0, dp(10), 0, 0);
+        card.addView(teams, tl);
 
-        Spinner sp2 = new Spinner(this);
-        sp2.setAdapter(adapter);
-        sp2.setSelection(sel2);
-        sp2.setLayoutParams(new LinearLayout.LayoutParams(0, dp(42), 1f));
+        del.setOnClickListener(v -> {
+            container.removeView(card);
+            list.remove(row);
+            for (int i = 0; i < list.size(); i++) list.get(i).number.setText(String.valueOf(i + 1));
+        });
 
-        // Delete button
-        Button btnDel = new Button(this);
-        btnDel.setText("✕");
-        btnDel.setTextColor(Color.parseColor("#FFFFFF"));
-        btnDel.setTextSize(13);
-        GradientDrawable delBg = new GradientDrawable();
-        delBg.setColor(Color.parseColor("#EF5350"));
-        delBg.setCornerRadius(dp(8));
-        btnDel.setBackground(delBg);
-        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(dp(38), dp(42));
-        delLp.setMargins(dp(6), 0, 0, 0);
-        btnDel.setLayoutParams(delLp);
-        btnDel.setPadding(0, 0, 0, 0);
-
-        final LinearLayout cardRef = card;
-        btnDel.setOnClickListener(v -> container.removeView(cardRef));
-
-        row.addView(sp1); row.addView(tvVs); row.addView(sp2); row.addView(btnDel);
-        card.addView(row);
         container.addView(card);
-        return new Spinner[]{sp1, sp2};
+        list.add(row);
+        num.setText(String.valueOf(list.size()));
     }
 
-    private Button makeAddMatchBtn(String label) {
-        Button btn = new Button(this); btn.setText(label); btn.setAllCaps(false);
-        btn.setTextColor(Color.parseColor("#1D4ED8")); btn.setTextSize(12);
-        btn.setTypeface(null, Typeface.BOLD);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#F0FDF4"));
-        bg.setStroke(dp(1), Color.parseColor("#86EFAC")); bg.setCornerRadius(dp(10));
-        btn.setBackground(bg);
-        return btn;
+    private Spinner teamSpinner(List<String> options, int sel) {
+        ArrayAdapter<String> ad = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
+            @Override public View getView(int pos, View cv, ViewGroup parent) {
+                TextView t = (TextView) super.getView(pos, cv, parent);
+                t.setTextSize(13.5f);
+                t.setTypeface(null, pos == 0 ? Typeface.NORMAL : Typeface.BOLD);
+                t.setTextColor(Color.parseColor(pos == 0 ? "#94A3B8" : "#0F172A"));
+                t.setSingleLine(true);
+                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t.setPadding(dp(12), 0, dp(4), 0);
+                return t;
+            }
+            @Override public View getDropDownView(int pos, View cv, ViewGroup parent) {
+                TextView t = (TextView) super.getDropDownView(pos, cv, parent);
+                t.setTextSize(14);
+                t.setTextColor(Color.parseColor(pos == 0 ? "#94A3B8" : "#0F172A"));
+                t.setPadding(dp(16), dp(12), dp(16), dp(12));
+                return t;
+            }
+        };
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        Spinner sp = new Spinner(this);
+        sp.setAdapter(ad);
+        sp.setBackground(mfRound(Color.parseColor("#F8FAFC"), 12, Color.parseColor("#E2E8F0")));
+        sp.setSelection(sel >= 0 && sel < options.size() ? sel : 0);
+        return sp;
     }
 
-    private JSONArray buildMatchArray(List<Spinner[]> spinners, List<String> teamOptions) throws Exception {
+    private JSONArray buildManualArray(List<ManualRow> list, List<String> teamOptions) throws Exception {
         JSONArray arr = new JSONArray();
-        for (Spinner[] pair : spinners) {
-            int t1 = pair[0].getSelectedItemPosition();
-            int t2 = pair[1].getSelectedItemPosition();
-            if (t1 == 0 && t2 == 0) continue; // both placeholder — skip
-            JSONObject m = new JSONObject();
-            // Convert from teamOptions index to allTeams index
-            // teamOptions[0]="— Select Team —", teamOptions[1..n]=teams
-            // allTeams[0]="Select Team", allTeams[1..n]=teams → same offset
+        for (ManualRow r : list) {
+            int t1 = r.a.getSelectedItemPosition();
+            int t2 = r.b.getSelectedItemPosition();
+            if (t1 == 0 && t2 == 0) continue; // দুটোই খালি — বাদ
+            JSONObject m = r.base != null ? new JSONObject(r.base.toString()) : new JSONObject();
             m.put("team1_idx", t1);
             m.put("team2_idx", t2);
-            m.put("date", "TBD");
+            m.put("team1", t1 > 0 ? teamOptions.get(t1) : "");
+            m.put("team2", t2 > 0 ? teamOptions.get(t2) : "");
+            m.put("date", r.date.isEmpty() ? "TBD" : r.date);
             arr.put(m);
         }
         return arr;

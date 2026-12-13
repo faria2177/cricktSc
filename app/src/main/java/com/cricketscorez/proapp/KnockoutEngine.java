@@ -52,7 +52,7 @@ public final class KnockoutEngine {
         JSONArray groups = mainObj.optJSONArray("DynamicGroups");
         if (groupMatches != null && groupMatches.length() > 0 && groups != null && groups.length() > 0) {
             boolean allDone = true;
-            for (int i = 0; i < groupMatches.length(); i++) if (!resultData.has("GroupMatch_" + i)) { allDone = false; break; }
+            for (int i = 0; i < groupMatches.length(); i++) if (!played(resultData.optJSONObject("GroupMatch_" + i))) { allDone = false; break; }
 
             JSONArray target = (qf != null && qf.length() > 0) ? qf : (sf != null && sf.length() > 0) ? sf : fin;
             if (allDone && target != null && target.length() > 0 && isAllEmpty(target)) {
@@ -63,7 +63,7 @@ public final class KnockoutEngine {
                     if (teamsArr != null) for (int t = 0; t < teamsArr.length(); t++) st.add(new Stat(teamsArr.getString(t)));
                     for (int i = 0; i < groupMatches.length(); i++) {
                         JSONObject r = resultData.optJSONObject("GroupMatch_" + i);
-                        if (r == null) continue;
+                        if (!played(r)) continue;
                         String n1 = teamAt(allTeams, groupMatches.getJSONObject(i).optInt("team1_idx", 0));
                         String n2 = teamAt(allTeams, groupMatches.getJSONObject(i).optInt("team2_idx", 0));
                         int s1 = getRuns(r.optString("s1", "0")), s2 = getRuns(r.optString("s2", "0"));
@@ -123,6 +123,12 @@ public final class KnockoutEngine {
         return true;
     }
 
+    /** ম্যাচের ফলাফল আছে কিনা (শুধু Man of the Match থাকলে খেলা হয়নি ধরা হয়)। */
+    static boolean played(JSONObject r) {
+        return r != null && (!r.optString("s1", "").trim().isEmpty()
+                || !r.optString("s2", "").trim().isEmpty() || !r.optString("txt", "").trim().isEmpty());
+    }
+
     /** ফলাফলের লেখা থেকে বিজয়ী; tie হলে null। */
     private static String winnerFromText(String txt, String n1, String n2, int s1, int s2) {
         if (txt != null && txt.contains(" won ")) return txt.substring(0, txt.indexOf(" won ")).trim();
@@ -134,7 +140,7 @@ public final class KnockoutEngine {
     private static void advanceWinners(List<String> allTeams, JSONArray from, String prefix, JSONArray to, JSONObject results) throws Exception {
         for (int i = 0; i < from.length(); i++) {
             JSONObject r = results.optJSONObject(prefix + i);
-            if (r == null) continue;
+            if (!played(r)) continue;
             JSONObject m = from.getJSONObject(i);
             String n1 = teamAt(allTeams, m.optInt("team1_idx", 0)), n2 = teamAt(allTeams, m.optInt("team2_idx", 0));
             String w = winnerFromText(r.optString("txt", ""), n1, n2,

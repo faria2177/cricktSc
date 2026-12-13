@@ -691,6 +691,17 @@ public class MainActivity extends Activity {
             mRes.put("txt", matchData.matchStatus);
             mRes.put("team1", matchData.team1Name);
             mRes.put("team2", matchData.team2Name);
+            // Man of the Match — আগে ম্যানুয়ালি দেওয়া থাকলে সেটা, নইলে অটো
+            JSONObject prevRes = resObj.optJSONObject(matchData.tournamentMatchId);
+            if (prevRes != null && prevRes.optBoolean("mom_manual", false) && !prevRes.optString("mom", "").isEmpty()) {
+                mRes.put("mom", prevRes.optString("mom"));
+                mRes.put("mom_manual", true);
+            } else {
+                try {
+                    ManOfMatch.Perf mom = ManOfMatch.get(this, matchData);
+                    if (mom != null) { mRes.put("mom", mom.name); mRes.put("mom_manual", ManOfMatch.isManual(this, matchData)); }
+                } catch (Exception ignored) {}
+            }
             resObj.put(matchData.tournamentMatchId, mRes);
             resPrefs.edit().putString("RESULT_DATA", resObj.toString()).apply();
             // Knockout-এর পরের পর্যায় (QF/SF/Final) নিজে থেকে পূরণ
@@ -777,13 +788,13 @@ public class MainActivity extends Activity {
                         if (!name.isEmpty() && !name.equalsIgnoreCase("Bowler")) {
                             int r = safeInt(b[3]);
                             int w = safeInt(b[4]);
-                            inn1BowlersMap.put(name, new int[]{r, w});
+                            inn1BowlersMap.put(name, new int[]{r, w, oversToBalls(b[1]), safeInt(b[2])});
                         }
                     }
                 }
             }
             for (java.util.Map.Entry<String, int[]> entry : inn1BowlersMap.entrySet()) {
-                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1]);
+                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
             }
 
             // --- Bowlers: Current Innings (getAllBowlingStats is already consolidated from bowlerRegistry) ---
@@ -796,13 +807,13 @@ public class MainActivity extends Activity {
                         if (!name.isEmpty() && !name.equalsIgnoreCase("Bowler")) {
                             int r = safeInt(b[3]);
                             int w = safeInt(b[4]);
-                            currentBowlersMap.put(name, new int[]{r, w});
+                            currentBowlersMap.put(name, new int[]{r, w, oversToBalls(b[1]), safeInt(b[2])});
                         }
                     }
                 }
             }
             for (java.util.Map.Entry<String, int[]> entry : currentBowlersMap.entrySet()) {
-                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1]);
+                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
             }
 
             rankPrefs.edit()
@@ -849,12 +860,23 @@ public class MainActivity extends Activity {
         p.put("inns",  p.optInt("inns", 0)  + 1);
         stats.put(name, p);
     }
-    private void updateBowlRanking(JSONObject stats, String name, int runs, int wickets) throws Exception {
+    private static int oversToBalls(String s) {
+        try {
+            String[] p = s.trim().split("\\.");
+            int o = Integer.parseInt(p[0]);
+            int b = p.length > 1 && !p[1].isEmpty() ? Integer.parseInt(p[1].substring(0, 1)) : 0;
+            return o * 6 + Math.min(b, 5);
+        } catch (Exception e) { return 0; }
+    }
+    private void updateBowlRanking(JSONObject stats, String name, int runs, int wickets, int balls, int maidens) throws Exception {
         if (name.isEmpty()) return;
         JSONObject b = stats.optJSONObject(name);
         if (b == null) b = new JSONObject();
         b.put("runs",    b.optInt("runs", 0)    + runs);
         b.put("wickets", b.optInt("wickets", 0) + wickets);
+        // Best Economy-র জন্য বল ও মেডেন (v2.10 থেকে)
+        b.put("balls",   b.optInt("balls", 0)   + balls);
+        b.put("maidens", b.optInt("maidens", 0) + maidens);
         b.put("inns",    b.optInt("inns", 0)    + 1);
         stats.put(name, b);
     }
