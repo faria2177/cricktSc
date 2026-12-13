@@ -52,6 +52,21 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/btnViewPdf"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="16dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:stateListAnimator="@null"
+            android:text="View"
+            android:textAllCaps="false"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="#0F172A" />
+
+        <Button
             android:id="@+id/btnPdf"
             android:layout_width="wrap_content"
             android:layout_height="38dp"

@@ -152,7 +152,8 @@ public final class FixturesPdf {
             int played = 0;
             String first = "", last = "";
             for (int i = 0; i < a.length(); i++) {
-                if (KnockoutEngine.played(results.optJSONObject(prefix[k] + i))) played++;
+                JSONObject mm = a.optJSONObject(i);
+                if (mm != null && TourResults.playedBy(results.optJSONObject(prefix[k] + i), team(mm.optInt("team1_idx", 0)), team(mm.optInt("team2_idx", 0)))) played++;
                 String d = cleanDate(a.optJSONObject(i));
                 if (!d.isEmpty()) { if (first.isEmpty()) first = d; last = d; }
             }
@@ -185,7 +186,7 @@ public final class FixturesPdf {
                 String ca = code(a), cb = code(b);
                 String fixture = nz(a, "TBD") + " vs " + nz(b, "TBD") + (ca.isEmpty() || cb.isEmpty() ? "" : " (" + ca + " vs " + cb + ")");
                 JSONObject r = results.optJSONObject("GroupMatch_" + i);
-                boolean done = KnockoutEngine.played(r);
+                boolean done = TourResults.playedBy(r, a, b);
                 String status = done ? resultLine(r) : "Upcoming";
                 rows.add(new String[]{date.isEmpty() ? "TBD" : date, nz(m.optString("time", ""), "—"),
                         String.format(Locale.US, "Match %02d", num), groupOf(a, b), fixture, status});
@@ -225,12 +226,13 @@ public final class FixturesPdf {
                 String st = k == 3 ? koStage[2] : koStage[k - 1] + " " + (i + 1);
                 JSONObject r = results.optJSONObject(prefix[k] + i);
                 String details;
-                if (KnockoutEngine.played(r)) details = resultLine(r);
+                boolean koDone = TourResults.playedBy(r, t1, t2);
+                if (koDone) details = resultLine(r);
                 else if (k == 3) details = "CHAMPION";
                 else details = "Winner → " + nextId(k, keys, i);
                 String ov = overs.isEmpty() ? "" : " (" + overs + "-O)";
                 ko.add(new String[]{st + ov, nz(cleanDate(m), "TBD"), nz(m.optString("time", ""), "—"), id, fixture, details});
-                koStyle.add(new int[]{koColor[k - 1], KnockoutEngine.played(r) ? 1 : 0, k == 3 ? 1 : 0});
+                koStyle.add(new int[]{koColor[k - 1], koDone ? 1 : 0, k == 3 ? 1 : 0});
             }
         }
         if (!ko.isEmpty()) {

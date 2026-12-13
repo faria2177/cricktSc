@@ -1071,6 +1071,7 @@ public class PointTableActivity extends Activity {
                     if ((t2.isEmpty() || findRow(rows, t2) == null) && i2 > 0 && i2 < allTeams.size()) t2 = allTeams.get(i2);
                     TeamRow r1 = findRow(rows, t1), r2 = findRow(rows, t2);
                     if (r1 == null || r2 == null || r1 == r2) continue;
+                    if (!TourResults.belongsTo(res, t1, t2)) continue;   // অন্য (পুরোনো) ফিক্সচারের ফলাফল
 
                     String s1 = res.optString("s1", "").trim(), s2 = res.optString("s2", "").trim();
                     String txt = res.optString("txt", "").trim();

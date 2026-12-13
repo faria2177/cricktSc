@@ -91,7 +91,9 @@ public class TournamentResultActivity extends Activity {
                 if (arr == null) continue;
                 for (int i = 0; i < arr.length(); i++) {
                     total++;
-                    if (hasResult(savedResults.optJSONObject(st[2] + i))) played++;
+                    JSONObject mm = arr.optJSONObject(i);
+                    if (mm != null && TourResults.playedBy(savedResults.optJSONObject(st[2] + i),
+                            teamAt(mm.optInt("team1_idx", 0)), teamAt(mm.optInt("team2_idx", 0)))) played++;
                 }
             }
             addTournamentHeader(played, total);
@@ -146,7 +148,11 @@ public class TournamentResultActivity extends Activity {
         if (matches == null || matches.length() == 0) return;
 
         int done = 0;
-        for (int i = 0; i < matches.length(); i++) if (hasResult(savedResults.optJSONObject(idPrefix + i))) done++;
+        for (int i = 0; i < matches.length(); i++) {
+            JSONObject mm = matches.optJSONObject(i);
+            if (mm != null && TourResults.playedBy(savedResults.optJSONObject(idPrefix + i),
+                    teamAt(mm.optInt("team1_idx", 0)), teamAt(mm.optInt("team2_idx", 0)))) done++;
+        }
 
         LinearLayout sh = new LinearLayout(this);
         sh.setOrientation(LinearLayout.HORIZONTAL);
@@ -173,7 +179,9 @@ public class TournamentResultActivity extends Activity {
             String t2 = teamAt(match.optInt("team2_idx", 0)); if (t2.isEmpty()) t2 = "TBD";
             String label = "Final".equals(prefixLabel) ? (matches.length() > 1 ? "Final " + (i + 1) : "Final")
                     : prefixLabel + (i + 1);
-            resultsContainer.addView(buildMatchCard(idPrefix + i, label, color, t1, t2, savedResults.optJSONObject(idPrefix + i)));
+            JSONObject r0 = savedResults.optJSONObject(idPrefix + i);
+            if (r0 != null && !TourResults.belongsTo(r0, t1, t2)) r0 = null;   // অন্য (পুরোনো) ফিক্সচারের ফলাফল
+            resultsContainer.addView(buildMatchCard(idPrefix + i, label, color, t1, t2, r0));
         }
     }
 
@@ -188,6 +196,7 @@ public class TournamentResultActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setTag(matchId); // Save এই tag দিয়ে ম্যাচ চেনে
+        card.setTag(R.id.tagTeams, new String[]{t1, t2});
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.setMargins(dp(16), 0, dp(16), dp(12));
         card.setLayoutParams(cardLp);
@@ -604,6 +613,8 @@ public class TournamentResultActivity extends Activity {
                 }
                 {
                     JSONObject old = oldObj.optJSONObject(matchId);
+                    Object tt0 = child.getTag(R.id.tagTeams);
+                    if (old != null && tt0 instanceof String[] && !TourResults.belongsTo(old, ((String[]) tt0)[0], ((String[]) tt0)[1])) old = null;
                     String ns1 = etS1.getText().toString(), ns2 = etS2.getText().toString();
                     JSONObject d = new JSONObject();
                     if (old != null && ns1.equals(old.optString("s1")) && ns2.equals(old.optString("s2"))) {
@@ -612,6 +623,11 @@ public class TournamentResultActivity extends Activity {
                     }
                     if (old != null) {
                         for (String k : new String[]{"mom", "mom_manual", "team1", "team2"}) if (old.has(k) && !d.has(k)) d.put(k, old.get(k));
+                    }
+                    Object tt = child.getTag(R.id.tagTeams);
+                    if (tt instanceof String[]) {
+                        String[] t12 = (String[]) tt;
+                        if (!"TBD".equals(t12[0]) && !"TBD".equals(t12[1])) { d.put("team1", t12[0]); d.put("team2", t12[1]); }
                     }
                     d.put("s1",  ns1);
                     d.put("s2",  ns2);

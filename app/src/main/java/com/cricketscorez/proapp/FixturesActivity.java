@@ -98,444 +98,544 @@ public class FixturesActivity extends Activity {
     // ═══════════════════════════════════════════════════════════════════════
     // 🤖 AI AUTO-GENERATE DIALOG
     // ═══════════════════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════════════════
+    // 🤖 AI FIXTURE GENERATOR — শুধু কাজ করে এমন অপশন: ফরম্যাট, গ্রুপ, লেগ, ড্র, সময়সূচি
+    // ═══════════════════════════════════════════════════════════════════════
+    private static class GenOptions {
+        int format;              // 0 RR, 1 KO, 2 Group+KO, 3 Super League
+        int legs;                // 0 single, 1 home & away
+        boolean useMyGroups;     // Group+KO: নিজের গ্রুপ রাখা
+        boolean shuffle;         // ড্র এলোমেলো
+        boolean schedule;        // তারিখ/সময় বসানো
+        java.util.Calendar start = java.util.Calendar.getInstance();
+        int perDay = 4, gapDays = 0, firstMinute = 9 * 60, slotMinutes = 120;
+    }
+
+    private int countGroups() {
+        try {
+            JSONArray dg = new JSONObject(prefs.getString("ALL_DATA", "{}")).optJSONArray("DynamicGroups");
+            int n = 0;
+            if (dg != null) for (int g = 0; g < dg.length(); g++) {
+                JSONArray t = dg.getJSONObject(g).optJSONArray("teams");
+                if (t != null && t.length() > 0) n++;
+            }
+            return n;
+        } catch (Exception e) { return 0; }
+    }
+
+    private int resultCount() {
+        try {
+            JSONObject r = new JSONObject(getSharedPreferences("TournamentResult", MODE_PRIVATE).getString("RESULT_DATA", "{}"));
+            int n = 0;
+            java.util.Iterator<String> it = r.keys();
+            while (it.hasNext()) if (KnockoutEngine.played(r.optJSONObject(it.next()))) n++;
+            return n;
+        } catch (Exception e) { return 0; }
+    }
+
     private void showAIGenerateDialog() {
-        List<String> teams = collectAllTeams();
+        final List<String> teams = collectAllTeams();
         if (teams.size() < 2) {
             Toast.makeText(this, "Please add at least 2 teams in groups first!", Toast.LENGTH_LONG).show();
             return;
         }
+        final int n = teams.size();
+        final int myGroups = countGroups();
+        final GenOptions o = new GenOptions();
+        o.format = getDefaultFormatIndex(n);
+        o.useMyGroups = myGroups >= 2;
+        o.shuffle = false;
 
         final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setCancelable(true);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(0, 0, 0, 0);
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE);
-        rootBg.setCornerRadius(dp(20));
-        root.setBackground(rootBg);
+        root.setBackground(mfRound(Color.parseColor("#F8FAFC"), 22, 0));
 
-        // ── Header ──────────────────────────────────────────────────────
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(dp(20), dp(24), dp(20), dp(20));
-        GradientDrawable hBg = new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        hBg.setCornerRadii(new float[]{dp(20), dp(20), dp(20), dp(20), 0, 0, 0, 0});
-        header.setBackground(hBg);
+        // header
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable hb = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor("#1E3A8A"), Color.parseColor("#2563EB")});
+        hb.setCornerRadii(new float[]{dp(22), dp(22), dp(22), dp(22), 0, 0, 0, 0});
+        hdr.setBackground(hb);
+        hdr.setPadding(dp(18), dp(18), dp(18), dp(18));
+        View badge = UiIcons.badge(this, R.drawable.ic_ui_sparkles, Color.WHITE, 46, 24, 14);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(46), dp(46));
+        bl.setMarginEnd(dp(14));
+        hdr.addView(badge, bl);
+        LinearLayout hc = new LinearLayout(this);
+        hc.setOrientation(LinearLayout.VERTICAL);
+        TextView ht = new TextView(this);
+        ht.setText("AI Fixture Generator");
+        ht.setTextSize(18.5f);
+        ht.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        ht.setTextColor(Color.WHITE);
+        hc.addView(ht);
+        TextView hs = new TextView(this);
+        hs.setText(n + " teams" + (myGroups > 0 ? " · " + myGroups + (myGroups == 1 ? " group" : " groups") : "") + " · balanced schedule");
+        hs.setTextSize(12.5f);
+        hs.setTextColor(Color.parseColor("#BFDBFE"));
+        hc.addView(hs);
+        hdr.addView(hc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(hdr);
 
-        TextView tvAI = new TextView(this);
-        UiIcons.setInline(tvAI, R.drawable.ic_ui_sparkles, Color.parseColor("#2563EB"), 34, ""); tvAI.setGravity(Gravity.CENTER);
-        header.addView(tvAI);
-
-        TextView tvTitle = new TextView(this);
-        tvTitle.setText("AI Fixture Generator");
-        tvTitle.setTextSize(18); tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.WHITE); tvTitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.setMargins(0, dp(8), 0, 0);
-        tvTitle.setLayoutParams(titleLp);
-        header.addView(tvTitle);
-
-        TextView tvSub = new TextView(this);
-        tvSub.setText(teams.size() + " teams detected • Smart balancing enabled");
-        tvSub.setTextSize(11); tvSub.setTextColor(Color.parseColor("#BFDBFE")); tvSub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.setMargins(0, dp(4), 0, 0);
-        tvSub.setLayoutParams(subLp);
-        header.addView(tvSub);
-        root.addView(header, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // ── Body ─────────────────────────────────────────────────────────
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(20), dp(16), dp(20), dp(8));
+        body.setPadding(dp(16), dp(6), dp(16), dp(6));
 
-        // AI Recommendation box
-        String recommended = getAIRecommendedFormat(teams.size());
-        LinearLayout recBox = new LinearLayout(this);
-        recBox.setOrientation(LinearLayout.HORIZONTAL);
-        recBox.setGravity(Gravity.CENTER_VERTICAL);
-        recBox.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable recBg = new GradientDrawable();
-        recBg.setColor(Color.parseColor("#EFF6FF"));
-        recBg.setStroke(dp(1), Color.parseColor("#BFDBFE"));
-        recBg.setCornerRadius(dp(10));
-        recBox.setBackground(recBg);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.setMargins(0, 0, 0, dp(16));
-        recBox.setLayoutParams(rlp);
+        // recommendation
+        TextView rec = new TextView(this);
+        UiIcons.setInline(rec, R.drawable.ic_ui_bulb, Color.parseColor("#B45309"), 15,
+                "Recommended for " + n + " teams: " + getAIRecommendedFormat(n));
+        rec.setTextSize(12.5f);
+        rec.setTypeface(null, Typeface.BOLD);
+        rec.setTextColor(Color.parseColor("#92400E"));
+        rec.setBackground(mfRound(Color.parseColor("#FFFBEB"), 12, Color.parseColor("#FDE68A")));
+        rec.setPadding(dp(12), dp(10), dp(12), dp(10));
+        body.addView(rec, lpTop(14));
 
-        TextView tvRecIcon = new TextView(this);
-        UiIcons.setInline(tvRecIcon, R.drawable.ic_ui_sparkles, Color.parseColor("#F59E0B"), 16, "");
-        recBox.addView(tvRecIcon);
-
-        TextView tvRec = new TextView(this);
-        tvRec.setText("  AI recommends: " + recommended);
-        tvRec.setTextSize(13); tvRec.setTypeface(null, Typeface.BOLD);
-        tvRec.setTextColor(Color.parseColor("#1D4ED8"));
-        recBox.addView(tvRec);
-        body.addView(recBox);
-
-        // Format options
-        addSectionLabel(body, "Tournament Format");
-        String[] formats = {
-            "Round Robin (All play all)",
-            "Knockout (Direct elimination)",
-            "Group Stage + Knockouts",
-            "Super League (2-phase RR)"
-        };
-        final int[] selectedFormat = {getDefaultFormatIndex(teams.size())};
-        LinearLayout[] formatBtns = new LinearLayout[formats.length];
-        for (int i = 0; i < formats.length; i++) {
+        // format cards
+        body.addView(fieldLabel("FORMAT"), lpTop(18));
+        final String[] fNames = {"Round Robin", "Knockout", "Groups + Knockouts", "Super League"};
+        final int[] fIcons = {R.drawable.ic_ui_activity, R.drawable.ic_ui_bolt, R.drawable.ic_ui_users, R.drawable.ic_ui_trophy};
+        final LinearLayout[] fCards = new LinearLayout[4];
+        final TextView summary = new TextView(this);
+        final LinearLayout groupsBlock = new LinearLayout(this);
+        final Runnable[] update = new Runnable[1];
+        for (int i = 0; i < 4; i++) {
             final int idx = i;
-            LinearLayout btn = makeFormatOption(formats[i], getFormatDesc(i, teams.size()), i == selectedFormat[0]);
-            formatBtns[i] = btn;
-            btn.setOnClickListener(v -> {
-                selectedFormat[0] = idx;
-                for (int j = 0; j < formatBtns.length; j++) setFormatSelected(formatBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            blp.setMargins(0, 0, 0, dp(8));
-            btn.setLayoutParams(blp);
-            body.addView(btn);
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.HORIZONTAL);
+            c.setGravity(Gravity.CENTER_VERTICAL);
+            c.setPadding(dp(12), dp(12), dp(12), dp(12));
+            View ib = UiIcons.badge(this, fIcons[i], Color.parseColor("#2563EB"), 38, 19, 11);
+            ib.setTag("badge");
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(38), dp(38));
+            il.setMarginEnd(dp(12));
+            c.addView(ib, il);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView t = new TextView(this);
+            t.setText(fNames[i] + (i == getDefaultFormatIndex(n) ? "  ·  Recommended" : ""));
+            t.setTextSize(14.5f);
+            t.setTypeface(null, Typeface.BOLD);
+            t.setTextColor(Color.parseColor("#0F172A"));
+            col.addView(t);
+            TextView d = new TextView(this);
+            d.setText(getFormatDesc(i, n));
+            d.setTextSize(12);
+            d.setTextColor(Color.parseColor("#64748B"));
+            col.addView(d);
+            c.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            ImageView ck = new ImageView(this);
+            ck.setImageResource(R.drawable.ic_ui_check_circle);
+            ck.setTag("check");
+            c.addView(ck, new LinearLayout.LayoutParams(dp(20), dp(20)));
+            c.setOnClickListener(v -> { o.format = idx; update[0].run(); });
+            fCards[i] = c;
+            body.addView(c, lpTop(i == 0 ? 8 : 8));
         }
 
-        // Match Legs
-        addSectionLabel(body, "Match Legs");
-        String[] legs = {"Single Leg", "Home & Away (Double)"};
-        final int[] selectedLeg = {0};
-        LinearLayout[] legBtns = new LinearLayout[legs.length];
-        LinearLayout legRow = new LinearLayout(this);
-        legRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams legRowLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        legRowLp.setMargins(0, 0, 0, dp(16));
-        legRow.setLayoutParams(legRowLp);
-        for (int i = 0; i < legs.length; i++) {
-            final int idx = i;
-            LinearLayout lb = makeCompactOption(legs[i], i == 0);
-            legBtns[i] = lb;
-            lb.setOnClickListener(v -> {
-                selectedLeg[0] = idx;
-                for (int j = 0; j < legBtns.length; j++) setCompactSelected(legBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams llp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) llp2.setMargins(dp(8), 0, 0, 0);
-            lb.setLayoutParams(llp2);
-            legRow.addView(lb);
-        }
-        body.addView(legRow);
-
-        // ── NEW: Seeding Priority ─────────────────────────────────────────
-        addSectionLabel(body, "Seeding Priority");
-        String[] seedOpts = {"Random Draw", "Ranking Based", "Manual Seeding"};
-        String[] seedDescs = {"Fully random match-ups", "Higher ranked teams seeded top", "Define seeds manually"};
-        final int[] selectedSeed = {0};
-        LinearLayout[] seedBtns = new LinearLayout[seedOpts.length];
-        for (int i = 0; i < seedOpts.length; i++) {
-            final int idx = i;
-            LinearLayout sb = makeCompactOptionWithDesc(seedOpts[i], seedDescs[i], i == 0);
-            seedBtns[i] = sb;
-            sb.setOnClickListener(v -> {
-                selectedSeed[0] = idx;
-                for (int j = 0; j < seedBtns.length; j++) setCompactDescSelected(seedBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            slp.setMargins(0, 0, 0, dp(6));
-            sb.setLayoutParams(slp);
-            body.addView(sb);
-        }
-        LinearLayout.LayoutParams seedBottomLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        seedBottomLp.setMargins(0, 0, 0, dp(10));
-        seedBtns[seedOpts.length - 1].setLayoutParams(seedBottomLp);
-
-        // ── NEW: Venue Type ───────────────────────────────────────────────
-        addSectionLabel(body, "Venue Type");
-        String[] venueOpts = {"Single Venue", "Home & Away Grounds", "Neutral Venue"};
-        final int[] selectedVenue = {0};
-        LinearLayout[] venueBtns = new LinearLayout[venueOpts.length];
-        LinearLayout venueRow = new LinearLayout(this);
-        venueRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams venueRowLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        venueRowLp.setMargins(0, 0, 0, dp(16));
-        venueRow.setLayoutParams(venueRowLp);
-        for (int i = 0; i < venueOpts.length; i++) {
-            final int idx = i;
-            LinearLayout vb = makeCompactOption(venueOpts[i], i == 0);
-            venueBtns[i] = vb;
-            vb.setOnClickListener(v -> {
-                selectedVenue[0] = idx;
-                for (int j = 0; j < venueBtns.length; j++) setCompactSelected(venueBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) vlp.setMargins(dp(6), 0, 0, 0);
-            vb.setLayoutParams(vlp);
-            venueRow.addView(vb);
-        }
-        body.addView(venueRow);
-
-        // ── NEW: Toss Preference ──────────────────────────────────────────
-        addSectionLabel(body, "Toss Preference");
-        String[] tossOpts = {"Auto / Random", "Bat First Preference", "Bowl First Preference"};
-        final int[] selectedToss = {0};
-        LinearLayout[] tossBtns = new LinearLayout[tossOpts.length];
-        LinearLayout tossRow = new LinearLayout(this);
-        tossRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams tossRowLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tossRowLp.setMargins(0, 0, 0, dp(16));
-        tossRow.setLayoutParams(tossRowLp);
-        for (int i = 0; i < tossOpts.length; i++) {
-            final int idx = i;
-            LinearLayout tb = makeCompactOption(tossOpts[i], i == 0);
-            tossBtns[i] = tb;
-            tb.setOnClickListener(v -> {
-                selectedToss[0] = idx;
-                for (int j = 0; j < tossBtns.length; j++) setCompactSelected(tossBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams tlpInner = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) tlpInner.setMargins(dp(6), 0, 0, 0);
-            tb.setLayoutParams(tlpInner);
-            tossRow.addView(tb);
-        }
-        body.addView(tossRow);
-
-        // ── NEW: Match Day Interval ───────────────────────────────────────
-        addSectionLabel(body, "Rest Days Between Matches");
-        final int[] selectedInterval = {1};
-        String[] intervalOpts = {"Same Day", "1 Day Rest", "2 Days Rest", "3+ Days Rest"};
-        LinearLayout[] intervalBtns = new LinearLayout[intervalOpts.length];
-        LinearLayout intervalRow = new LinearLayout(this);
-        intervalRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams intervalRowLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        intervalRowLp.setMargins(0, 0, 0, dp(16));
-        intervalRow.setLayoutParams(intervalRowLp);
-        for (int i = 0; i < intervalOpts.length; i++) {
-            final int idx = i;
-            LinearLayout ib = makeCompactOption(intervalOpts[i], i == 1);
-            intervalBtns[i] = ib;
-            ib.setOnClickListener(v -> {
-                selectedInterval[0] = idx;
-                for (int j = 0; j < intervalBtns.length; j++) setCompactSelected(intervalBtns[j], j == idx);
-            });
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) ilp.setMargins(dp(4), 0, 0, 0);
-            ib.setLayoutParams(ilp);
-            intervalRow.addView(ib);
-        }
-        body.addView(intervalRow);
-
-        // ── NEW: Extra Options (Checkboxes) ───────────────────────────────
-        addSectionLabel(body, "Extra Options");
-        LinearLayout extrasBox = new LinearLayout(this);
-        extrasBox.setOrientation(LinearLayout.VERTICAL);
-        extrasBox.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable extrasBg = new GradientDrawable();
-        extrasBg.setColor(Color.parseColor("#F8FAFC"));
-        extrasBg.setStroke(dp(1), Color.parseColor("#E2E8F0"));
-        extrasBg.setCornerRadius(dp(10));
-        extrasBox.setBackground(extrasBg);
-        LinearLayout.LayoutParams extrasLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        extrasLp.setMargins(0, 0, 0, dp(8));
-        extrasBox.setLayoutParams(extrasLp);
-
-        CheckBox cbBalanced = makeStyledCheckbox("Balanced group distribution", true);
-        CheckBox cbAvoidRepeat = makeStyledCheckbox("Avoid back-to-back matches for same team", true);
-        CheckBox cbWeekend = makeStyledCheckbox("Prefer weekend matches", false);
-        CheckBox cbDayNight = makeStyledCheckbox("Day/Night match split", false);
-        extrasBox.addView(cbBalanced);
-        extrasBox.addView(cbAvoidRepeat);
-        extrasBox.addView(cbWeekend);
-        extrasBox.addView(cbDayNight);
-        body.addView(extrasBox);
-
-        root.addView(body);
-
-        // ── Stats row ────────────────────────────────────────────────────
-        LinearLayout statsRow = new LinearLayout(this);
-        statsRow.setOrientation(LinearLayout.HORIZONTAL);
-        statsRow.setGravity(Gravity.CENTER);
-        statsRow.setPadding(dp(20), dp(8), dp(20), dp(8));
-        GradientDrawable statsBg = new GradientDrawable();
-        statsBg.setColor(Color.parseColor("#F8FAFC"));
-        statsRow.setBackground(statsBg);
-        statsRow.addView(makeStatChip("Teams",        String.valueOf(teams.size()),             "#1D4ED8"));
-        statsRow.addView(makeStatChip("Groups",       String.valueOf(Math.max(1, teams.size()/4)), "#1565C0"));
-        statsRow.addView(makeStatChip("Est. Matches", estimateMatches(teams.size()),            "#E65100"));
-        root.addView(statsRow, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // ── Action buttons ───────────────────────────────────────────────
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brLp.setMargins(dp(16), dp(12), dp(16), dp(16));
-        btnRow.setLayoutParams(brLp);
-
-        Button btnCancel = new Button(this);
-        btnCancel.setText("Cancel"); btnCancel.setTextColor(Color.parseColor("#64748B"));
-        btnCancel.setAllCaps(false); btnCancel.setTypeface(null, Typeface.BOLD);
-        GradientDrawable cancelBg = new GradientDrawable();
-        cancelBg.setColor(Color.parseColor("#F1F5F9")); cancelBg.setCornerRadius(dp(12));
-        btnCancel.setBackground(cancelBg);
-        btnCancel.setLayoutParams(new LinearLayout.LayoutParams(0, dp(50), 1f));
-        btnCancel.setOnClickListener(v -> dialog.dismiss());
-
-        Button btnGenerate = new Button(this);
-        UiIcons.setInline(btnGenerate, R.drawable.ic_ui_sparkles, Color.WHITE, 16, "Generate Now"); btnGenerate.setTextColor(Color.WHITE);
-        btnGenerate.setAllCaps(false); btnGenerate.setTypeface(null, Typeface.BOLD);
-        GradientDrawable genBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        genBg.setCornerRadius(dp(12)); btnGenerate.setBackground(genBg);
-        LinearLayout.LayoutParams genLp = new LinearLayout.LayoutParams(0, dp(50), 1.5f);
-        genLp.setMargins(dp(8), 0, 0, 0);
-        btnGenerate.setLayoutParams(genLp);
-        btnGenerate.setOnClickListener(v -> {
-            dialog.dismiss();
-            runAIGenerate(teams, selectedFormat[0], selectedLeg[0]);
+        // groups (Group + KO)
+        groupsBlock.setOrientation(LinearLayout.VERTICAL);
+        groupsBlock.addView(fieldLabel("GROUPS"), lpTop(18));
+        final TextView gMine = chipOption(myGroups >= 2 ? "Use my " + myGroups + " groups" : "Use my groups");
+        final TextView gAuto = chipOption("Auto-balance (4 per group)");
+        LinearLayout gRow = twoCol(gMine, gAuto);
+        groupsBlock.addView(gRow, lpTop(8));
+        gMine.setOnClickListener(v -> {
+            if (myGroups < 1) { Toast.makeText(this, "Create groups first", Toast.LENGTH_SHORT).show(); return; }
+            o.useMyGroups = true; update[0].run();
         });
+        gAuto.setOnClickListener(v -> { o.useMyGroups = false; update[0].run(); });
+        body.addView(groupsBlock);
 
-        btnRow.addView(btnCancel);
-        btnRow.addView(btnGenerate);
-        root.addView(btnRow);
+        // legs + draw
+        body.addView(fieldLabel("MATCHES PER PAIR"), lpTop(18));
+        final TextView lSingle = chipOption("Single (play once)");
+        final TextView lDouble = chipOption("Home & Away (twice)");
+        body.addView(twoCol(lSingle, lDouble), lpTop(8));
+        lSingle.setOnClickListener(v -> { o.legs = 0; update[0].run(); });
+        lDouble.setOnClickListener(v -> { o.legs = 1; update[0].run(); });
+
+        body.addView(fieldLabel("DRAW"), lpTop(18));
+        final TextView dKeep = chipOption("Keep team order");
+        final TextView dRand = chipOption("Random draw");
+        body.addView(twoCol(dKeep, dRand), lpTop(8));
+        dKeep.setOnClickListener(v -> { o.shuffle = false; update[0].run(); });
+        dRand.setOnClickListener(v -> { o.shuffle = true; update[0].run(); });
+
+        // schedule
+        body.addView(fieldLabel("SCHEDULE"), lpTop(18));
+        LinearLayout sch = new LinearLayout(this);
+        sch.setOrientation(LinearLayout.VERTICAL);
+        sch.setBackground(mfRound(Color.WHITE, 14, Color.parseColor("#E2E8F0")));
+        sch.setPadding(dp(14), dp(10), dp(14), dp(12));
+        final android.widget.Switch swSch = new android.widget.Switch(this);
+        swSch.setText("Add dates & times to matches");
+        swSch.setTextSize(14);
+        swSch.setTextColor(Color.parseColor("#0F172A"));
+        sch.addView(swSch, lpTop(0));
+        final LinearLayout schOpts = new LinearLayout(this);
+        schOpts.setOrientation(LinearLayout.VERTICAL);
+        final TextView startChip = chipOption("");
+        final TextView timeChip = chipOption("");
+        schOpts.addView(twoCol(startChip, timeChip), lpTop(10));
+        final TextView perDayTv = new TextView(this);
+        final TextView gapTv = new TextView(this);
+        final TextView slotTv = new TextView(this);
+        schOpts.addView(stepper(perDayTv, () -> { if (o.perDay > 1) o.perDay--; update[0].run(); }, () -> { if (o.perDay < 8) o.perDay++; update[0].run(); }), lpTop(10));
+        schOpts.addView(stepper(gapTv, () -> { if (o.gapDays > 0) o.gapDays--; update[0].run(); }, () -> { if (o.gapDays < 14) o.gapDays++; update[0].run(); }), lpTop(8));
+        schOpts.addView(stepper(slotTv, () -> { if (o.slotMinutes > 30) o.slotMinutes -= 15; update[0].run(); }, () -> { if (o.slotMinutes < 480) o.slotMinutes += 15; update[0].run(); }), lpTop(8));
+        sch.addView(schOpts);
+        body.addView(sch, lpTop(8));
+        swSch.setOnCheckedChangeListener((b, on) -> { o.schedule = on; update[0].run(); });
+        startChip.setOnClickListener(v -> new android.app.DatePickerDialog(this, (dv, y, m, dd) -> {
+            o.start.set(y, m, dd); update[0].run();
+        }, o.start.get(java.util.Calendar.YEAR), o.start.get(java.util.Calendar.MONTH), o.start.get(java.util.Calendar.DAY_OF_MONTH)).show());
+        timeChip.setOnClickListener(v -> new android.app.TimePickerDialog(this, (tv, hh, mm) -> {
+            o.firstMinute = hh * 60 + mm; update[0].run();
+        }, o.firstMinute / 60, o.firstMinute % 60, false).show());
+
+        // summary + warning
+        summary.setTextSize(13);
+        summary.setTypeface(null, Typeface.BOLD);
+        summary.setTextColor(Color.parseColor("#1E3A8A"));
+        summary.setBackground(mfRound(Color.parseColor("#EFF6FF"), 12, Color.parseColor("#BFDBFE")));
+        summary.setPadding(dp(12), dp(10), dp(12), dp(10));
+        body.addView(summary, lpTop(18));
+        final int results = resultCount();
+        if (results > 0) {
+            TextView warn = new TextView(this);
+            UiIcons.setInline(warn, R.drawable.ic_ui_alert, Color.parseColor("#B91C1C"), 14,
+                    "Replaces current fixtures and clears " + results + (results == 1 ? " saved result" : " saved results"));
+            warn.setTextSize(12.5f);
+            warn.setTextColor(Color.parseColor("#B91C1C"));
+            warn.setBackground(mfRound(Color.parseColor("#FEF2F2"), 12, Color.parseColor("#FECACA")));
+            warn.setPadding(dp(12), dp(9), dp(12), dp(9));
+            body.addView(warn, lpTop(8));
+        }
 
         ScrollView sv = new ScrollView(this);
-        sv.addView(root);
-        dialog.setContentView(sv);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.addView(body);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setPadding(dp(16), dp(12), dp(16), dp(16));
+        TextView cancel = new TextView(this);
+        cancel.setText("Cancel");
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setTextSize(14.5f);
+        cancel.setTypeface(null, Typeface.BOLD);
+        cancel.setTextColor(Color.parseColor("#334155"));
+        cancel.setBackground(mfRound(Color.parseColor("#E2E8F0"), 14, 0));
+        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, dp(50), 1f);
+        c1.setMarginEnd(dp(10));
+        btnRow.addView(cancel, c1);
+        TextView gen = new TextView(this);
+        gen.setGravity(Gravity.CENTER);
+        gen.setTextSize(14.5f);
+        gen.setTypeface(null, Typeface.BOLD);
+        gen.setTextColor(Color.WHITE);
+        gen.setBackground(mfRound(Color.parseColor("#2563EB"), 14, 0));
+        UiIcons.setInline(gen, R.drawable.ic_ui_sparkles, Color.WHITE, 16, "Generate fixtures");
+        btnRow.addView(gen, new LinearLayout.LayoutParams(0, dp(50), 1.7f));
+        root.addView(btnRow);
+
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        gen.setOnClickListener(v -> {
+            dialog.dismiss();
+            runAIGenerate(new ArrayList<>(teams), o);
+        });
+
+        update[0] = () -> {
+            for (int i = 0; i < 4; i++) {
+                boolean on = i == o.format;
+                fCards[i].setBackground(mfRound(on ? Color.parseColor("#EFF6FF") : Color.WHITE, 14,
+                        on ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0")));
+                ((ImageView) fCards[i].findViewWithTag("check")).setColorFilter(on ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0"));
+            }
+            groupsBlock.setVisibility(o.format == 2 ? View.VISIBLE : View.GONE);
+            selectChip(gMine, o.useMyGroups);
+            selectChip(gAuto, !o.useMyGroups);
+            selectChip(lSingle, o.legs == 0);
+            selectChip(lDouble, o.legs == 1);
+            selectChip(dKeep, !o.shuffle);
+            selectChip(dRand, o.shuffle);
+            schOpts.setVisibility(o.schedule ? View.VISIBLE : View.GONE);
+            startChip.setText(new java.text.SimpleDateFormat("EEE, dd MMM yyyy", java.util.Locale.US).format(o.start.getTime()));
+            UiIcons.setStart(startChip, R.drawable.ic_ui_calendar, Color.parseColor("#2563EB"), 13, 5);
+            timeChip.setText(fmtTime(o.firstMinute));
+            UiIcons.setStart(timeChip, R.drawable.ic_ui_clock, Color.parseColor("#2563EB"), 13, 5);
+            perDayTv.setText(o.perDay + (o.perDay == 1 ? " match per day" : " matches per day"));
+            gapTv.setText(o.gapDays == 0 ? "Every day (no rest day)" : o.gapDays + (o.gapDays == 1 ? " rest day" : " rest days") + " between match days");
+            slotTv.setText("Each match slot: " + (o.slotMinutes / 60 > 0 ? o.slotMinutes / 60 + "h " : "") + (o.slotMinutes % 60 > 0 ? o.slotMinutes % 60 + "m" : "").trim());
+            int[] est = estimate(n, o, myGroups);
+            summary.setText(est[0] + " matches · " + (est[1] > 0 ? est[1] + " group-stage + " + (est[0] - est[1]) + " knockout" : "league")
+                    + (o.schedule ? " · " + (int) Math.ceil(est[0] / (double) o.perDay) + " match days" : ""));
+            UiIcons.setStart(summary, R.drawable.ic_ui_bar_chart, Color.parseColor("#1E3A8A"), 14, 6);
+        };
+        update[0].run();
+
+        dialog.setContentView(root);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            int w = (int)(getResources().getDisplayMetrics().widthPixels * 0.92f);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.88f));
         }
         dialog.show();
     }
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // 🤖 AI GENERATE ENGINE
-    // ═══════════════════════════════════════════════════════════════════════
-    private void runAIGenerate(List<String> teams, int format, int legs) {
+    private static String fmtTime(int minutes) {
+        int h = (minutes / 60) % 24, m = minutes % 60;
+        return String.format(java.util.Locale.US, "%02d:%02d %s", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "AM" : "PM");
+    }
+
+    /** {মোট ম্যাচ, গ্রুপ-পর্বের ম্যাচ} */
+    private int[] estimate(int n, GenOptions o, int myGroups) {
+        int mult = o.legs == 1 ? 2 : 1;
+        switch (o.format) {
+            case 0: return new int[]{n * (n - 1) / 2 * mult, 0};
+            case 1: return new int[]{Math.max(1, n - 1), 0};
+            case 2: {
+                List<Integer> sizes = new ArrayList<>();
+                if (o.useMyGroups && myGroups >= 1) {
+                    try {
+                        JSONArray dg = new JSONObject(prefs.getString("ALL_DATA", "{}")).optJSONArray("DynamicGroups");
+                        for (int g = 0; g < dg.length(); g++) {
+                            JSONArray t = dg.getJSONObject(g).optJSONArray("teams");
+                            if (t != null && t.length() > 0) sizes.add(t.length());
+                        }
+                    } catch (Exception ignored) {}
+                } else {
+                    int groups = Math.max(1, n / 4);
+                    for (int i = 0; i < groups; i++) sizes.add(n / groups + (i < n % groups ? 1 : 0));
+                }
+                int gm = 0;
+                for (int sz : sizes) gm += sz * (sz - 1) / 2 * mult;
+                int q = sizes.size() * 2;
+                int ko = q <= 2 ? 1 : q <= 4 ? 3 : 7;
+                return new int[]{gm + ko, gm};
+            }
+            default: return new int[]{n * (n - 1) / 2 + 3, n * (n - 1) / 2};
+        }
+    }
+
+    private TextView chipOption(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(10), dp(11), dp(10), dp(11));
+        t.setSingleLine(false);
+        return t;
+    }
+
+    private void selectChip(TextView t, boolean on) {
+        t.setBackground(mfRound(on ? Color.parseColor("#EFF6FF") : Color.WHITE, 12,
+                on ? Color.parseColor("#2563EB") : Color.parseColor("#E2E8F0")));
+        t.setTextColor(on ? Color.parseColor("#1D4ED8") : Color.parseColor("#475569"));
+    }
+
+    private LinearLayout twoCol(View a, View b) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l1.setMarginEnd(dp(8));
+        r.addView(a, l1);
+        r.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return r;
+    }
+
+    private LinearLayout stepper(TextView label, Runnable minus, Runnable plus) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        label.setTextSize(13.5f);
+        label.setTextColor(Color.parseColor("#334155"));
+        r.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        for (int k = 0; k < 2; k++) {
+            TextView b = new TextView(this);
+            b.setGravity(Gravity.CENTER);
+            b.setBackground(mfRound(Color.parseColor("#F1F5F9"), 10, 0));
+            UiIcons.setInline(b, k == 0 ? R.drawable.ic_ui_minus : R.drawable.ic_ui_plus, Color.parseColor("#1D4ED8"), 15, "");
+            final Runnable act = k == 0 ? minus : plus;
+            b.setOnClickListener(v -> act.run());
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(36), dp(34));
+            bl.setMarginStart(dp(6));
+            r.addView(b, bl);
+        }
+        return r;
+    }
+
+    /** সার্কেল পদ্ধতিতে রাউন্ড-রবিন: প্রতিটি রাউন্ডে প্রতিটি দল একবার — পরপর একই দলের খেলা কম। */
+    private static List<String[]> circlePairs(List<String> teams, int legs) {
+        List<String> t = new ArrayList<>(teams);
+        if (t.size() % 2 == 1) t.add(null);
+        int n = t.size();
+        List<String[]> out = new ArrayList<>();
+        List<String[]> second = new ArrayList<>();
+        for (int r = 0; r < n - 1; r++) {
+            for (int i = 0; i < n / 2; i++) {
+                String a = t.get(i), b = t.get(n - 1 - i);
+                if (a == null || b == null) continue;
+                String[] p = (r % 2 == 0) ? new String[]{a, b} : new String[]{b, a};
+                out.add(p);
+                if (legs == 1) second.add(new String[]{p[1], p[0]});
+            }
+            t.add(1, t.remove(n - 1));   // প্রথমটা স্থির, বাকিরা ঘোরে
+        }
+        out.addAll(second);
+        return out;
+    }
+
+    private JSONObject fx(String a, String b) throws Exception {
+        JSONObject m = new JSONObject();
+        m.put("team1_idx", a == null ? 0 : Math.max(0, allTeams.indexOf(a)));
+        m.put("team2_idx", b == null ? 0 : Math.max(0, allTeams.indexOf(b)));
+        m.put("date", "TBD");
+        return m;
+    }
+
+    private void runAIGenerate(List<String> teams, GenOptions o) {
         try {
             SharedPreferences prefs = getSharedPreferences("TournamentData", MODE_PRIVATE);
             JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
+            List<String> before = canonicalTeams(mainObj);
 
             allTeams.clear();
             allTeams.add("Select Team");
             allTeams.addAll(teams);
+            if (o.shuffle) Collections.shuffle(teams);
 
-            JSONArray newGroupMatches = new JSONArray();
-            JSONArray newQFMatches    = new JSONArray();
-            JSONArray newSFMatches    = new JSONArray();
-            JSONArray newFinalMatch   = new JSONArray();
-
-            int teamCount = teams.size();
+            JSONArray grp = new JSONArray(), qf = new JSONArray(), sf = new JSONArray(), fin = new JSONArray();
+            int n = teams.size();
+            int format = o.format;
+            if (format == 1 && n > 8) {
+                Toast.makeText(this, "Knockout supports up to 8 teams — using Groups + Knockouts", Toast.LENGTH_LONG).show();
+                format = 2;
+            }
 
             if (format == 0) {
-                // Round Robin
-                newGroupMatches = generateRoundRobin(teams, legs);
-
+                for (String[] p : circlePairs(teams, o.legs)) grp.put(fx(p[0], p[1]));
             } else if (format == 1) {
-                // Knockout (২–৮ দল; বেশি হলে Group + Knockouts)
-                if (teamCount > 8) {
-                    Toast.makeText(this, "Knockout supports up to 8 teams — using Group + Knockouts", Toast.LENGTH_LONG).show();
-                    runAIGenerate(teams, 2, legs);
-                    return;
-                }
-                Collections.shuffle(teams);
-                if (teamCount == 2) {
-                    newFinalMatch.put(ko(teams.get(0), teams.get(1)));
-                } else if (teamCount <= 4) {
-                    // 3 দল: একটা SF, বাকি দল সরাসরি Final-এ (bye)
-                    newSFMatches.put(ko(teams.get(0), teams.get(1)));
-                    if (teamCount == 4) newSFMatches.put(ko(teams.get(2), teams.get(3)));
-                    newFinalMatch.put(teamCount == 3 ? ko(null, teams.get(2)) : ko(null, null));
+                if (n == 2) fin.put(fx(teams.get(0), teams.get(1)));
+                else if (n <= 4) {
+                    sf.put(fx(teams.get(0), teams.get(1)));
+                    if (n == 4) sf.put(fx(teams.get(2), teams.get(3)));
+                    fin.put(n == 3 ? fx(null, teams.get(2)) : fx(null, null));
                 } else {
-                    // 5–8 দল: (n−4)টি QF, বাকিরা bye পেয়ে সরাসরি SF-এ
-                    int qf = teamCount - 4, pos = 0;
-                    for (int i = 0; i < qf; i++) { newQFMatches.put(ko(teams.get(pos), teams.get(pos + 1))); pos += 2; }
-                    List<String> byes = new ArrayList<>(teams.subList(pos, teamCount));
-                    // SF-এর ৪টি জায়গা: প্রথমে bye দল, বাকিগুলো QF বিজয়ীর জন্য খালি (TBD)
+                    int q = n - 4, pos = 0;
+                    for (int i = 0; i < q; i++) { qf.put(fx(teams.get(pos), teams.get(pos + 1))); pos += 2; }
                     String[] slots = new String[4];
+                    List<String> byes = teams.subList(pos, n);
                     for (int i = 0; i < byes.size() && i < 4; i++) slots[i] = byes.get(i);
-                    newSFMatches.put(ko(slots[0], slots[2]));
-                    newSFMatches.put(ko(slots[1], slots[3]));
-                    newFinalMatch.put(ko(null, null));
+                    sf.put(fx(slots[0], slots[2]));
+                    sf.put(fx(slots[1], slots[3]));
+                    fin.put(fx(null, null));
                 }
-
             } else if (format == 2) {
-                // Group Stage + Knockouts
-                newGroupMatches = generateSmartGroupFixtures(teams, legs);
-                // generateSmartGroupFixtures নতুন গ্রুপ prefs-এ লিখেছে — সেটাই নেওয়া (আগে পুরোনো গ্রুপ দিয়ে মুছে যেত)
-                JSONObject fresh = new JSONObject(prefs.getString("ALL_DATA", "{}"));
-                if (fresh.has("DynamicGroups")) mainObj.put("DynamicGroups", fresh.getJSONArray("DynamicGroups"));
-                int numGroups  = Math.max(1, teamCount / 4);
-                int qualifiers = numGroups * 2;
-                if (qualifiers <= 2) {
-                    newFinalMatch.put(ko(null, null));                       // ১ গ্রুপ: শীর্ষ ২ → Final
-                } else if (qualifiers <= 4) {
-                    for (int i = 0; i < 2; i++) newSFMatches.put(ko(null, null)); // ২ গ্রুপ: শীর্ষ ৪ → SF
-                    newFinalMatch.put(ko(null, null));
+                // গ্রুপ ঠিক করা
+                List<List<String>> groups = new ArrayList<>();
+                List<String> gNames = new ArrayList<>();
+                JSONArray dg = mainObj.optJSONArray("DynamicGroups");
+                if (o.useMyGroups && dg != null && dg.length() > 0) {
+                    for (int g = 0; g < dg.length(); g++) {
+                        JSONArray t = dg.getJSONObject(g).optJSONArray("teams");
+                        List<String> l = new ArrayList<>();
+                        if (t != null) for (int i = 0; i < t.length(); i++) l.add(t.getString(i));
+                        if (o.shuffle) Collections.shuffle(l);
+                        if (!l.isEmpty()) { groups.add(l); gNames.add(dg.getJSONObject(g).optString("name", "Group " + (char) ('A' + g))); }
+                    }
                 } else {
-                    for (int i = 0; i < 4; i++) newQFMatches.put(ko(null, null)); // ৩+ গ্রুপ: শীর্ষ ৮ → QF
-                    for (int i = 0; i < 2; i++) newSFMatches.put(ko(null, null));
-                    newFinalMatch.put(ko(null, null));
+                    int ng = Math.max(1, n / 4);
+                    for (int g = 0; g < ng; g++) { groups.add(new ArrayList<>()); gNames.add("Group " + (char) ('A' + g)); }
+                    for (int i = 0; i < n; i++) {   // snake: সমান শক্তির ভাগ
+                        int gi = (i / ng % 2 == 0) ? (i % ng) : (ng - 1 - i % ng);
+                        groups.get(gi).add(teams.get(i));
+                    }
+                    JSONArray ndg = new JSONArray();
+                    for (int g = 0; g < groups.size(); g++) {
+                        JSONObject go = new JSONObject();
+                        go.put("name", gNames.get(g));
+                        JSONArray ta = new JSONArray();
+                        for (String t : groups.get(g)) ta.put(t);
+                        go.put("teams", ta);
+                        ndg.put(go);
+                    }
+                    mainObj.put("DynamicGroups", ndg);
+                    allTeams.clear();
+                    allTeams.addAll(canonicalTeams(mainObj));
                 }
-
+                // রাউন্ড ধরে গ্রুপগুলো পালাক্রমে (A-র রাউন্ড ১, B-র রাউন্ড ১, …)
+                List<List<String[]>> per = new ArrayList<>();
+                int maxLen = 0;
+                for (List<String> g : groups) { List<String[]> p = circlePairs(g, o.legs); per.add(p); maxLen = Math.max(maxLen, p.size()); }
+                for (int i = 0; i < maxLen; i++) for (List<String[]> p : per) if (i < p.size()) grp.put(fx(p.get(i)[0], p.get(i)[1]));
+                int qualifiers = groups.size() * 2;
+                if (qualifiers <= 2) fin.put(fx(null, null));
+                else if (qualifiers <= 4) { sf.put(fx(null, null)); sf.put(fx(null, null)); fin.put(fx(null, null)); }
+                else { for (int i = 0; i < 4; i++) qf.put(fx(null, null)); sf.put(fx(null, null)); sf.put(fx(null, null)); fin.put(fx(null, null)); }
             } else {
-                // Super League
-                newGroupMatches = generateRoundRobin(teams, 1);
-                for (int i = 0; i < 2; i++) {
-                    JSONObject m = new JSONObject();
-                    m.put("team1_idx", 0); m.put("team2_idx", 0); m.put("date", "TBD");
-                    newSFMatches.put(m);
-                }
-                JSONObject fin = new JSONObject();
-                fin.put("team1_idx", 0); fin.put("team2_idx", 0); fin.put("date", "TBD");
-                newFinalMatch.put(fin);
+                for (String[] p : circlePairs(teams, 0)) grp.put(fx(p[0], p[1]));
+                sf.put(fx(null, null)); sf.put(fx(null, null)); fin.put(fx(null, null));
             }
 
-            mainObj.put("MatchesGroup", newGroupMatches);
-            mainObj.put("MatchesQF",    newQFMatches);
-            mainObj.put("MatchesSF",    newSFMatches);
-            mainObj.put("MatchesFinal", newFinalMatch);
-
-            if (!mainObj.has("DynamicGroups")) {
-                JSONArray grp = new JSONArray();
-                JSONObject g  = new JSONObject();
-                JSONArray tArr = new JSONArray();
-                for (String t : teams) tArr.put(t);
-                g.put("name", "Group A"); g.put("teams", tArr);
-                grp.put(g);
-                mainObj.put("DynamicGroups", grp);
+            if (!mainObj.has("DynamicGroups") || mainObj.optJSONArray("DynamicGroups").length() == 0) {
+                JSONArray g = new JSONArray();
+                JSONObject go = new JSONObject();
+                JSONArray ta = new JSONArray();
+                for (String t : teams) ta.put(t);
+                go.put("name", "Group A"); go.put("teams", ta);
+                g.put(go);
+                mainObj.put("DynamicGroups", g);
             }
 
-            // index গুলো চূড়ান্ত গ্রুপ-ক্রম অনুযায়ী ঠিক করা + নাম সংরক্ষণ
+            mainObj.put("MatchesGroup", grp);
+            mainObj.put("MatchesQF", qf);
+            mainObj.put("MatchesSF", sf);
+            mainObj.put("MatchesFinal", fin);
+            if (o.schedule) applySchedule(mainObj, o);
+
             reindexMatches(mainObj, new ArrayList<>(allTeams), null, null);
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
 
-            int total = newGroupMatches.length() + newQFMatches.length()
-                      + newSFMatches.length()    + newFinalMatch.length();
-            showAISuccessDialog(total, teams.size(), format);
-            loadExistingData();
+            // পুরোনো ফলাফল আর এই ফিক্সচারের নয় — মুছে ফেলা (শুধু ম্যানুয়াল Man of the Match থাকলেও যায়)
+            getSharedPreferences("TournamentResult", MODE_PRIVATE).edit().putString("RESULT_DATA", "{}").apply();
+            prefs.edit().remove("POINT_TABLE").apply();
 
+            int total = grp.length() + qf.length() + sf.length() + fin.length();
+            showAISuccessDialog(total, n, format);
+            loadExistingData();
         } catch (Exception e) {
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** ক্রমানুসারে তারিখ/সময়: দিনে perDay ম্যাচ, ম্যাচ-দিনের মাঝে gapDays বিরতি; পর্যায় বদলালে নতুন দিন। */
+    private void applySchedule(JSONObject mainObj, GenOptions o) throws Exception {
+        java.util.Calendar day = (java.util.Calendar) o.start.clone();
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("EEE, dd MMM yyyy", java.util.Locale.US);
+        int slot = 0;
+        boolean first = true;
+        for (String key : new String[]{"MatchesGroup", "MatchesQF", "MatchesSF", "MatchesFinal"}) {
+            JSONArray a = mainObj.optJSONArray(key);
+            if (a == null || a.length() == 0) continue;
+            if (!first && slot > 0) { day.add(java.util.Calendar.DAY_OF_MONTH, 1 + o.gapDays); slot = 0; }
+            first = false;
+            for (int i = 0; i < a.length(); i++) {
+                if (slot >= o.perDay) { day.add(java.util.Calendar.DAY_OF_MONTH, 1 + o.gapDays); slot = 0; }
+                JSONObject m = a.getJSONObject(i);
+                m.put("date", df.format(day.getTime()));
+                int startMin = o.firstMinute + slot * o.slotMinutes;
+                m.put("time", fmtTime(startMin) + " - " + fmtTime(startMin + o.slotMinutes - 10));
+                slot++;
+            }
         }
     }
 
@@ -715,94 +815,383 @@ public class FixturesActivity extends Activity {
     }
 
     // ═══════════════════════════════════════════════════════════════════════
-    // ADD GROUP DIALOG
+    // GROUP EDITOR — নতুন গ্রুপ তৈরি / গ্রুপে দল যোগ (এক জায়গায়, আধুনিক)
     // ═══════════════════════════════════════════════════════════════════════
-    private void showAddGroupDialog() {
-        Dialog dialog = new Dialog(this);
+
+    /** দলের নাম পরিষ্কার: দুই পাশের কমা/সেমিকোলন/ড্যাশ/ফাঁকা বাদ, মাঝের বাড়তি ফাঁকা এক করা। */
+    static String cleanTeamName(String raw) {
+        if (raw == null) return "";
+        String s = raw.replaceAll("[\\s\\u00A0]+", " ").trim();
+        s = s.replaceAll("^[,;|،\\-•.·\\s]+", "").replaceAll("[,;|،\\-•.·\\s]+$", "");
+        return s.trim();
+    }
+
+    /** কমা, নতুন লাইন, সেমিকোলন, | বা আরবি কমা দিয়ে আলাদা করা নাম — খালি ও একই নাম বাদ। */
+    static List<String> splitTeams(String text) {
+        List<String> out = new ArrayList<>();
+        if (text == null) return out;
+        for (String part : text.split("[,\\n;|،]")) {
+            String n = cleanTeamName(part);
+            if (n.isEmpty()) continue;
+            boolean dup = false;
+            for (String o : out) if (o.equalsIgnoreCase(n)) { dup = true; break; }
+            if (!dup) out.add(n);
+        }
+        return out;
+    }
+
+    /** টুর্নামেন্টের কোনো গ্রুপে এই নাম আছে কিনা (ignoreGroup/ignoreIdx = যেটা সম্পাদনা হচ্ছে)। */
+    private String groupOfTeam(String name, int ignoreGroup, int ignoreIdx) {
+        try {
+            JSONArray dg = new JSONObject(prefs.getString("ALL_DATA", "{}")).optJSONArray("DynamicGroups");
+            if (dg == null) return null;
+            for (int g = 0; g < dg.length(); g++) {
+                JSONArray t = dg.getJSONObject(g).optJSONArray("teams");
+                if (t == null) continue;
+                for (int i = 0; i < t.length(); i++) {
+                    if (g == ignoreGroup && i == ignoreIdx) continue;
+                    if (t.optString(i).equalsIgnoreCase(name)) return dg.getJSONObject(g).optString("name", "another group");
+                }
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    private String nextGroupName() {
+        try {
+            JSONArray dg = new JSONObject(prefs.getString("ALL_DATA", "{}")).optJSONArray("DynamicGroups");
+            int n = dg == null ? 0 : dg.length();
+            java.util.Set<String> used = new java.util.HashSet<>();
+            if (dg != null) for (int g = 0; g < dg.length(); g++) used.add(dg.getJSONObject(g).optString("name").toLowerCase());
+            for (int k = n; k < n + 26; k++) {
+                String cand = "Group " + (char) ('A' + (k % 26));
+                if (!used.contains(cand.toLowerCase())) return cand;
+            }
+        } catch (Exception ignored) {}
+        return "Group A";
+    }
+
+    private void showAddGroupDialog() { showGroupEditor(-1, null); }
+
+    private void showAddTeamToGroupDialog(int groupIdx, String groupName) { showGroupEditor(groupIdx, groupName); }
+
+    /** groupIdx < 0 → নতুন গ্রুপ; নইলে ওই গ্রুপে দল যোগ। */
+    private void showGroupEditor(final int groupIdx, final String groupName) {
+        final boolean create = groupIdx < 0;
+        final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(24), dp(24), dp(20));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.WHITE); bg.setCornerRadius(dp(18));
-        root.setBackground(bg);
+        root.setBackground(mfRound(Color.WHITE, 22, 0));
+        root.setPadding(dp(20), dp(20), dp(20), dp(16));
 
-        TextView title = new TextView(this);
-        title.setText("Create New Group");
-        title.setTextSize(17); title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(Color.parseColor("#1E293B"));
-        title.setPadding(0, 0, 0, dp(16));
-        root.addView(title);
+        // header
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        View badge = UiIcons.badge(this, create ? R.drawable.ic_ui_users : R.drawable.ic_ui_user_plus, Color.parseColor("#2563EB"), 44, 22, 14);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(44), dp(44));
+        bl.setMarginEnd(dp(12));
+        hdr.addView(badge, bl);
+        LinearLayout hc = new LinearLayout(this);
+        hc.setOrientation(LinearLayout.VERTICAL);
+        TextView ht = new TextView(this);
+        ht.setText(create ? "Create new group" : "Add teams");
+        ht.setTextSize(18);
+        ht.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        ht.setTextColor(Color.parseColor("#0F172A"));
+        hc.addView(ht);
+        TextView hs = new TextView(this);
+        hs.setText(create ? "Name the group and add its teams" : "to " + groupName);
+        hs.setTextSize(12.5f);
+        hs.setTextColor(Color.parseColor("#64748B"));
+        hc.addView(hs);
+        hdr.addView(hc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(hdr);
 
-        EditText etName  = makeEditText("Group Name (e.g., Group A)");
-        EditText etTeams = makeEditText("Team names (comma separated)");
-        etTeams.setMinLines(3); etTeams.setMaxLines(5);
-        root.addView(etName);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.setMargins(0, dp(10), 0, 0);
-        etTeams.setLayoutParams(tlp);
-        root.addView(etTeams);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
 
-        Button btnOk = new Button(this);
-        btnOk.setText("Create Group"); btnOk.setTextColor(Color.WHITE);
-        btnOk.setAllCaps(false); btnOk.setTypeface(null, Typeface.BOLD);
-        GradientDrawable okBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        okBg.setCornerRadius(dp(12)); btnOk.setBackground(okBg);
-        LinearLayout.LayoutParams oklp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        oklp.setMargins(0, dp(16), 0, 0);
-        btnOk.setLayoutParams(oklp);
-        btnOk.setOnClickListener(v -> {
-            String name     = etName.getText().toString().trim();
-            String teamsStr = etTeams.getText().toString().trim();
-            if (name.isEmpty() || teamsStr.isEmpty()) {
-                Toast.makeText(this, "Fill all fields", Toast.LENGTH_SHORT).show();
-                return;
+        final EditText etName = makeEditText("Group name");
+        if (create) {
+            body.addView(fieldLabel("GROUP NAME"), lpTop(18));
+            etName.setText(nextGroupName());
+            etName.setSingleLine(true);
+            body.addView(etName, lpTop(6));
+        }
+
+        body.addView(fieldLabel("TEAMS"), lpTop(create ? 16 : 18));
+        LinearLayout inputRow = new LinearLayout(this);
+        inputRow.setOrientation(LinearLayout.HORIZONTAL);
+        inputRow.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText etTeam = makeEditText("Team name — or paste a list");
+        etTeam.setSingleLine(true);
+        etTeam.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        inputRow.addView(etTeam, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView btnPlus = new TextView(this);
+        btnPlus.setGravity(Gravity.CENTER);
+        btnPlus.setBackground(mfRound(Color.parseColor("#2563EB"), 12, 0));
+        UiIcons.setInline(btnPlus, R.drawable.ic_ui_plus, Color.WHITE, 18, "");
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(46), dp(46));
+        pl.setMarginStart(dp(8));
+        inputRow.addView(btnPlus, pl);
+        body.addView(inputRow, lpTop(6));
+
+        final TextView tvHint = new TextView(this);
+        tvHint.setTextSize(11.5f);
+        tvHint.setTextColor(Color.parseColor("#94A3B8"));
+        tvHint.setText("Separate several names with commas or new lines");
+        body.addView(tvHint, lpTop(6));
+
+        // chips of added teams
+        final List<String> added = new ArrayList<>();
+        final LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.VERTICAL);
+        body.addView(chips, lpTop(10));
+
+        // saved teams (Teams screen) as quick picks
+        final List<String> saved = new ArrayList<>();
+        try { for (String t : DataManager.getAllTeams(this)) if (groupOfTeam(t, -2, -2) == null) saved.add(t); } catch (Exception ignored) {}
+        final LinearLayout savedBox = new LinearLayout(this);
+        savedBox.setOrientation(LinearLayout.VERTICAL);
+        if (!saved.isEmpty()) {
+            body.addView(fieldLabel("YOUR SAVED TEAMS · TAP TO ADD"), lpTop(16));
+            body.addView(savedBox, lpTop(6));
+        }
+
+        final TextView btnOk = new TextView(this);
+        final Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            chips.removeAllViews();
+            LinearLayout row = null;
+            int inRow = 0;
+            for (int i = 0; i < added.size(); i++) {
+                if (row == null || inRow == 2) {
+                    row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    chips.addView(row, lpTop(chips.getChildCount() == 0 ? 0 : 6));
+                    inRow = 0;
+                }
+                final String nm = added.get(i);
+                LinearLayout chip = new LinearLayout(this);
+                chip.setOrientation(LinearLayout.HORIZONTAL);
+                chip.setGravity(Gravity.CENTER_VERTICAL);
+                chip.setBackground(mfRound(Color.parseColor("#EFF6FF"), 12, Color.parseColor("#BFDBFE")));
+                chip.setPadding(dp(10), dp(7), dp(6), dp(7));
+                TextView num = new TextView(this);
+                num.setText(String.valueOf(i + 1));
+                num.setTextSize(11);
+                num.setTypeface(null, Typeface.BOLD);
+                num.setTextColor(Color.WHITE);
+                num.setGravity(Gravity.CENTER);
+                num.setBackground(mfRound(Color.parseColor("#2563EB"), 10, 0));
+                LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(20), dp(20));
+                nl.setMarginEnd(dp(8));
+                chip.addView(num, nl);
+                TextView t = new TextView(this);
+                t.setText(nm);
+                t.setTextSize(13.5f);
+                t.setTypeface(null, Typeface.BOLD);
+                t.setTextColor(Color.parseColor("#1E3A8A"));
+                t.setSingleLine(true);
+                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                chip.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                ImageView x = new ImageView(this);
+                x.setImageResource(R.drawable.ic_ui_minus);
+                x.setColorFilter(Color.parseColor("#64748B"));
+                x.setPadding(dp(4), dp(4), dp(4), dp(4));
+                x.setOnClickListener(v -> { added.remove(nm); refresh[0].run(); });
+                chip.addView(x, new LinearLayout.LayoutParams(dp(24), dp(24)));
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (inRow == 1) cl.setMarginStart(dp(6));
+                row.addView(chip, cl);
+                inRow++;
             }
-            addGroupToData(name, teamsStr);
+            if (row != null && inRow == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+
+            savedBox.removeAllViews();
+            LinearLayout srow = null;
+            int sIn = 0;
+            for (final String sname : saved) {
+                boolean taken = false;
+                for (String a2 : added) if (a2.equalsIgnoreCase(sname)) { taken = true; break; }
+                if (taken) continue;
+                if (srow == null || sIn == 3) {
+                    srow = new LinearLayout(this);
+                    srow.setOrientation(LinearLayout.HORIZONTAL);
+                    savedBox.addView(srow, lpTop(savedBox.getChildCount() == 0 ? 0 : 6));
+                    sIn = 0;
+                }
+                TextView sc = new TextView(this);
+                sc.setText(sname);
+                sc.setTextSize(12.5f);
+                sc.setTextColor(Color.parseColor("#334155"));
+                sc.setSingleLine(true);
+                sc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                sc.setGravity(Gravity.CENTER);
+                sc.setBackground(mfRound(Color.parseColor("#F8FAFC"), 18, Color.parseColor("#E2E8F0")));
+                sc.setPadding(dp(8), dp(7), dp(8), dp(7));
+                UiIcons.setStart(sc, R.drawable.ic_ui_plus, Color.parseColor("#2563EB"), 12, 4);
+                sc.setOnClickListener(v -> { added.add(sname); refresh[0].run(); });
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (sIn > 0) sl.setMarginStart(dp(6));
+                srow.addView(sc, sl);
+                sIn++;
+            }
+            if (srow != null) for (int k = sIn; k < 3; k++) srow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+
+            int n = added.size();
+            btnOk.setText(create ? (n == 0 ? "Create group" : "Create group · " + n + (n == 1 ? " team" : " teams"))
+                                 : (n == 0 ? "Add teams" : "Add " + n + (n == 1 ? " team" : " teams")));
+        };
+
+        final Runnable addTyped = () -> {
+            List<String> names = splitTeams(etTeam.getText().toString());
+            if (names.isEmpty()) return;
+            StringBuilder skipped = new StringBuilder();
+            for (String nm : names) {
+                boolean dup = false;
+                for (String a2 : added) if (a2.equalsIgnoreCase(nm)) { dup = true; break; }
+                String other = groupOfTeam(nm, -2, -2);
+                if (dup || other != null) { skipped.append(skipped.length() == 0 ? "" : ", ").append(nm); continue; }
+                added.add(nm);
+            }
+            etTeam.setText("");
+            if (skipped.length() > 0) Toast.makeText(this, "Already added: " + skipped, Toast.LENGTH_SHORT).show();
+            refresh[0].run();
+        };
+        btnPlus.setOnClickListener(v -> addTyped.run());
+        etTeam.setOnEditorActionListener((v, actionId, ev) -> { addTyped.run(); return true; });
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(body);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setPadding(0, dp(16), 0, 0);
+        TextView btnCancel = new TextView(this);
+        btnCancel.setText("Cancel");
+        btnCancel.setGravity(Gravity.CENTER);
+        btnCancel.setTextSize(14.5f);
+        btnCancel.setTypeface(null, Typeface.BOLD);
+        btnCancel.setTextColor(Color.parseColor("#334155"));
+        btnCancel.setBackground(mfRound(Color.parseColor("#F1F5F9"), 14, 0));
+        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        c1.setMarginEnd(dp(10));
+        btnRow.addView(btnCancel, c1);
+        btnOk.setGravity(Gravity.CENTER);
+        btnOk.setTextSize(14.5f);
+        btnOk.setTypeface(null, Typeface.BOLD);
+        btnOk.setTextColor(Color.WHITE);
+        btnOk.setBackground(mfRound(Color.parseColor("#2563EB"), 14, 0));
+        btnRow.addView(btnOk, new LinearLayout.LayoutParams(0, dp(48), 1.6f));
+        root.addView(btnRow);
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnOk.setOnClickListener(v -> {
+            addTyped.run();   // বক্সে লেখা থাকলে সেটাও
+            if (create) {
+                String gname = cleanTeamName(etName.getText().toString());
+                if (gname.isEmpty()) { Toast.makeText(this, "Enter a group name", Toast.LENGTH_SHORT).show(); return; }
+                if (groupNameTaken(gname)) { Toast.makeText(this, "\"" + gname + "\" already exists", Toast.LENGTH_SHORT).show(); return; }
+                if (added.isEmpty()) { Toast.makeText(this, "Add at least one team", Toast.LENGTH_SHORT).show(); return; }
+                addGroupToData(gname, added);
+            } else {
+                if (added.isEmpty()) { Toast.makeText(this, "Add at least one team", Toast.LENGTH_SHORT).show(); return; }
+                addTeamsToGroup(groupIdx, added);
+            }
             dialog.dismiss();
             loadExistingData();
         });
-        root.addView(btnOk);
 
+        refresh[0].run();
         dialog.setContentView(root);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            dialog.getWindow().setLayout(
-                (int)(getResources().getDisplayMetrics().widthPixels * 0.88f),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
+        // খুব লম্বা হলে স্ক্রিনের ৮৫%-এ সীমা
+        root.post(() -> {
+            int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.85f);
+            if (root.getHeight() > max && dialog.getWindow() != null)
+                dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f), max);
+        });
+        if (!create) etTeam.requestFocus();
     }
 
-    private void addGroupToData(String groupName, String teamsStr) {
+    private boolean groupNameTaken(String name) {
+        try {
+            JSONArray dg = new JSONObject(prefs.getString("ALL_DATA", "{}")).optJSONArray("DynamicGroups");
+            if (dg != null) for (int g = 0; g < dg.length(); g++) if (dg.getJSONObject(g).optString("name").equalsIgnoreCase(name)) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private TextView fieldLabel(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(11);
+        t.setLetterSpacing(0.07f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setTextColor(Color.parseColor("#64748B"));
+        return t;
+    }
+
+    private LinearLayout.LayoutParams lpTop(int topDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(topDp);
+        return p;
+    }
+
+    private void addGroupToData(String groupName, List<String> teams) {
         try {
             SharedPreferences p = getSharedPreferences("TournamentData", MODE_PRIVATE);
             JSONObject mainObj  = new JSONObject(p.getString("ALL_DATA", "{}"));
             JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
             if (dynGroups == null) dynGroups = new JSONArray();
-
             JSONObject grp = new JSONObject();
             grp.put("name", groupName);
             JSONArray tArr = new JSONArray();
-            for (String t : teamsStr.split(",")) {
-                String tn = t.trim();
-                if (!tn.isEmpty()) tArr.put(tn);
-            }
+            for (String t : teams) tArr.put(t);
             grp.put("teams", tArr);
             List<String> before = canonicalTeams(mainObj);
             dynGroups.put(grp);
             mainObj.put("DynamicGroups", dynGroups);
             reindexMatches(mainObj, before, null, null);
             p.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, groupName + " created", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, groupName + " created with " + teams.size() + (teams.size() == 1 ? " team" : " teams"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private void addTeamsToGroup(int groupIdx, List<String> teams) {
+        try {
+            JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
+            JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
+            if (dynGroups == null || groupIdx >= dynGroups.length()) return;
+            List<String> before = canonicalTeams(mainObj);
+            JSONArray tArr = dynGroups.getJSONObject(groupIdx).getJSONArray("teams");
+            for (String t : teams) tArr.put(t);
+            reindexMatches(mainObj, before, null, null);
+            prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
+            Toast.makeText(this, teams.size() == 1 ? "\"" + teams.get(0) + "\" added" : teams.size() + " teams added", Toast.LENGTH_SHORT).show();
+            warnFixturesStale();
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    /** দল/গ্রুপ বদলালে আগের ফিক্সচার আর মেলে না — জানানো। */
+    private void warnFixturesStale() {
+        try {
+            JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
+            JSONArray gm = mainObj.optJSONArray("MatchesGroup");
+            if (gm != null && gm.length() > 0)
+                Toast.makeText(this, "Groups changed — regenerate fixtures (AI Generate) so every team gets its matches", Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {}
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -1322,13 +1711,9 @@ public class FixturesActivity extends Activity {
                     JSONObject grp = dynGroups.getJSONObject(g);
                     String gName   = grp.optString("name", "Group " + (char)('A' + g));
                     JSONArray tArr = grp.getJSONArray("teams");
-                    StringBuilder sb = new StringBuilder();
-                    for (int t = 0; t < tArr.length(); t++) {
-                        allTeams.add(tArr.getString(t));
-                        sb.append(tArr.getString(t));
-                        if (t < tArr.length() - 1) sb.append(", ");
-                    }
-                    addGroupCard(gName, sb.toString(), tArr.length(), g);
+                    List<String> tl = new ArrayList<>();
+                    for (int t = 0; t < tArr.length(); t++) { allTeams.add(tArr.getString(t)); tl.add(tArr.getString(t)); }
+                    addGroupCard(gName, tl, tArr.length(), g);
                 }
             }
 
@@ -1352,7 +1737,7 @@ public class FixturesActivity extends Activity {
         }
     }
 
-    private void addGroupCard(String name, String teams, int count, int groupIdx) {
+    private void addGroupCard(String name, List<String> teamArray, int count, int groupIdx) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -1439,10 +1824,10 @@ public class FixturesActivity extends Activity {
         card.addView(div);
 
         // ── Team list with Edit & Delete ──────────────────────────────────
-        String[] teamArray = teams.split(", ");
-        for (int t = 0; t < teamArray.length; t++) {
-            final String teamName = teamArray[t].trim();
-            if (teamName.isEmpty()) continue;
+        // আগে নামগুলো ", " দিয়ে জুড়ে আবার ভাঙা হতো — নামে কমা থাকলে (যেমন "Dhaka South, Fortress")
+        // দল দুই ভাগ হয়ে যেত আর Edit/Delete ভুল দলে পড়ত। এখন সরাসরি তালিকা।
+        for (int t = 0; t < teamArray.size(); t++) {
+            final String teamName = teamArray.get(t);
             final int teamIdx = t;
 
             LinearLayout teamRow = new LinearLayout(this);
@@ -1527,8 +1912,8 @@ public class FixturesActivity extends Activity {
         addTeamBtn.setGravity(Gravity.CENTER);
         addTeamBtn.setClickable(true); addTeamBtn.setFocusable(true);
         GradientDrawable addTeamBg = new GradientDrawable();
-        addTeamBg.setColor(Color.parseColor("#F0FDF4"));
-        addTeamBg.setStroke(dp(1), Color.parseColor("#86EFAC"));
+        addTeamBg.setColor(Color.parseColor("#EFF6FF"));
+        addTeamBg.setStroke(dp(1), Color.parseColor("#BFDBFE"));
         addTeamBg.setCornerRadius(dp(8));
         addTeamBtn.setBackground(addTeamBg);
         addTeamBtn.setPadding(dp(10), dp(9), dp(10), dp(9));
@@ -1537,149 +1922,22 @@ public class FixturesActivity extends Activity {
         addTeamLp.setMargins(0, dp(6), 0, 0);
         addTeamBtn.setLayoutParams(addTeamLp);
 
-        TextView tvAddIcon = new TextView(this); tvAddIcon.setText("＋");
-        tvAddIcon.setTextSize(14); tvAddIcon.setTypeface(null, Typeface.BOLD);
-        tvAddIcon.setTextColor(Color.parseColor("#15803D"));
+        TextView tvAddIcon = new TextView(this);
+        UiIcons.setInline(tvAddIcon, R.drawable.ic_ui_user_plus, Color.parseColor("#2563EB"), 15, "");
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         plusLp.setMargins(0, 0, dp(6), 0); tvAddIcon.setLayoutParams(plusLp);
         addTeamBtn.addView(tvAddIcon);
 
-        TextView tvAddLabel = new TextView(this); tvAddLabel.setText("Add Team to " + name);
-        tvAddLabel.setTextSize(12); tvAddLabel.setTypeface(null, Typeface.BOLD);
-        tvAddLabel.setTextColor(Color.parseColor("#15803D"));
+        TextView tvAddLabel = new TextView(this); tvAddLabel.setText("Add teams to " + name);
+        tvAddLabel.setTextSize(12.5f); tvAddLabel.setTypeface(null, Typeface.BOLD);
+        tvAddLabel.setTextColor(Color.parseColor("#1D4ED8"));
         addTeamBtn.addView(tvAddLabel);
 
         addTeamBtn.setOnClickListener(v -> showAddTeamToGroupDialog(groupIdx, name));
         card.addView(addTeamBtn);
 
         containerGroups.addView(card);
-    }
-
-    // ── Add single team to existing group dialog ──────────────────────────
-    private void showAddTeamToGroupDialog(int groupIdx, String groupName) {
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(24), dp(24), dp(20));
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE); rootBg.setCornerRadius(dp(18));
-        root.setBackground(rootBg);
-
-        // Header
-        LinearLayout hdrRow = new LinearLayout(this);
-        hdrRow.setOrientation(LinearLayout.HORIZONTAL); hdrRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams hdrLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hdrLp.setMargins(0, 0, 0, dp(4)); hdrRow.setLayoutParams(hdrLp);
-
-        GradientDrawable iconBg = new GradientDrawable();
-        iconBg.setColor(Color.parseColor("#EFF6FF")); iconBg.setCornerRadius(dp(10));
-        TextView tvIco = new TextView(this); UiIcons.setInline(tvIco, R.drawable.ic_ui_plus, Color.parseColor("#2563EB"), 18, "");
-        tvIco.setTextSize(20); tvIco.setPadding(dp(8), dp(6), dp(8), dp(6));
-        tvIco.setBackground(iconBg);
-        LinearLayout.LayoutParams icoLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        icoLp.setMargins(0, 0, dp(12), 0); tvIco.setLayoutParams(icoLp);
-        hdrRow.addView(tvIco);
-
-        LinearLayout titleCol = new LinearLayout(this);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView tvTitle = new TextView(this); tvTitle.setText("Add Team");
-        tvTitle.setTextSize(17); tvTitle.setTypeface(null, Typeface.BOLD);
-        tvTitle.setTextColor(Color.parseColor("#1D4ED8"));
-        TextView tvGrpLabel = new TextView(this); tvGrpLabel.setText("to " + groupName);
-        tvGrpLabel.setTextSize(11); tvGrpLabel.setTextColor(Color.parseColor("#64748B"));
-        titleCol.addView(tvTitle); titleCol.addView(tvGrpLabel);
-        hdrRow.addView(titleCol);
-        root.addView(hdrRow);
-
-        // Divider
-        View divider = new View(this); divider.setBackgroundColor(Color.parseColor("#F0FDF4"));
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        divLp.setMargins(0, dp(14), 0, dp(14)); divider.setLayoutParams(divLp);
-        root.addView(divider);
-
-        // Team name input
-        TextView tvHint = new TextView(this); tvHint.setText("Team Name");
-        tvHint.setTextSize(11); tvHint.setTypeface(null, Typeface.BOLD);
-        tvHint.setTextColor(Color.parseColor("#94A3B8"));
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.setMargins(0, 0, 0, dp(6)); tvHint.setLayoutParams(hintLp);
-        root.addView(tvHint);
-
-        EditText etTeamName = makeEditText("e.g. Mumbai Indians");
-        LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        etLp.setMargins(0, 0, 0, dp(20)); etTeamName.setLayoutParams(etLp);
-        root.addView(etTeamName);
-
-        // Buttons
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button btnCancel = new Button(this);
-        btnCancel.setText("Cancel"); btnCancel.setAllCaps(false);
-        btnCancel.setTextColor(Color.parseColor("#64748B"));
-        GradientDrawable cancelBg = new GradientDrawable();
-        cancelBg.setColor(Color.parseColor("#F1F5F9")); cancelBg.setCornerRadius(dp(10));
-        btnCancel.setBackground(cancelBg);
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dp(46), 1f);
-        cancelLp.setMargins(0, 0, dp(8), 0); btnCancel.setLayoutParams(cancelLp);
-        btnCancel.setOnClickListener(v -> dialog.dismiss());
-
-        Button btnAdd = new Button(this);
-        btnAdd.setText("Add Team"); btnAdd.setAllCaps(false);
-        btnAdd.setTextColor(Color.WHITE); btnAdd.setTypeface(null, Typeface.BOLD);
-        GradientDrawable addBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        addBg.setCornerRadius(dp(10)); btnAdd.setBackground(addBg);
-        btnAdd.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1.5f));
-        btnAdd.setOnClickListener(v -> {
-            String newTeam = etTeamName.getText().toString().trim();
-            if (newTeam.isEmpty()) {
-                Toast.makeText(this, "Please enter a team name", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            addTeamToGroup(groupIdx, newTeam);
-            dialog.dismiss();
-        });
-
-        btnRow.addView(btnCancel); btnRow.addView(btnAdd);
-        root.addView(btnRow);
-
-        dialog.setContentView(root);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            dialog.getWindow().setLayout(
-                (int)(getResources().getDisplayMetrics().widthPixels * 0.88f),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        dialog.show();
-        etTeamName.requestFocus();
-    }
-
-    // ── Save new team into existing group ─────────────────────────────────
-    private void addTeamToGroup(int groupIdx, String teamName) {
-        try {
-            JSONObject mainObj = new JSONObject(prefs.getString("ALL_DATA", "{}"));
-            JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
-            if (dynGroups == null || groupIdx >= dynGroups.length()) return;
-            List<String> before = canonicalTeams(mainObj);
-            JSONArray tArr = dynGroups.getJSONObject(groupIdx).getJSONArray("teams");
-            tArr.put(teamName);
-            dynGroups.getJSONObject(groupIdx).put("teams", tArr);
-            mainObj.put("DynamicGroups", dynGroups);
-            reindexMatches(mainObj, before, null, null);
-            prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
-            Toast.makeText(this, "\"" + teamName + "\" added", Toast.LENGTH_SHORT).show();
-            loadExistingData();
-        } catch (Exception e) { e.printStackTrace(); }
     }
 
     // ── Edit team name dialog ─────────────────────────────────────────────
@@ -1735,8 +1993,10 @@ public class FixturesActivity extends Activity {
         btnSaveEdit.setBackground(saveBg);
         btnSaveEdit.setLayoutParams(new LinearLayout.LayoutParams(0, dp(46), 1.5f));
         btnSaveEdit.setOnClickListener(v -> {
-            String newName = et.getText().toString().trim();
+            String newName = cleanTeamName(et.getText().toString());
             if (newName.isEmpty()) { Toast.makeText(this, "Name cannot be empty", Toast.LENGTH_SHORT).show(); return; }
+            String other = groupOfTeam(newName, groupIdx, teamIdx);
+            if (other != null) { Toast.makeText(this, "\"" + newName + "\" is already in " + other, Toast.LENGTH_SHORT).show(); return; }
             updateTeamName(groupIdx, teamIdx, newName);
             dialog.dismiss();
         });
@@ -1792,6 +2052,7 @@ public class FixturesActivity extends Activity {
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
             Toast.makeText(this, "Team removed", Toast.LENGTH_SHORT).show();
             loadExistingData();
+            warnFixturesStale();
         } catch (Exception e) { e.printStackTrace(); }
     }
 
@@ -1811,6 +2072,7 @@ public class FixturesActivity extends Activity {
             prefs.edit().putString("ALL_DATA", mainObj.toString()).apply();
             Toast.makeText(this, "Group deleted", Toast.LENGTH_SHORT).show();
             loadExistingData();
+            warnFixturesStale();
         } catch (Exception e) { e.printStackTrace(); }
     }
 

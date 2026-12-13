@@ -52,7 +52,12 @@ public final class KnockoutEngine {
         JSONArray groups = mainObj.optJSONArray("DynamicGroups");
         if (groupMatches != null && groupMatches.length() > 0 && groups != null && groups.length() > 0) {
             boolean allDone = true;
-            for (int i = 0; i < groupMatches.length(); i++) if (!played(resultData.optJSONObject("GroupMatch_" + i))) { allDone = false; break; }
+            for (int i = 0; i < groupMatches.length(); i++) {
+                JSONObject gm = groupMatches.optJSONObject(i);
+                String g1 = gm == null ? "" : teamAt(allTeams, gm.optInt("team1_idx", 0));
+                String g2 = gm == null ? "" : teamAt(allTeams, gm.optInt("team2_idx", 0));
+                if (!TourResults.playedBy(resultData.optJSONObject("GroupMatch_" + i), g1, g2)) { allDone = false; break; }
+            }
 
             JSONArray target = (qf != null && qf.length() > 0) ? qf : (sf != null && sf.length() > 0) ? sf : fin;
             if (allDone && target != null && target.length() > 0 && isAllEmpty(target)) {
@@ -132,12 +137,14 @@ public final class KnockoutEngine {
     private static void advanceWinners(List<String> allTeams, JSONArray from, String prefix, JSONArray to, JSONObject results) throws Exception {
         for (int i = 0; i < from.length(); i++) {
             JSONObject r = results.optJSONObject(prefix + i);
-            if (!played(r)) continue;
             JSONObject m = from.getJSONObject(i);
+            if (!TourResults.playedBy(r, teamAt(allTeams, m.optInt("team1_idx", 0)), teamAt(allTeams, m.optInt("team2_idx", 0)))) continue;
             String n1 = teamAt(allTeams, m.optInt("team1_idx", 0)), n2 = teamAt(allTeams, m.optInt("team2_idx", 0));
             String w = winnerFromText(r.optString("txt", ""), n1, n2,
                     getRuns(r.optString("s1", "0")), getRuns(r.optString("s2", "0")));
             if (w == null || w.isEmpty()) continue;
+            if (!w.equalsIgnoreCase(n1) && !w.equalsIgnoreCase(n2)) continue;   // পুরোনো/অন্য ম্যাচের ফলাফল
+            w = w.equalsIgnoreCase(n1) ? n1 : n2;
             int wi = allTeams.indexOf(w);
             if (wi <= 0) continue;
             boolean already = false;

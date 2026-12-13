@@ -60,6 +60,9 @@ public class ViewFixturesActivity extends Activity {
 
         btnBack.setOnClickListener(v -> finish());
 
+        View btnView = findViewById(R.id.btnViewPdf);
+        if (btnView != null) btnView.setOnClickListener(v -> previewPdf());
+
         btnPdf.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
@@ -115,7 +118,7 @@ public class ViewFixturesActivity extends Activity {
                     JSONObject m = arr.optJSONObject(i);
                     if (m == null || (m.optInt("team1_idx", 0) == 0 && m.optInt("team2_idx", 0) == 0)) continue;
                     total++;
-                    if (KnockoutEngine.played(results.optJSONObject(prefix + i))) played++;
+                    if (TourResults.playedBy(results.optJSONObject(prefix + i), teamName(m.optInt("team1_idx", 0)), teamName(m.optInt("team2_idx", 0)))) played++;
                 }
             }
             if (total == 0) { showEmptyState(); return; }
@@ -139,6 +142,8 @@ public class ViewFixturesActivity extends Activity {
     }
 
     private JSONObject results = new JSONObject();
+
+    private String teamName(int idx) { return idx > 0 && idx < allTeams.size() ? allTeams.get(idx) : "TBD"; }
 
     private static String prefixFor(String key) {
         switch (key) {
@@ -271,7 +276,7 @@ public class ViewFixturesActivity extends Activity {
             JSONObject m = matches.optJSONObject(i);
             if (m == null || (m.optInt("team1_idx", 0) == 0 && m.optInt("team2_idx", 0) == 0)) continue;
             count++;
-            if (KnockoutEngine.played(results.optJSONObject(prefix + i))) done++;
+            if (TourResults.playedBy(results.optJSONObject(prefix + i), teamName(m.optInt("team1_idx", 0)), teamName(m.optInt("team2_idx", 0)))) done++;
         }
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -310,7 +315,7 @@ public class ViewFixturesActivity extends Activity {
                 String time = match.optString("time", "");
                 if (!time.isEmpty()) date = date.isEmpty() ? time : date + " · " + time;
                 JSONObject res = results.optJSONObject(prefix + i);
-                boolean done = KnockoutEngine.played(res);
+                boolean done = TourResults.playedBy(res, t1, t2);
                 matchCounter++;
                 count++;
                 mainContainer.addView(matchCard(matchCounter, color, t1, t2, date, done ? res : null,
@@ -479,6 +484,23 @@ public class ViewFixturesActivity extends Activity {
     // ═══════════════════════════════════════════════════════════════════════
     // PDF GENERATION
     // ═══════════════════════════════════════════════════════════════════════
+    /** PDF ডাউনলোড না করে অ্যাপের ভেতরেই দেখা। */
+    private void previewPdf() {
+        PdfDocument document = FixturesPdf.build(this);
+        if (document == null) { Toast.makeText(this, "No fixtures to show!", Toast.LENGTH_SHORT).show(); return; }
+        try {
+            File f = new File(getCacheDir(), "fixtures_preview.pdf");
+            try (FileOutputStream fo = new FileOutputStream(f)) { document.writeTo(fo); }
+            document.close();
+            android.content.Intent i = new android.content.Intent(this, PdfPreviewActivity.class);
+            i.putExtra(PdfPreviewActivity.EXTRA_PATH, f.getAbsolutePath());
+            i.putExtra(PdfPreviewActivity.EXTRA_TITLE, tournamentName + " — Schedule");
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't open preview: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void createPdf() {
         PdfDocument document = FixturesPdf.build(this);
         if (document == null) {
