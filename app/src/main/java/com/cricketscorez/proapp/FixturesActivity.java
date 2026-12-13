@@ -818,6 +818,7 @@ public class FixturesActivity extends Activity {
         Spinner a, b;
         JSONObject base;
         String date = "";
+        String time = "";
         View card;
         TextView number;
     }
@@ -1062,6 +1063,7 @@ public class FixturesActivity extends Activity {
         row.base = base;
         String d0 = base == null ? "" : base.optString("date", "");
         row.date = (d0.equalsIgnoreCase("TBD") || d0.equalsIgnoreCase("TBC")) ? "" : d0;
+        row.time = base == null ? "" : base.optString("time", "");
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1118,9 +1120,6 @@ public class FixturesActivity extends Activity {
             picker.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "No date", (di, w) -> { row.date = ""; paintDate.run(); });
             picker.show();
         });
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dl.setMarginEnd(dp(6));
-        top.addView(dateChip, dl);
 
         ImageView del = new ImageView(this);
         del.setImageResource(R.drawable.ic_ui_trash);
@@ -1151,6 +1150,47 @@ public class FixturesActivity extends Activity {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.setMargins(0, dp(10), 0, 0);
         card.addView(teams, tl);
+
+        // তারিখ ও সময় (View Fixtures ও PDF-এ দেখায়)
+        final TextView timeChip = new TextView(this);
+        timeChip.setTextSize(11.5f);
+        timeChip.setTypeface(null, Typeface.BOLD);
+        timeChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        timeChip.setGravity(Gravity.CENTER_VERTICAL);
+        Runnable paintTime = () -> {
+            boolean has = !row.time.isEmpty();
+            timeChip.setText(has ? row.time : "Set time");
+            int c = Color.parseColor(has ? "#6D28D9" : "#64748B");
+            timeChip.setTextColor(c);
+            timeChip.setBackground(mfRound(Color.parseColor(has ? "#EDE9FE" : "#F1F5F9"), 20, 0));
+            UiIcons.setStart(timeChip, R.drawable.ic_ui_clock, c, 12, 4);
+        };
+        paintTime.run();
+        timeChip.setOnClickListener(v -> {
+            int h0 = 9, m0 = 0;
+            try {
+                java.util.Date d = new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).parse(row.time);
+                java.util.Calendar c = java.util.Calendar.getInstance(); c.setTime(d);
+                h0 = c.get(java.util.Calendar.HOUR_OF_DAY); m0 = c.get(java.util.Calendar.MINUTE);
+            } catch (Exception ignored) {}
+            android.app.TimePickerDialog tp = new android.app.TimePickerDialog(this, (view, hh, mm) -> {
+                java.util.Calendar c = java.util.Calendar.getInstance();
+                c.set(java.util.Calendar.HOUR_OF_DAY, hh); c.set(java.util.Calendar.MINUTE, mm);
+                row.time = new java.text.SimpleDateFormat("hh:mm a", java.util.Locale.US).format(c.getTime());
+                paintTime.run();
+            }, h0, m0, false);
+            tp.setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "No time", (di, w) -> { row.time = ""; paintTime.run(); });
+            tp.show();
+        });
+        LinearLayout when = new LinearLayout(this);
+        when.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dl.setMarginEnd(dp(8));
+        when.addView(dateChip, dl);
+        when.addView(timeChip);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wl.setMargins(0, dp(10), 0, 0);
+        card.addView(when, wl);
 
         del.setOnClickListener(v -> {
             container.removeView(card);
@@ -1203,6 +1243,7 @@ public class FixturesActivity extends Activity {
             m.put("team1", t1 > 0 ? teamOptions.get(t1) : "");
             m.put("team2", t2 > 0 ? teamOptions.get(t2) : "");
             m.put("date", r.date.isEmpty() ? "TBD" : r.date);
+            if (r.time.isEmpty()) m.remove("time"); else m.put("time", r.time);
             arr.put(m);
         }
         return arr;

@@ -95,6 +95,11 @@ public class MainActivity extends Activity {
         btnCompare = findViewById(R.id.btnCompare);
         btnLiveCommentary = findViewById(R.id.btnLiveCommentary);
         btnLiveScoreboard = findViewById(R.id.btnLiveScoreboard); 
+        // আধুনিক আইকন + লেখা (Ball by Ball / Full Scorecard)
+        btnLiveCommentary.setAllCaps(false);
+        btnLiveScoreboard.setAllCaps(false);
+        UiIcons.setInline(btnLiveCommentary, R.drawable.ic_ui_activity, btnLiveCommentary.getCurrentTextColor(), 16, "Ball by Ball");
+        UiIcons.setInline(btnLiveScoreboard, R.drawable.ic_ui_clipboard, btnLiveScoreboard.getCurrentTextColor(), 16, "Full Scorecard");
 
         layoutThisOver = findViewById(R.id.layoutThisOver);
 
@@ -332,6 +337,10 @@ public class MainActivity extends Activity {
             boolean found = false;
             String foundMatchId = "";
 
+            // আগে খেলা হয়ে গেছে এমন ফিক্সচার বাদ — একই দুই দল পরে আবার (যেমন ফাইনালে) মুখোমুখি হলে ঠিক ম্যাচটা ধরা হয়
+            JSONObject playedRes;
+            try { playedRes = new JSONObject(getSharedPreferences("TournamentResult", MODE_PRIVATE).getString("RESULT_DATA", "{}")); }
+            catch (Exception ex) { playedRes = new JSONObject(); }
             outer:
             for (String[] stage : stages) {
                 JSONArray stageMatches = mainObj.optJSONArray(stage[0]);
@@ -345,6 +354,7 @@ public class MainActivity extends Activity {
                     if (idx1 >= tourTeams.size() || idx2 >= tourTeams.size()) continue;
                     String t1 = tourTeams.get(idx1);
                     String t2 = tourTeams.get(idx2);
+                    if (KnockoutEngine.played(playedRes.optJSONObject(stage[1] + i))) continue;
                     if ((matchData.team1Name.equalsIgnoreCase(t1) && matchData.team2Name.equalsIgnoreCase(t2)) ||
                         (matchData.team1Name.equalsIgnoreCase(t2) && matchData.team2Name.equalsIgnoreCase(t1))) {
                         found = true;
@@ -754,6 +764,9 @@ public class MainActivity extends Activity {
             SharedPreferences rankPrefs = getSharedPreferences("TournamentRankings", MODE_PRIVATE);
             JSONObject batStats  = new JSONObject(rankPrefs.getString("BATSMAN_STATS", "{}"));
             JSONObject bowlStats = new JSONObject(rankPrefs.getString("BOWLER_STATS",  "{}"));
+            // এই ম্যাচের অবদান আলাদা হিসাব — একই ম্যাচ আবার শেষ হলে (Undo/আবার স্কোর) দ্বিগুণ যোগ হবে না
+            JSONObject mBat  = new JSONObject();
+            JSONObject mBowl = new JSONObject();
 
             // --- Batsmen: Innings 1 ---
             if (matchData.batsmanHistoryInn1 != null) {
@@ -761,7 +774,7 @@ public class MainActivity extends Activity {
                     if (p.length >= 5 && p[0] != null) {
                         String name = cleanName(p[0]);
                         if (!name.isEmpty() && !name.equalsIgnoreCase("Striker") && !name.equalsIgnoreCase("Non-Striker")) {
-                            updateBatRanking(batStats, name, safeInt(p[1]), safeInt(p[2]), safeInt(p[3]), safeInt(p[4]));
+                            updateBatRanking(mBat, name, safeInt(p[1]), safeInt(p[2]), safeInt(p[3]), safeInt(p[4]));
                         }
                     }
                 }
@@ -773,7 +786,7 @@ public class MainActivity extends Activity {
                     if (p.length >= 5 && p[0] != null) {
                         String name = cleanName(p[0]);
                         if (!name.isEmpty() && !name.equalsIgnoreCase("Striker") && !name.equalsIgnoreCase("Non-Striker")) {
-                            updateBatRanking(batStats, name, safeInt(p[1]), safeInt(p[2]), safeInt(p[3]), safeInt(p[4]));
+                            updateBatRanking(mBat, name, safeInt(p[1]), safeInt(p[2]), safeInt(p[3]), safeInt(p[4]));
                         }
                     }
                 }
@@ -794,7 +807,7 @@ public class MainActivity extends Activity {
                 }
             }
             for (java.util.Map.Entry<String, int[]> entry : inn1BowlersMap.entrySet()) {
-                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
+                updateBowlRanking(mBowl, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
             }
 
             // --- Bowlers: Current Innings (getAllBowlingStats is already consolidated from bowlerRegistry) ---
@@ -813,10 +826,24 @@ public class MainActivity extends Activity {
                 }
             }
             for (java.util.Map.Entry<String, int[]> entry : currentBowlersMap.entrySet()) {
-                updateBowlRanking(bowlStats, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
+                updateBowlRanking(mBowl, entry.getKey(), entry.getValue()[0], entry.getValue()[1], entry.getValue()[2], entry.getValue()[3]);
             }
 
+            JSONObject contrib = new JSONObject(rankPrefs.getString("MATCH_CONTRIB", "{}"));
+            JSONObject prev = contrib.optJSONObject(matchData.tournamentMatchId);
+            if (prev != null) {
+                mergeStats(batStats,  prev.optJSONObject("bat"),  -1);
+                mergeStats(bowlStats, prev.optJSONObject("bowl"), -1);
+            }
+            mergeStats(batStats,  mBat,  1);
+            mergeStats(bowlStats, mBowl, 1);
+            JSONObject mine = new JSONObject();
+            mine.put("bat", mBat);
+            mine.put("bowl", mBowl);
+            contrib.put(matchData.tournamentMatchId, mine);
+
             rankPrefs.edit()
+                .putString("MATCH_CONTRIB", contrib.toString())
                 .putString("BATSMAN_STATS", batStats.toString())
                 .putString("BOWLER_STATS",  bowlStats.toString())
                 .apply();
@@ -859,6 +886,28 @@ public class MainActivity extends Activity {
         p.put("sixes", p.optInt("sixes", 0) + sixes);
         p.put("inns",  p.optInt("inns", 0)  + 1);
         stats.put(name, p);
+    }
+    /** totals-এ part যোগ (sign=1) বা বিয়োগ (sign=-1); সব শূন্য হলে খেলোয়াড় বাদ। */
+    private static void mergeStats(JSONObject totals, JSONObject part, int sign) throws Exception {
+        if (part == null) return;
+        java.util.Iterator<String> it = part.keys();
+        while (it.hasNext()) {
+            String name = it.next();
+            JSONObject src = part.optJSONObject(name);
+            if (src == null) continue;
+            JSONObject dst = totals.optJSONObject(name);
+            if (dst == null) dst = new JSONObject();
+            boolean any = false;
+            java.util.Iterator<String> ks = src.keys();
+            while (ks.hasNext()) {
+                String k = ks.next();
+                int v = Math.max(0, dst.optInt(k, 0) + sign * src.optInt(k, 0));
+                dst.put(k, v);
+            }
+            java.util.Iterator<String> all = dst.keys();
+            while (all.hasNext()) if (dst.optInt(all.next(), 0) != 0) { any = true; break; }
+            if (any) totals.put(name, dst); else totals.remove(name);
+        }
     }
     private static int oversToBalls(String s) {
         try {

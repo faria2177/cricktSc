@@ -135,6 +135,10 @@ public class PlayerSelectionActivity extends Activity {
                     {"MatchesFinal", "FinalMatch_"}
                 };
 
+                // আগে খেলা হয়ে গেছে এমন ফিক্সচার বাদ — একই দুই দল পরে আবার (যেমন ফাইনালে) মুখোমুখি হলে ঠিক ম্যাচটা ধরা হয়
+                JSONObject playedRes;
+                try { playedRes = new JSONObject(getSharedPreferences("TournamentResult", MODE_PRIVATE).getString("RESULT_DATA", "{}")); }
+                catch (Exception ex) { playedRes = new JSONObject(); }
                 outer:
                 for (String[] stage : stages) {
                     JSONArray stageMatches = mainObj.optJSONArray(stage[0]);
@@ -149,6 +153,7 @@ public class PlayerSelectionActivity extends Activity {
                         String t1 = tourTeams.get(idx1);
                         String t2 = tourTeams.get(idx2);
 
+                        if (KnockoutEngine.played(playedRes.optJSONObject(stage[1] + i))) continue;
                         if ((team1.equalsIgnoreCase(t1) && team2.equalsIgnoreCase(t2)) ||
                             (team1.equalsIgnoreCase(t2) && team2.equalsIgnoreCase(t1))) {
                             foundMatch = true;

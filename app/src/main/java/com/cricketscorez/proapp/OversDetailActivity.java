@@ -3,460 +3,228 @@ package com.cricketscorez.proapp;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
+/**
+ * Overs — দুই দলের ওভার-বাই-ওভার ও বল-বাই-বল (Scorecard → Overs)।
+ * উপরে ইনিংস ট্যাব, প্রতিটি ওভার কার্ডে চাপলে প্রতিটি বলের বিস্তারিত।
+ */
 public class OversDetailActivity extends Activity {
 
-    LinearLayout containerOvers;
+    private LinearLayout container, tabs;
+    private List<BallFeed.Innings> innings;
+    private int selected = 0;
 
-    // ── Design Tokens ────────────────────────────────────────────────────────
-    private static final String C_BG         = "#F0F4F8";
-    private static final String C_CARD       = "#FFFFFF";
-    private static final String C_CARD_ALT   = "#F8FBFF";
-    private static final String C_DIVIDER    = "#E8EDF2";
-    private static final String C_OV_LABEL   = "#1D4ED8";
-    private static final String C_RUNS_CHIP  = "#EFF6FF";
-    private static final String C_RUNS_TEXT  = "#2563EB";
-    private static final String C_PLAYER_TXT = "#37474F";
-    private static final String C_GRAY_TXT   = "#90A4AE";
-
-    // Ball palette
-    private static final String B_SIX    = "#1D4ED8";
-    private static final String B_FOUR   = "#E65100";
-    private static final String B_WICKET = "#B71C1C";
-    private static final String B_WIDE   = "#546E7A";
-    private static final String B_NOBALL = "#6A1B9A";
-    private static final String B_BYE    = "#00695C";
-    private static final String B_LEGBYE = "#00838F";
-    private static final String B_DOT    = "#ECEFF1";
-    private static final String B_ONE    = "#E3F2FD";
-    private static final String B_TWO    = "#E8EAF6";
-    private static final String B_THREE  = "#FFF8E1";
-    private static final String B_FIVE   = "#FCE4EC";
-
-    // ─────────────────────────────────────────────────────────────────────────
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_overs_detail);
+        container = findViewById(R.id.containerOvers);
+        tabs = findViewById(R.id.inningsTabs);
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
-        containerOvers = findViewById(R.id.containerOvers);
-
-        View btnBack = findViewById(R.id.btnBack);
-        if (btnBack != null) {
-            btnBack.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    finish();
-                }
-            });
-        }
-
-        MatchData matchData = (MatchData) getIntent().getSerializableExtra("MATCH_DATA");
-        if (matchData != null) {
-            displayOvers(matchData);
-        }
+        MatchData m = (MatchData) getIntent().getSerializableExtra("MATCH_DATA");
+        if (m == null) { finish(); return; }
+        TextView sub = findViewById(R.id.tvHeaderSubtitle);
+        sub.setText(nz(m.team1Name) + " vs " + nz(m.team2Name));
+        innings = BallUi.innings(m);
+        render();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    private void displayOvers(MatchData data) {
-        ArrayList<BallEvent> allBalls = data.ballHistory;
-        if (allBalls == null || allBalls.isEmpty()) return;
+    private static String nz(String s) { return s == null ? "" : s; }
+    private int dp(float v) { return BallUi.dp(this, v); }
 
-        // Group into overs
-        List<List<BallEvent>> oversList = new ArrayList<>();
-        List<BallEvent> currentOver    = new ArrayList<>();
-        int legalBalls = 0;
-
-        for (BallEvent ball : allBalls) {
-            currentOver.add(ball);
-            if (ball.isLegalBall) legalBalls++;
-            if (legalBalls == 6) {
-                oversList.add(new ArrayList<>(currentOver));
-                currentOver.clear();
-                legalBalls = 0;
-            }
+    private void render() {
+        BallUi.tabs(this, tabs, innings, selected, i -> { selected = i; render(); });
+        container.removeAllViews();
+        BallFeed.Innings in = innings.get(selected);
+        if (in.isEmpty()) {
+            container.addView(BallUi.empty(this, selected == 1 ? "Second innings hasn't started yet" : "No ball data for this innings"));
+            return;
         }
-        if (!currentOver.isEmpty()) oversList.add(currentOver);
+        container.addView(BallUi.summary(this, in));
 
-        Collections.reverse(oversList);
+        TextView h = new TextView(this);
+        h.setText("OVER BY OVER  ·  tap an over for ball details");
+        h.setTextSize(11);
+        h.setLetterSpacing(0.06f);
+        h.setTypeface(null, Typeface.BOLD);
+        h.setTextColor(BallUi.MUTED);
+        h.setPadding(dp(4), dp(18), dp(4), dp(8));
+        container.addView(h);
 
-        int overNumber = oversList.size();
-        boolean alternate = false;
-        for (List<BallEvent> over : oversList) {
-            addOverCard(over, overNumber, alternate);
-            overNumber--;
-            alternate = !alternate;
-        }
+        for (BallFeed.Over o : in.overs) container.addView(overCard(o));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    private void addOverCard(List<BallEvent> balls, int overNum, boolean alternate) {
+    private View overCard(BallFeed.Over o) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(BallUi.round(this, Color.WHITE, 16, BallUi.LINE));
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(10));
+        card.setLayoutParams(lp);
 
-        // ── Outer wrapper ─────────────────────────────────────────────────────
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        boolean isFirstCard = (containerOvers.getChildCount() == 0);
-        wLp.setMargins(dp(12), isFirstCard ? dp(14) : dp(6), dp(12), dp(6));
-        wrapper.setLayoutParams(wLp);
+        // header
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView ov = new TextView(this);
+        ov.setText(String.valueOf(o.number));
+        ov.setTextSize(14);
+        ov.setTypeface(null, Typeface.BOLD);
+        ov.setTextColor(Color.WHITE);
+        ov.setGravity(Gravity.CENTER);
+        ov.setBackground(BallUi.round(this, Color.parseColor("#2563EB"), 12, 0));
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(dp(36), dp(36));
+        ol.setMarginEnd(dp(12));
+        top.addView(ov, ol);
 
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor(alternate ? C_CARD_ALT : C_CARD));
-        cardBg.setCornerRadius(dp(16));
-        cardBg.setStroke(dp(1), Color.parseColor(C_DIVIDER));
-        wrapper.setBackground(cardBg);
-        wrapper.setPadding(0, 0, 0, 0);
-        wrapper.setElevation(dp(2));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        TextView bw = new TextView(this);
+        bw.setText(o.bowler.isEmpty() ? "Over " + o.number : o.bowler);
+        bw.setTextSize(14);
+        bw.setTypeface(null, Typeface.BOLD);
+        bw.setTextColor(BallUi.INK);
+        bw.setSingleLine(true);
+        bw.setEllipsize(TextUtils.TruncateAt.END);
+        mid.addView(bw);
+        TextView bt = new TextView(this);
+        String bats = TextUtils.join(", ", o.batters);
+        bt.setText("Over " + o.number + (o.complete() ? "" : " (in progress)") + (bats.isEmpty() ? "" : "  ·  " + bats));
+        bt.setTextSize(11.5f);
+        bt.setTextColor(BallUi.MUTED);
+        bt.setSingleLine(true);
+        bt.setEllipsize(TextUtils.TruncateAt.END);
+        mid.addView(bt);
+        top.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // ── Green accent top strip ────────────────────────────────────────────
-        View topStrip = new View(this);
-        LinearLayout.LayoutParams stripLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(4));
-        topStrip.setLayoutParams(stripLp);
-        GradientDrawable stripBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#4CAF50")});
-        stripBg.setCornerRadii(new float[]{dp(16), dp(16), dp(16), dp(16), 0, 0, 0, 0});
-        topStrip.setBackground(stripBg);
-        wrapper.addView(topStrip);
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        TextView r = new TextView(this);
+        r.setText(o.runs + (o.runs == 1 ? " run" : " runs") + (o.wkts > 0 ? " · " + o.wkts + "W" : ""));
+        r.setTextSize(13.5f);
+        r.setTypeface(null, Typeface.BOLD);
+        r.setTextColor(o.wkts > 0 ? Color.parseColor("#DC2626") : BallUi.INK);
+        r.setGravity(Gravity.END);
+        right.addView(r);
+        TextView s = new TextView(this);
+        s.setText(o.endR + "/" + o.endW);
+        s.setTextSize(11.5f);
+        s.setTextColor(BallUi.MUTED);
+        s.setGravity(Gravity.END);
+        right.addView(s, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.setMarginStart(dp(8));
+        top.addView(right, rl);
+        card.addView(top);
 
-        // ── Body ──────────────────────────────────────────────────────────────
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.HORIZONTAL);
-        body.setPadding(dp(14), dp(14), dp(14), dp(16));
-
-        // ── LEFT: over label + runs chip ─────────────────────────────────────
-        LinearLayout leftCol = new LinearLayout(this);
-        leftCol.setOrientation(LinearLayout.VERTICAL);
-        leftCol.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(dp(64), LinearLayout.LayoutParams.WRAP_CONTENT);
-        leftLp.setMargins(0, dp(2), dp(10), 0);
-        leftCol.setLayoutParams(leftLp);
-
-        // Over badge circle
-        TextView tvOv = new TextView(this);
-        tvOv.setText("Ov\n" + overNum);
-        tvOv.setGravity(Gravity.CENTER);
-        tvOv.setTextSize(13);
-        tvOv.setTypeface(null, Typeface.BOLD);
-        tvOv.setTextColor(Color.WHITE);
-        LinearLayout.LayoutParams ovLp = new LinearLayout.LayoutParams(dp(52), dp(52));
-        tvOv.setLayoutParams(ovLp);
-        GradientDrawable ovBg = new GradientDrawable();
-        ovBg.setShape(GradientDrawable.OVAL);
-        ovBg.setColor(Color.parseColor(C_OV_LABEL));
-        tvOv.setBackground(ovBg);
-        leftCol.addView(tvOv);
-
-        // Runs chip
-        int runsInOver = 0;
-        int wktInOver  = 0;
-        for (BallEvent b : balls) {
-            runsInOver += b.runs;
-            if (b.isWicket) wktInOver++;
+        // chips
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        for (BallFeed.Ball b : o.balls) {
+            TextView c = BallUi.ballChip(this, b, 32);
+            LinearLayout.LayoutParams cl = (LinearLayout.LayoutParams) c.getLayoutParams();
+            cl.setMarginEnd(dp(6));
+            chips.addView(c, cl);
         }
-        TextView tvRuns = new TextView(this);
-        tvRuns.setText(runsInOver + "R" + (wktInOver > 0 ? " · " + wktInOver + "W" : ""));
-        tvRuns.setGravity(Gravity.CENTER);
-        tvRuns.setTextSize(10.5f);
-        tvRuns.setTypeface(null, Typeface.BOLD);
-        tvRuns.setTextColor(Color.parseColor(wktInOver > 0 ? "#B71C1C" : C_RUNS_TEXT));
-        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        chipLp.setMargins(0, dp(6), 0, 0);
-        chipLp.gravity = Gravity.CENTER_HORIZONTAL;
-        tvRuns.setLayoutParams(chipLp);
-        tvRuns.setPadding(dp(8), dp(3), dp(8), dp(3));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setCornerRadius(dp(20));
-        chipBg.setColor(Color.parseColor(wktInOver > 0 ? "#FFEBEE" : C_RUNS_CHIP));
-        tvRuns.setBackground(chipBg);
-        leftCol.addView(tvRuns);
-
-        body.addView(leftCol);
-
-        // ── Vertical divider ─────────────────────────────────────────────────
-        View vDiv = new View(this);
-        LinearLayout.LayoutParams vdLp = new LinearLayout.LayoutParams(dp(1), LinearLayout.LayoutParams.MATCH_PARENT);
-        vdLp.setMargins(0, dp(2), dp(12), dp(2));
-        vDiv.setLayoutParams(vdLp);
-        vDiv.setBackgroundColor(Color.parseColor(C_DIVIDER));
-        body.addView(vDiv);
-
-        // ── RIGHT: bowler → batsman + balls row ──────────────────────────────
-        LinearLayout rightCol = new LinearLayout(this);
-        rightCol.setOrientation(LinearLayout.VERTICAL);
-        rightCol.setLayoutParams(new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-
-        // Bowler → Batsman header
-        String bowlerName  = "";
-        String batsmanName = "";
-        for (BallEvent b : balls) {
-            if (b.bowlerName  != null && !b.bowlerName.isEmpty())  bowlerName  = b.bowlerName;
-            if (b.batsmanName != null && !b.batsmanName.isEmpty()) batsmanName = b.batsmanName;
-            if (!bowlerName.isEmpty() && !batsmanName.isEmpty()) break;
+        if (o.maiden) {
+            TextView md = BallUi.pill(this, "MAIDEN", Color.parseColor("#15803D"), Color.parseColor("#DCFCE7"));
+            chips.addView(md);
         }
-
-        if (!bowlerName.isEmpty() || !batsmanName.isEmpty()) {
-            LinearLayout playerRow = new LinearLayout(this);
-            playerRow.setOrientation(LinearLayout.HORIZONTAL);
-            playerRow.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            prLp.setMargins(0, 0, 0, dp(8));
-            playerRow.setLayoutParams(prLp);
-
-            if (!bowlerName.isEmpty()) {
-                playerRow.addView(makeTag(bowlerName, "#EFF6FF", "#1D4ED8"));
-            }
-            if (!bowlerName.isEmpty() && !batsmanName.isEmpty()) {
-                TextView tvArrow = new TextView(this);
-                tvArrow.setText(" → ");
-                tvArrow.setTextSize(12);
-                tvArrow.setTextColor(Color.parseColor(C_GRAY_TXT));
-                playerRow.addView(tvArrow);
-            }
-            if (!batsmanName.isEmpty()) {
-                playerRow.addView(makeTag(batsmanName, "#E3F2FD", "#1565C0"));
-            }
-            rightCol.addView(playerRow);
-        }
-
-        // ── Balls row — ✅ FIX: HorizontalScrollView দিয়ে wrap করা হয়েছে ──────
-        // No Ball / Wide এর কারণে over লম্বা হলে বামদিকে scroll করে দেখা যাবে
-        LinearLayout ballsRow = new LinearLayout(this);
-        ballsRow.setOrientation(LinearLayout.HORIZONTAL);
-        ballsRow.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-
-        int ballCount = 0;
-        for (BallEvent ball : balls) {
-            ballsRow.addView(createBallView(ball, ballCount));
-            ballCount++;
-        }
-
-        // HorizontalScrollView এ ballsRow রাখা হচ্ছে
         HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false); // scrollbar লুকানো — clean look
-        LinearLayout.LayoutParams hsvLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        hsv.setLayoutParams(hsvLp);
-        hsv.addView(ballsRow);
-        rightCol.addView(hsv);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.addView(chips);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hl.setMargins(0, dp(12), 0, 0);
+        card.addView(hsv, hl);
 
-        // ── Commentary text row ───────────────────────────────────────────────
-        LinearLayout commentRow = new LinearLayout(this);
-        commentRow.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        crLp.setMargins(0, dp(6), 0, 0);
-        commentRow.setLayoutParams(crLp);
-
-        for (BallEvent ball : balls) {
-            String comment = getBallComment(ball);
-            if (!comment.isEmpty()) {
-                TextView tvComment = new TextView(this);
-                tvComment.setText(comment);
-                tvComment.setTextSize(10);
-                tvComment.setTextColor(Color.parseColor(
-                        ball.isWicket ? "#B71C1C" : C_GRAY_TXT));
-                tvComment.setTypeface(null, ball.isWicket ? Typeface.BOLD : Typeface.ITALIC);
-                LinearLayout.LayoutParams commentLp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-                commentLp.setMargins(0, dp(2), 0, 0);
-                tvComment.setLayoutParams(commentLp);
-                commentRow.addView(tvComment);
-            }
+        // details (tap to expand)
+        final LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setVisibility(View.GONE);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dl.setMargins(0, dp(10), 0, 0);
+        card.addView(details, dl);
+        for (BallFeed.Ball b : o.balls) details.addView(detailRow(b));
+        if (!o.bowlerFigures.isEmpty()) {
+            TextView f = new TextView(this);
+            f.setText(o.bowler + "  " + o.bowlerFigures + "  (O-M-R-W)");
+            f.setTextSize(11.5f);
+            f.setTypeface(null, Typeface.BOLD);
+            f.setTextColor(Color.parseColor("#2563EB"));
+            f.setPadding(0, dp(8), 0, 0);
+            details.addView(f);
         }
 
-        if (commentRow.getChildCount() > 0) rightCol.addView(commentRow);
+        final TextView more = new TextView(this);
+        more.setText("Ball details");
+        more.setTextSize(11.5f);
+        more.setTypeface(null, Typeface.BOLD);
+        more.setTextColor(Color.parseColor("#2563EB"));
+        UiIcons.setStart(more, R.drawable.ic_ui_chevron_right, Color.parseColor("#2563EB"), 13, 4);
+        more.setPadding(0, dp(10), 0, 0);
+        card.addView(more);
 
-        body.addView(rightCol);
-        wrapper.addView(body);
-
-        LinearLayout.LayoutParams wrapperLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        wrapperLp.setMargins(dp(12), dp(6), dp(12), dp(4));
-        wrapper.setLayoutParams(wrapperLp);
-
-        containerOvers.addView(wrapper);
+        card.setOnClickListener(v -> {
+            boolean open = details.getVisibility() != View.VISIBLE;
+            details.setVisibility(open ? View.VISIBLE : View.GONE);
+            more.setText(open ? "Hide details" : "Ball details");
+            UiIcons.setStart(more, open ? R.drawable.ic_ui_minus : R.drawable.ic_ui_chevron_right, Color.parseColor("#2563EB"), 13, 4);
+        });
+        return card;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    private TextView makeTag(String text, String bgColor, String textColor) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextSize(10.5f);
-        tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor(textColor));
-        tv.setPadding(dp(7), dp(2), dp(7), dp(2));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(20));
-        bg.setColor(Color.parseColor(bgColor));
-        tv.setBackground(bg);
-        return tv;
-    }
+    private View detailRow(BallFeed.Ball b) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        row.setPadding(0, dp(6), 0, dp(6));
 
-    // ─────────────────────────────────────────────────────────────────────────
-    private View createBallView(BallEvent ball, int index) {
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        wrapper.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        wLp.setMargins(0, 0, dp(8), 0);
-        wrapper.setLayoutParams(wLp);
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView lab = new TextView(this);
+        lab.setText(b.label);
+        lab.setTextSize(11);
+        lab.setTypeface(null, Typeface.BOLD);
+        lab.setTextColor(BallUi.MUTED);
+        lab.setGravity(Gravity.CENTER);
+        left.addView(lab);
+        TextView chip = BallUi.ballChip(this, b, 28);
+        left.addView(chip);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT);
+        ll.setMarginEnd(dp(10));
+        row.addView(left, ll);
 
-        TextView tv = new TextView(this);
-        int size = dp(38);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-        tv.setLayoutParams(lp);
-        tv.setGravity(Gravity.CENTER);
-        tv.setTextSize(11);
-        tv.setTypeface(null, Typeface.BOLD);
-
-        String text;
-        int    fillColor;
-        int    textColor;
-        boolean hasBorder  = false;
-        int    borderColor = Color.parseColor("#CFD8DC");
-
-        if (ball.isWicket && ball.isExtra) {
-            text      = "W+";
-            fillColor = Color.parseColor(B_WICKET);
-            textColor = Color.WHITE;
-        } else if (ball.isWicket) {
-            text      = "W";
-            fillColor = Color.parseColor(B_WICKET);
-            textColor = Color.WHITE;
-        } else if (ball.isExtra) {
-            String et = ball.extraType != null ? ball.extraType : "";
-            int bRuns = ball.runs - (et.equals("WD") || et.equals("NB") ? 1 : 0);
-            switch (et) {
-                case "WD":
-                    text = bRuns > 0 ? "wd+" + bRuns : "wd";
-                    fillColor = Color.parseColor(B_WIDE);
-                    break;
-                case "NB":
-                    text = bRuns > 0 ? "nb+" + bRuns : "nb";
-                    fillColor = Color.parseColor(B_NOBALL);
-                    break;
-                case "BYE":
-                    text = ball.runs > 1 ? ball.runs + "b" : "1b";
-                    fillColor = Color.parseColor(B_BYE);
-                    break;
-                case "LB":
-                    text = ball.runs > 1 ? ball.runs + "lb" : "1lb";
-                    fillColor = Color.parseColor(B_LEGBYE);
-                    break;
-                default:
-                    text = "e";
-                    fillColor = Color.GRAY;
-            }
-            textColor = Color.WHITE;
-        } else {
-            switch (ball.runs) {
-                case 0:
-                    text = "•";
-                    fillColor = Color.parseColor(B_DOT);
-                    textColor = Color.parseColor("#78909C");
-                    hasBorder = true;
-                    break;
-                case 1:
-                    text = "1";
-                    fillColor = Color.parseColor(B_ONE);
-                    textColor = Color.parseColor("#1565C0");
-                    hasBorder = true;
-                    borderColor = Color.parseColor("#BBDEFB");
-                    break;
-                case 2:
-                    text = "2";
-                    fillColor = Color.parseColor(B_TWO);
-                    textColor = Color.parseColor("#283593");
-                    hasBorder = true;
-                    borderColor = Color.parseColor("#C5CAE9");
-                    break;
-                case 3:
-                    text = "3";
-                    fillColor = Color.parseColor(B_THREE);
-                    textColor = Color.parseColor("#E65100");
-                    hasBorder = true;
-                    borderColor = Color.parseColor("#FFE0B2");
-                    break;
-                case 4:
-                    text = "4";
-                    fillColor = Color.parseColor(B_FOUR);
-                    textColor = Color.WHITE;
-                    break;
-                case 5:
-                    text = "5";
-                    fillColor = Color.parseColor(B_FIVE);
-                    textColor = Color.parseColor("#880E4F");
-                    hasBorder = true;
-                    borderColor = Color.parseColor("#F8BBD0");
-                    break;
-                case 6:
-                    text = "6";
-                    fillColor = Color.parseColor(B_SIX);
-                    textColor = Color.WHITE;
-                    break;
-                default:
-                    text = String.valueOf(ball.runs);
-                    fillColor = Color.GRAY;
-                    textColor = Color.WHITE;
-            }
-        }
-
-        tv.setText(text);
-        tv.setTextColor(textColor);
-
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(fillColor);
-        if (hasBorder) circle.setStroke(dp(1), borderColor);
-        tv.setBackground(circle);
-
-        wrapper.addView(tv);
-        return wrapper;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    private String getBallComment(BallEvent ball) {
-        if (ball.isWicket) {
-            String who = (ball.batsmanName != null && !ball.batsmanName.isEmpty())
-                    ? ball.batsmanName + " out!" : "Wicket!";
-            return "🎯 " + who;
-        }
-        if (ball.runs == 6) return "🔥 Six!";
-        if (ball.runs == 4) return "🏏 Four!";
-        return "";
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    private int dp(int val) {
-        return Math.round(val * getResources().getDisplayMetrics().density);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(BallFeed.sentence(b));
+        t.setTextSize(13);
+        t.setTextColor(b.e.isWicket ? Color.parseColor("#B91C1C") : BallUi.INK);
+        if (b.e.isWicket) t.setTypeface(null, Typeface.BOLD);
+        col.addView(t);
+        TextView meta = new TextView(this);
+        meta.setText((b.batter.isEmpty() ? "" : b.batter + " " + b.batterRuns + " (" + b.batterBalls + ")  ·  ")
+                + "Score " + b.scoreR + "/" + b.scoreW);
+        meta.setTextSize(11);
+        meta.setTextColor(BallUi.MUTED);
+        meta.setPadding(0, dp(2), 0, 0);
+        col.addView(meta);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
     }
 }

@@ -110,7 +110,9 @@ public class DataManager {
         Collections.sort(matches, new Comparator<MatchData>() {
 				@Override
 				public int compare(MatchData o1, MatchData o2) {
-					return o2.matchId.compareTo(o1.matchId);
+					String a = o1.matchId == null ? "" : o1.matchId, b = o2.matchId == null ? "" : o2.matchId;
+					if (a.length() != b.length()) return b.length() - a.length();
+					return b.compareTo(a);
 				}
 			});
 

@@ -56,26 +56,13 @@ public final class KnockoutEngine {
 
             JSONArray target = (qf != null && qf.length() > 0) ? qf : (sf != null && sf.length() > 0) ? sf : fin;
             if (allDone && target != null && target.length() > 0 && isAllEmpty(target)) {
+                // গ্রুপের অবস্থান Point Table-এর ICC হিসাব (পয়েন্ট → জয় → NRR) থেকে
                 List<List<String>> ranked = new ArrayList<>();
-                for (int g = 0; g < groups.length(); g++) {
-                    JSONArray teamsArr = groups.getJSONObject(g).optJSONArray("teams");
-                    List<Stat> st = new ArrayList<>();
-                    if (teamsArr != null) for (int t = 0; t < teamsArr.length(); t++) st.add(new Stat(teamsArr.getString(t)));
-                    for (int i = 0; i < groupMatches.length(); i++) {
-                        JSONObject r = resultData.optJSONObject("GroupMatch_" + i);
-                        if (!played(r)) continue;
-                        String n1 = teamAt(allTeams, groupMatches.getJSONObject(i).optInt("team1_idx", 0));
-                        String n2 = teamAt(allTeams, groupMatches.getJSONObject(i).optInt("team2_idx", 0));
-                        int s1 = getRuns(r.optString("s1", "0")), s2 = getRuns(r.optString("s2", "0"));
-                        String w = winnerFromText(r.optString("txt", ""), n1, n2, s1, s2);
-                        for (Stat ts : st) {
-                            if (ts.name.equals(n1)) { ts.diff += s1 - s2; if (w == null) ts.pts += 1; else if (w.equals(n1)) ts.pts += 2; }
-                            if (ts.name.equals(n2)) { ts.diff += s2 - s1; if (w == null) ts.pts += 1; else if (w.equals(n2)) ts.pts += 2; }
-                        }
-                    }
-                    Collections.sort(st);
+                JSONObject manualPT;
+                try { manualPT = new JSONObject(tournamentPrefs.getString("MANUAL_PT", "{}")); } catch (Exception e) { manualPT = new JSONObject(); }
+                for (List<PointTableActivity.TeamRow> rows : PointTableActivity.computeTable(ctx, mainObj, resultData, manualPT).values()) {
                     List<String> names = new ArrayList<>();
-                    for (Stat ts : st) names.add(ts.name);
+                    for (PointTableActivity.TeamRow r : rows) names.add(r.name);
                     ranked.add(names);
                 }
 
@@ -137,6 +124,11 @@ public final class KnockoutEngine {
         return s1 > s2 ? n1 : n2;
     }
 
+    /**
+     * বিজয়ী পরের পর্যায়ে নির্দিষ্ট জায়গায় যায়: ম্যাচ i → পরের পর্যায়ের ম্যাচ i/2,
+     * জোড় i হলে team1, বিজোড় হলে team2 (QF1+QF2 → SF1, QF3+QF4 → SF2, SF1+SF2 → Final)।
+     * আগে "প্রথম খালি জায়গা" নিত, ফলে ম্যাচ আগে-পরে খেলা হলে জোড়া এলোমেলো হয়ে যেত।
+     */
     private static void advanceWinners(List<String> allTeams, JSONArray from, String prefix, JSONArray to, JSONObject results) throws Exception {
         for (int i = 0; i < from.length(); i++) {
             JSONObject r = results.optJSONObject(prefix + i);
@@ -154,12 +146,18 @@ public final class KnockoutEngine {
                 if (t.optInt("team1_idx", 0) == wi || t.optInt("team2_idx", 0) == wi) { already = true; break; }
             }
             if (already) continue;
-            // প্রথম খালি স্লট (match0.team1, match0.team2, match1.team1 ...)
+            int target = i / 2;
+            String side = (i % 2 == 0) ? "team1_idx" : "team2_idx";
+            if (target < to.length() && to.getJSONObject(target).optInt(side, 0) == 0) {
+                to.getJSONObject(target).put(side, wi);
+                continue;
+            }
+            // কাঠামো মেলে না (যেমন ম্যানুয়াল ফিক্সচার) — প্রথম খালি জায়গা
             outer:
             for (int k = 0; k < to.length(); k++) {
                 JSONObject t = to.getJSONObject(k);
-                for (String side : new String[]{"team1_idx", "team2_idx"}) {
-                    if (t.optInt(side, 0) == 0) { t.put(side, wi); break outer; }
+                for (String sd : new String[]{"team1_idx", "team2_idx"}) {
+                    if (t.optInt(sd, 0) == 0) { t.put(sd, wi); break outer; }
                 }
             }
         }

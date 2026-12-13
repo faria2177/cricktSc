@@ -111,7 +111,12 @@ public class MatchHistoryActivity extends Activity {
         root.addView(listHistory, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
-        loadHistory();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadHistory();   // Resume/Scorecard/MoM থেকে ফিরে এলে তালিকা হালনাগাদ
     }
 
     private void loadHistory() {
@@ -272,6 +277,9 @@ public class MatchHistoryActivity extends Activity {
         public View getView(final int position, View convertView, ViewGroup parent) {
             final MatchData match = list.get(position);
             final boolean completed = isCompleted(match);
+            // প্রথমে যে দল ব্যাট করেছে তার নাম প্রথম স্কোরের পাশে (আগে team1 ধরে নেওয়ায় নাম-স্কোর উল্টে যেত)
+            final String batFirst  = match.teamBattingFirst  != null && !match.teamBattingFirst.isEmpty()  ? match.teamBattingFirst  : match.team1Name;
+            final String batSecond = match.teamBattingSecond != null && !match.teamBattingSecond.isEmpty() ? match.teamBattingSecond : match.team2Name;
 
             // ── Card ──────────────────────────────────────────
             LinearLayout card = new LinearLayout(ctx);
@@ -351,13 +359,13 @@ public class MatchHistoryActivity extends Activity {
             LinearLayout t1nr = new LinearLayout(ctx);
             t1nr.setOrientation(LinearLayout.HORIZONTAL);
             t1nr.setGravity(Gravity.CENTER_VERTICAL);
-            TextView t1ic = makeCircleIcon(match.team1Name, Color.parseColor("#2563EB"));
+            TextView t1ic = makeCircleIcon(batFirst, Color.parseColor("#2563EB"));
             LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(32), dp(32));
             icLp.setMargins(0, 0, dp(8), 0);
             t1ic.setLayoutParams(icLp);
             t1nr.addView(t1ic);
             TextView tvT1n = new TextView(ctx);
-            tvT1n.setText(match.team1Name != null ? match.team1Name : "Team 1");
+            tvT1n.setText(batFirst != null ? batFirst : "Team 1");
             tvT1n.setTextSize(13);
             tvT1n.setTypeface(null, Typeface.BOLD);
             tvT1n.setTextColor(Color.parseColor("#334155"));
@@ -402,7 +410,7 @@ public class MatchHistoryActivity extends Activity {
             t2nr.setOrientation(LinearLayout.HORIZONTAL);
             t2nr.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
             TextView tvT2n = new TextView(ctx);
-            tvT2n.setText(match.team2Name != null ? match.team2Name : "Team 2");
+            tvT2n.setText(batSecond != null ? batSecond : "Team 2");
             tvT2n.setTextSize(13);
             tvT2n.setTypeface(null, Typeface.BOLD);
             tvT2n.setTextColor(Color.parseColor("#334155"));
@@ -412,7 +420,7 @@ public class MatchHistoryActivity extends Activity {
             t2nLp.setMargins(0, 0, dp(6), 0);
             tvT2n.setLayoutParams(t2nLp);
             t2nr.addView(tvT2n);
-            TextView t2ic = makeCircleIcon(match.team2Name, Color.parseColor("#7C3AED"));
+            TextView t2ic = makeCircleIcon(batSecond, Color.parseColor("#7C3AED"));
             t2ic.setLayoutParams(new LinearLayout.LayoutParams(dp(32), dp(32)));
             t2nr.addView(t2ic);
             t2.addView(t2nr);

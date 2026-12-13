@@ -1032,6 +1032,13 @@ public class PointTableActivity extends Activity {
     // ─────────────────────────────────────────────────────────────────────
     private java.util.LinkedHashMap<String, List<TeamRow>> computeTable(
             JSONObject mainObj, JSONObject results, JSONObject manualPT) throws Exception {
+        return computeTable(this, mainObj, results, manualPT);
+    }
+
+    /** ICC টেবিল — Point Table, PDF ও Knockout যোগ্যতা (KnockoutEngine) সবাই এটাই ব্যবহার করে। */
+    static java.util.LinkedHashMap<String, List<TeamRow>> computeTable(android.content.Context ctx,
+            JSONObject mainObj, JSONObject results, JSONObject manualPT) throws Exception {
+        SharedPreferences tourPrefs = ctx.getSharedPreferences("TournamentData", android.content.Context.MODE_PRIVATE);
         java.util.LinkedHashMap<String, List<TeamRow>> out = new java.util.LinkedHashMap<>();
         JSONArray dynGroups = mainObj.optJSONArray("DynamicGroups");
         if (dynGroups == null) return out;
@@ -1040,7 +1047,7 @@ public class PointTableActivity extends Activity {
         try { winPts = Integer.parseInt(tourPrefs.getString("WIN_POINTS", "2").trim()); } catch (Exception ignored) {}
         try { tiePts = Integer.parseInt(tourPrefs.getString("TIE_POINTS", "1").trim()); } catch (Exception ignored) {}
         double quota = getOversValue(tourPrefs.getString("TOTAL_OVERS", "20"));
-        int maxWkts = Math.max(1, MatchRules.players(this) - 1);
+        int maxWkts = Math.max(1, MatchRules.players(ctx) - 1);
 
         JSONArray groupMatches = mainObj.optJSONArray("MatchesGroup");
         List<String> allTeams = getAllTeams(mainObj);
@@ -1104,7 +1111,7 @@ public class PointTableActivity extends Activity {
     }
 
     /** 1 = team1 জিতেছে, 2 = team2, 0 = টাই, -1 = নো-রেজাল্ট, -2 = ফলাফল এখনও নেই */
-    private int outcome(String txt, String t1, String t2, String s1, String s2, int runs1, int runs2) {
+    private static int outcome(String txt, String t1, String t2, String s1, String s2, int runs1, int runs2) {
         String low = txt.toLowerCase(java.util.Locale.ROOT);
         if (low.contains("no result") || low.contains("abandon") || low.contains("washed")
                 || low.matches(".*\\bn/?r\\b.*") || low.contains("cancel")) return -1;
@@ -1129,7 +1136,7 @@ public class PointTableActivity extends Activity {
     }
 
     /** ইনিংসের ওভার (আসল দশমিক = বল÷৬)। অল-আউট হলে পুরো কোটা। */
-    private double inningsOvers(JSONObject res, String key, String score, int wkts, int maxWkts, double quota) {
+    private static double inningsOvers(JSONObject res, String key, String score, int wkts, int maxWkts, double quota) {
         if (wkts >= maxWkts || score.toLowerCase(java.util.Locale.ROOT).contains("all out")) return quota;
         if (res.has(key)) {
             double v = res.optDouble(key, -1);
@@ -1146,7 +1153,7 @@ public class PointTableActivity extends Activity {
         return quota;
     }
 
-    private int getWkts(String s) {
+    private static int getWkts(String s) {
         try {
             String[] p = s.split("/");
             if (p.length < 2) return 0;
@@ -1155,16 +1162,16 @@ public class PointTableActivity extends Activity {
         } catch (Exception e) { return 0; }
     }
 
-    private int getRuns(String s) {
+    private static int getRuns(String s) {
         try {
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(s);
             return m.find() ? Integer.parseInt(m.group(1)) : 0;
         } catch (Exception e) { return 0; }
     }
-    private double getOversValue(String s) {
+    private static double getOversValue(String s) {
         try { return Double.parseDouble(s); } catch (Exception e) { return 20.0; }
     }
-    private List<String> getAllTeams(JSONObject mainObj) throws Exception {
+    private static List<String> getAllTeams(JSONObject mainObj) throws Exception {
         List<String> t = new ArrayList<>(); t.add("Select Team");
         if (mainObj.has("DynamicGroups")) {
             JSONArray g = mainObj.getJSONArray("DynamicGroups");
@@ -1175,7 +1182,7 @@ public class PointTableActivity extends Activity {
         }
         return t;
     }
-    private TeamRow findRow(List<TeamRow> rows, String name) {
+    private static TeamRow findRow(List<TeamRow> rows, String name) {
         for (TeamRow r : rows) if (r.name.equals(name)) return r;
         return null;
     }
