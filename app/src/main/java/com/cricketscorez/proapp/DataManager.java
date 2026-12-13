@@ -204,6 +204,60 @@ public class DataManager {
     }
 
     // --- UTILS ---
+    // ── ম্যাচভিত্তিক প্রোফাইল হিসাব: একই ম্যাচ Undo করে আবার শেষ করলে দ্বিগুণ যোগ হয় না ──
+    private static SharedPreferences applied(Context c) {
+        return c.getSharedPreferences("ProfileApplied", Context.MODE_PRIVATE);
+    }
+
+    /** rec = {"bat":[[name,runs,balls,4s,6s,out(0/1)]...], "bowl":[[name,overs,maidens,runs,wkts]...]} */
+    public static void recordProfileContribution(Context c, String matchId, JSONObject rec) {
+        if (matchId == null) return;
+        applied(c).edit().putString(matchId, rec.toString()).apply();
+    }
+
+    /** আগে এই ম্যাচের যা যোগ হয়েছিল তা বিয়োগ (best score ছাড়া)। */
+    public static void revertProfileContribution(Context c, String matchId) {
+        if (matchId == null) return;
+        String js = applied(c).getString(matchId, null);
+        if (js == null) return;
+        try {
+            JSONObject rec = new JSONObject(js);
+            JSONArray bat = rec.optJSONArray("bat");
+            if (bat != null) for (int i = 0; i < bat.length(); i++) {
+                JSONArray b = bat.getJSONArray(i);
+                String p = b.getString(0);
+                int runs = b.getInt(1); boolean isOut = b.getInt(5) == 1;
+                JSONObject st = getPlayerStats(c, p);
+                dec(st, "matches", 1); dec(st, "innings", 1);
+                dec(st, "runs", runs); dec(st, "balls", b.getInt(2));
+                dec(st, "fours", b.getInt(3)); dec(st, "sixes", b.getInt(4));
+                if (!isOut) dec(st, "not_outs", 1);
+                if (runs >= 100) dec(st, "hundreds", 1);
+                else if (runs >= 50) dec(st, "fifties", 1);
+                else if (runs >= 30) dec(st, "thirties", 1);
+                if (runs == 0 && isOut) dec(st, "ducks", 1);
+                savePlayerStats(c, p, st);
+            }
+            JSONArray bowl = rec.optJSONArray("bowl");
+            if (bowl != null) for (int i = 0; i < bowl.length(); i++) {
+                JSONArray b = bowl.getJSONArray(i);
+                String p = b.getString(0);
+                int w = b.getInt(4);
+                JSONObject st = getPlayerStats(c, p);
+                dec(st, "bowl_innings", 1);
+                st.put("overs", Math.max(0, st.optDouble("overs", 0) - b.getDouble(1)));
+                dec(st, "maidens", b.getInt(2)); dec(st, "bowl_runs", b.getInt(3)); dec(st, "wickets", w);
+                if (w >= 5) dec(st, "five_w", 1); else if (w >= 4) dec(st, "four_w", 1);
+                savePlayerStats(c, p, st);
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        applied(c).edit().remove(matchId).apply();
+    }
+
+    private static void dec(JSONObject st, String k, int v) throws Exception {
+        st.put(k, Math.max(0, st.optInt(k, 0) - v));
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }

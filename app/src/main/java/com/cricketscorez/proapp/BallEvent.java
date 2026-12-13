@@ -33,6 +33,21 @@ public class BallEvent implements Serializable {
         return ("WD".equals(extraType) || "NB".equals(extraType)) ? 1 : 0;
     }
 
+    // ✅ ICC: No-ball-এ ব্যাটে না লেগে দৌড়ে নেওয়া রান — "BYE" বা "LB" (null = ব্যাটের রান)।
+    // তখন রানগুলো ব্যাটারের নয়, byes/leg-byes extra; বোলারের নামে শুধু no-ball penalty।
+    public String nbRunType;
+
+    public boolean isNoBallByes() {
+        return isExtra && "NB".equals(extraType) && ("BYE".equals(nbRunType) || "LB".equals(nbRunType));
+    }
+
+    /** ব্যাট থেকে আসা রান (ব্যাটারের স্কোরে যায়)। */
+    public int batRuns() {
+        if (!isExtra) return runs;
+        if ("NB".equals(extraType) && !isNoBallByes()) return Math.max(0, runs - getPenalty());
+        return 0;
+    }
+
     // Commentary এর জন্য নাম
     public String bowlerName;
     public String batsmanName;

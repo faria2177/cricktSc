@@ -321,13 +321,24 @@ public class MatchData implements Serializable {
         // ব্যাটের রান, Wide/No-ball penalty, এমনকি Bye/Leg-bye সবকিছু ধরে।
         // আগে Bye/Leg-bye-এর রানকে বাদ দেওয়া হতো, ফলে কেউ শুধু bye/leg-bye
         // নিলেও ওভারটা ভুলভাবে maiden হিসেবে গণ্য হয়ে যেত।
+        // ICC: maiden = যে ওভারে বোলারের নামে কোনো রান যায়নি। Byes/leg-byes বোলারের নামে যায় না,
+        // তাই সেগুলো maiden নষ্ট করে না; wide/no-ball (penalty সহ) করে।
         isMaidenOver = true;
         for (BallEvent b : currentOverBalls) {
-            if (b.runs > 0) {
+            if (bowlerConceded(b) > 0) {
                 isMaidenOver = false;
                 break;
             }
         }
+    }
+
+    /** এই বলে বোলারের নামে কত রান (byes/leg-byes বাদ)। */
+    public static int bowlerConceded(BallEvent b) {
+        if (!b.isExtra) return b.runs;
+        String et = b.extraType == null ? "" : b.extraType;
+        if ("BYE".equals(et) || "LB".equals(et)) return 0;
+        if ("NB".equals(et) && b.isNoBallByes()) return b.getPenalty();
+        return b.runs;
     }
 
     private void updateScore(BallEvent event, int multiplier) {
@@ -343,7 +354,14 @@ public class MatchData implements Serializable {
             // ✅ FIX: No-ball-এ পেনাল্টি শুধু ১ রান "nb" extra হিসেবে যায়;
             // বাকি (batter-এর হিট করা) রান ব্যাটসম্যানের একাউন্টে যাওয়া উচিত,
             // আগে পুরো finalRuns (penalty+batter) ভুলভাবে extraNoBall-এ যেত।
-            if (event.extraType.equals("NB")) extraNoBall += event.getPenalty() * multiplier;
+            if (event.extraType.equals("NB")) {
+                extraNoBall += event.getPenalty() * multiplier;
+                // No-ball-এ byes/leg-byes: penalty বাদে বাকি রান byes/leg-byes extra
+                if (event.isNoBallByes()) {
+                    int rest = Math.max(0, event.runs - event.getPenalty());
+                    if ("BYE".equals(event.nbRunType)) extraByes += rest * multiplier; else extraLegByes += rest * multiplier;
+                }
+            }
             if (event.extraType.equals("BYE")) extraByes += event.runs * multiplier;
             if (event.extraType.equals("LB")) extraLegByes += event.runs * multiplier;
         }
@@ -367,14 +385,15 @@ public class MatchData implements Serializable {
             if (event.runs == 6) striker6s += multiplier;
             bowlerRuns += event.runs * multiplier;
         } else if (isNoBall) {
-            // No-ball: ১ রান পেনাল্টি বাদ দিয়ে বাকিটা batter-এর রান/বাউন্ডারি
-            int batterRuns = event.runs - event.getPenalty();
-            if (batterRuns < 0) batterRuns = 0;
+            // No-ball: penalty বাদে বাকিটা batter-এর রান/বাউন্ডারি (byes/leg-byes হলে batter পায় না)
+            int batterRuns = event.batRuns();
             strikerRuns += batterRuns * multiplier;
             if (batterRuns == 4) striker4s += multiplier;
             if (batterRuns == 6) striker6s += multiplier;
-            // no-ball legal ball না, তাই strikerBalls বাড়বে না (ক্রিকেট নিয়ম)
-            bowlerRuns += event.runs * multiplier; // bowler পুরো (penalty+batter) রানের দায়ী
+            // ✅ ICC: No-ball ওভারের বল নয়, কিন্তু ব্যাটারের "balls faced"-এ গোনা হয় (wide হয় না)
+            strikerBalls += multiplier;
+            // বোলারের নামে: penalty + ব্যাটের রান; no-ball-এর byes/leg-byes বোলারের নয়
+            bowlerRuns += (event.isNoBallByes() ? event.getPenalty() : event.runs) * multiplier;
         } else if (isByeOrLegBye) {
             // ✅ FIX: Bye/Leg-bye একটা legal (fair) delivery — তাই ICC নিয়মে এটা
             // ব্যাটসম্যানের "balls faced" এ যোগ হওয়া উচিত, যদিও রানটা তার
@@ -491,6 +510,40 @@ public class MatchData implements Serializable {
         }
         nonStrikerRuns = 0; nonStrikerBalls = 0; nonStriker4s = 0; nonStriker6s = 0;
         partnershipRuns = 0; partnershipBalls = 0;
+    }
+
+    /**
+     * Retired hurt ব্যাটার আবার নামলে (ICC Law 25.4) তার আগের ইনিংস চালু হয়:
+     * "(Ret Hurt)" সারি মুছে রান/বল/৪/৬ ফেরত দেয়। না পেলে null।
+     */
+    public int[] resumeRetiredHurt(String name) {
+        if (name == null) return null;
+        String n = name.trim();
+        for (int i = batsmanHistory.size() - 1; i >= 0; i--) {
+            String[] r = batsmanHistory.get(i);
+            if (r == null || r.length < 5 || r[0] == null || !r[0].contains("(Ret Hurt)")) continue;
+            String rn = r[0].replace("(Ret Hurt)", "").trim();
+            if (!rn.equalsIgnoreCase(n)) continue;
+            batsmanHistory.remove(i);
+            try {
+                return new int[]{Integer.parseInt(r[1].trim()), Integer.parseInt(r[2].trim()),
+                        Integer.parseInt(r[3].trim()), Integer.parseInt(r[4].trim())};
+            } catch (Exception e) { return new int[]{0, 0, 0, 0}; }
+        }
+        return null;
+    }
+
+    /** এই ইনিংসে আগে আউট হয়েছে কিনা (আবার নামা যায় না)। */
+    public boolean isAlreadyOut(String name) {
+        if (name == null) return false;
+        for (String[] r : batsmanHistory) {
+            if (r == null || r.length == 0 || r[0] == null) continue;
+            String rn = r[0].split("\n", 2)[0].replace("*", "").trim();
+            if (rn.contains("(Ret Hurt)")) continue;
+            if (rn.contains("(")) rn = rn.substring(0, rn.indexOf("(")).trim();
+            if (rn.equalsIgnoreCase(name.trim())) return true;
+        }
+        return false;
     }
 
     // ✅ NEW: Non-striker stats reset (নতুন ব্যাটসম্যান আসার পরে)
@@ -666,9 +719,12 @@ public class MatchData implements Serializable {
         return list;
     }
 
-    public int getSixesCount() { int count = 0; for (BallEvent e : ballHistory) if (e.runs == 6 && !e.isExtra) count++; return count; }
-    public int getFoursCount() { int count = 0; for (BallEvent e : ballHistory) if (e.runs == 4 && !e.isExtra) count++; return count; }
-    public int getDotsCount() { int count = 0; for (BallEvent e : ballHistory) if (e.runs == 0 && !e.isWicket && !e.isExtra) count++; return count; }
+    // ব্যাটের চার/ছক্কা (no-ball-এ মারা বাউন্ডারিসহ); ডট = রান ছাড়া বৈধ বল (উইকেটের বলসহ)
+    public int getSixesCount() { int count = 0; for (BallEvent e : ballHistory) if (e.batRuns() == 6) count++; return count; }
+    public int getFoursCount() { int count = 0; for (BallEvent e : ballHistory) if (e.batRuns() == 4) count++; return count; }
+    public int getDotsCount() { int count = 0; for (BallEvent e : ballHistory) if (e.runs == 0 && !e.isExtra && e.isLegalBall) count++; return count; }
+    public int getLegalBallsCount() { return ballsBowled; }
+    public int getInn1LegalBalls() { int n = 0; for (BallEvent e : ballHistoryInn1) if (e != null && e.isLegalBall) n++; return n; }
     public int getTotalExtras() { return extraWide + extraNoBall + extraByes + extraLegByes + extraPenalty; }
 
     public String getPhaseScore(ArrayList<Integer> runsList, ArrayList<Integer> wicketsList, int startOver, int endOver) {

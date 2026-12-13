@@ -35,15 +35,23 @@ public class ScoringBreakdownActivity extends Activity {
         ((TextView)findViewById(R.id.tvTeam1Name)).setText(getIntent().getStringExtra("TEAM_1"));
         ((TextView)findViewById(R.id.tvTeam2Name)).setText(getIntent().getStringExtra("TEAM_2"));
 
-        // Phase Scores (Powerplay 1-6, Middle 7-15, Final 16-20)
-        setTextSafely(R.id.tvT1PowerPlay, helper.getPhaseScore(runs1, wkts1, 1, 6));
-        setTextSafely(R.id.tvT2PowerPlay, helper.getPhaseScore(runs2, wkts2, 1, 6));
+        // Phase — মোট ওভার অনুযায়ী: Powerplay ≈ প্রথম ৩০% (২০ ওভারে ১-৬, ৫০ ওভারে ১-১০),
+        // Final ≈ শেষ ২৫% (২০ ওভারে ১৬-২০), বাকিটা Middle। আগে সবসময় ১-৬/৭-১৫/১৬-২০ ধরা হতো।
+        int ov = 20;
+        try { ov = Integer.parseInt(getIntent().getStringExtra("TOTAL_OVERS").trim()); } catch (Exception ignored) {}
+        if (ov < 1) ov = 20;
+        int pp = ov >= 50 ? 10 : Math.max(1, Math.round(ov * 0.3f));
+        int fin = ov >= 50 ? 10 : Math.max(1, Math.round(ov * 0.25f));
+        if (pp + fin > ov) fin = Math.max(0, ov - pp);
+        int midEnd = ov - fin;
+        setTextSafely(R.id.tvT1PowerPlay, helper.getPhaseScore(runs1, wkts1, 1, pp));
+        setTextSafely(R.id.tvT2PowerPlay, helper.getPhaseScore(runs2, wkts2, 1, pp));
 
-        setTextSafely(R.id.tvT1Middle, helper.getPhaseScore(runs1, wkts1, 7, 15));
-        setTextSafely(R.id.tvT2Middle, helper.getPhaseScore(runs2, wkts2, 7, 15));
+        setTextSafely(R.id.tvT1Middle, midEnd > pp ? helper.getPhaseScore(runs1, wkts1, pp + 1, midEnd) : "-");
+        setTextSafely(R.id.tvT2Middle, midEnd > pp ? helper.getPhaseScore(runs2, wkts2, pp + 1, midEnd) : "-");
 
-        setTextSafely(R.id.tvT1Final, helper.getPhaseScore(runs1, wkts1, 16, 20));
-        setTextSafely(R.id.tvT2Final, helper.getPhaseScore(runs2, wkts2, 16, 20));
+        setTextSafely(R.id.tvT1Final, fin > 0 ? helper.getPhaseScore(runs1, wkts1, midEnd + 1, ov) : "-");
+        setTextSafely(R.id.tvT2Final, fin > 0 ? helper.getPhaseScore(runs2, wkts2, midEnd + 1, ov) : "-");
 
         // Stats
         setTextSafely(R.id.tvT1Sixes, String.valueOf(t1Sixes));
@@ -57,8 +65,11 @@ public class ScoringBreakdownActivity extends Activity {
         setTextSafely(R.id.tvT2BoundRuns, String.valueOf(helper.getBoundaryRuns(t2Fours, t2Sixes)));
 
         // Dot ball % (মোট বলের সাপেক্ষে ডট বল)
-        int balls1 = (runs1 != null && runs1.size() > 1) ? (runs1.size() - 1) * 6 : 0;
-        int balls2 = (runs2 != null && runs2.size() > 1) ? (runs2.size() - 1) * 6 : 0;
+        // আসল বৈধ বলের সংখ্যা (আগে অসম্পূর্ণ ওভারকেও ৬ বল ধরা হতো)
+        int balls1 = getIntent().getIntExtra("T1_BALLS", -1);
+        int balls2 = getIntent().getIntExtra("T2_BALLS", -1);
+        if (balls1 < 0) balls1 = (runs1 != null && runs1.size() > 1) ? (runs1.size() - 1) * 6 : 0;
+        if (balls2 < 0) balls2 = (runs2 != null && runs2.size() > 1) ? (runs2.size() - 1) * 6 : 0;
         setTextSafely(R.id.tvT1Dots, helper.getDotBallPercent(t1Dots, balls1));
         setTextSafely(R.id.tvT2Dots, helper.getDotBallPercent(t2Dots, balls2));
 

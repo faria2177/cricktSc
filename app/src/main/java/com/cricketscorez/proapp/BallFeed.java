@@ -107,12 +107,12 @@ public final class BallFeed {
             String et = e.extraType == null ? "" : e.extraType;
             boolean wd = e.isExtra && "WD".equals(et), nb = e.isExtra && "NB".equals(et);
             boolean bye = e.isExtra && ("BYE".equals(et) || "LB".equals(et));
-            b.batRuns = nb ? Math.max(0, e.runs - penalty(e)) : (e.isExtra ? 0 : e.runs);
+            b.batRuns = e.batRuns();
 
             inn.runs += e.runs;
             cur.runs += e.runs;
             if (e.isExtra) inn.extras += e.runs - b.batRuns;
-            if (!e.isExtra && e.runs == 0 && !e.isWicket) inn.dots++;
+            if (!e.isExtra && e.runs == 0 && e.isLegalBall) inn.dots++;
             if (b.batRuns == 4) inn.fours++;
             if (b.batRuns == 6) inn.sixes++;
 
@@ -130,7 +130,7 @@ public final class BallFeed {
                 int[] s = bowl.get(b.bowler);
                 if (s == null) { s = new int[4]; bowl.put(b.bowler, s); }
                 if (e.isLegalBall) s[0]++;
-                if (!bye) s[1] += e.runs;
+                s[1] += MatchData.bowlerConceded(e);
                 if (e.isWicket && e.creditBowlerForWicket) s[2]++;
             }
 
@@ -162,11 +162,7 @@ public final class BallFeed {
         o.endR = inn.runs;
         o.endW = inn.wkts;
         int conceded = 0;
-        for (Ball b : o.balls) {
-            String et = b.e.extraType == null ? "" : b.e.extraType;
-            boolean bye = b.e.isExtra && ("BYE".equals(et) || "LB".equals(et));
-            if (!bye) conceded += b.e.runs;
-        }
+        for (Ball b : o.balls) conceded += MatchData.bowlerConceded(b.e);
         o.maiden = o.complete() && conceded == 0;
         int[] s = bowl.get(o.bowler);
         if (s != null) {
@@ -188,13 +184,15 @@ public final class BallFeed {
             int b = e.runs - penalty(e);
             switch (et) {
                 case "WD": return b > 0 ? "wd+" + b : "wd";
-                case "NB": return b > 0 ? "nb+" + b : "nb";
+                case "NB":
+                    if (e.isNoBallByes()) return "nb+" + b + ("LB".equals(e.nbRunType) ? "lb" : "b");
+                    return b > 0 ? "nb+" + b : "nb";
                 case "BYE": return e.runs + "b";
                 case "LB": return e.runs + "lb";
                 default: return e.runs + "e";
             }
         }
-        return e.runs == 0 ? "•" : String.valueOf(e.runs);
+        return String.valueOf(e.runs);   // ডট বলে "0"
     }
 
     /** মোটা শিরোনাম: FOUR, SIX, OUT, WIDE, 2 RUNS … */
@@ -207,7 +205,9 @@ public final class BallFeed {
         if (e.isExtra) {
             switch (et) {
                 case "WD": return e.runs > penalty(e) ? "WIDE +" + (e.runs - penalty(e)) : "WIDE";
-                case "NB": return b.batRuns > 0 ? "NO BALL +" + b.batRuns : "NO BALL";
+                case "NB":
+                    if (e.isNoBallByes()) return "NO BALL +" + (e.runs - penalty(e)) + ("LB".equals(e.nbRunType) ? " LB" : " B");
+                    return b.batRuns > 0 ? "NO BALL +" + b.batRuns : "NO BALL";
                 case "BYE": return e.runs + (e.runs == 1 ? " BYE" : " BYES");
                 case "LB": return e.runs + (e.runs == 1 ? " LEG BYE" : " LEG BYES");
                 default: return e.runs + " EXTRA";
@@ -239,6 +239,10 @@ public final class BallFeed {
             switch (et) {
                 case "WD": return lead + "wide" + (e.runs > penalty(e) ? ", and they run " + (e.runs - penalty(e)) + " more" : "") + ". " + e.runs + " extra" + (e.runs == 1 ? "" : "s") + " to the total.";
                 case "NB":
+                    if (e.isNoBallByes()) {
+                        int r = e.runs - penalty(e);
+                        return lead + "no ball, and " + r + ("LB".equals(e.nbRunType) ? (r == 1 ? " leg bye" : " leg byes") : (r == 1 ? " bye" : " byes")) + ".";
+                    }
                     if (b.batRuns == 6) return lead + "no ball, and " + bt + " hits a SIX!";
                     if (b.batRuns == 4) return lead + "no ball, and " + bt + " hits a FOUR!";
                     if (b.batRuns > 0) return lead + "no ball, " + b.batRuns + " off the bat.";

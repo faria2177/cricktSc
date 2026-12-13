@@ -294,6 +294,8 @@ public class MainActivity extends Activity {
 					intent.putExtra("T1_FOURS", matchData.isSecondInnings ? matchData.inn1Fours : matchData.getFoursCount());
 					intent.putExtra("T1_DOTS", matchData.isSecondInnings ? matchData.inn1Dots : matchData.getDotsCount());
 					intent.putExtra("T1_EXTRAS", matchData.isSecondInnings ? matchData.inn1ExtrasTotal : matchData.getTotalExtras());
+					intent.putExtra("T1_BALLS", matchData.isSecondInnings ? matchData.getInn1LegalBalls() : matchData.ballsBowled);
+					if (matchData.isSecondInnings) intent.putExtra("T2_BALLS", matchData.ballsBowled);
 
 					if (matchData.isSecondInnings) {
 						intent.putExtra("T2_SIXES", matchData.getSixesCount());
@@ -1108,12 +1110,19 @@ public class MainActivity extends Activity {
 				String newBowler = data.getStringExtra("NEW_BOWLER_NAME");
 				if (newBowler != null) {
 					if (requestCode == REQUEST_CODE_NEW_BOWLER) {
+						if (newBowler.trim().equalsIgnoreCase(matchData.currentBowlerName)) {
+							// ICC Law 17.8 — একই বোলার পরপর দুই ওভার নয়
+							Toast.makeText(this, "Same bowler can't bowl consecutive overs", Toast.LENGTH_LONG).show();
+							launchNewBowlerActivity();
+							return;
+						}
+						// আগে snapshot (swap), তারপর বোলারের হিসাব — Undo করলে দুটোই ফেরে
+						matchData.recordManualSwap();
+						swapBatsmenNames();
 						matchData.saveBowler();
 						syncTeamRosters(false);   // আগের বোলার দলে যোগ (নতুনজন পরের সিঙ্কে)
 						matchData.isOverFinished = false;
 						setScoringButtonsEnabled(true);
-						swapBatsmenNames();
-						matchData.recordManualSwap();
 					}
 					matchData.switchBowler(newBowler);
 					tvBowlerName.setText(newBowler);
@@ -1215,6 +1224,7 @@ public class MainActivity extends Activity {
 				}
 
 				matchData.fallOfWickets.add(matchData.getScoreString() + " (" + outBat + ", " + matchData.getOversString() + ")");
+				restoreRetiredHurt(newBat);   // retired hurt ব্যাটার আবার নামলে আগের রান থেকে শুরু
 				syncTeamRosters(false);   // নতুন ব্যাটার দলে যোগ
 
 				cbWide.setChecked(false);
@@ -1224,34 +1234,7 @@ public class MainActivity extends Activity {
 				cbWicket.setChecked(false);
 				setScoringButtonsEnabled(true);
 
-				boolean isAllOut = matchData.totalWickets >= matchData.maxWickets();
-				boolean isOversDone = matchData.isInningsFinished();
-
-				if (matchData.isSecondInnings) {
-					if (matchData.totalRuns >= matchData.targetRuns) {
-						int wicketsLeft = matchData.maxWickets() - matchData.totalWickets;
-						String wicketWord = (wicketsLeft == 1) ? "wicket" : "wickets";
-						showMatchResultDialog(matchData.teamBattingSecond + " won by " + wicketsLeft + " " + wicketWord + "!");
-					} else if (isOversDone || isAllOut) {
-						if (matchData.totalRuns < matchData.targetRuns - 1) {
-							int runsMargin = (matchData.targetRuns - 1) - matchData.totalRuns;
-							String runWord = (runsMargin == 1) ? "run" : "runs";
-							showMatchResultDialog(matchData.teamBattingFirst + " won by " + runsMargin + " " + runWord + "!");
-						} else {
-							showMatchResultDialog("Match Tied!");
-						}
-					} else if (matchData.isOverFinished) {
-						setScoringButtonsEnabled(false);
-						launchNewBowlerActivity();
-					}
-				} else {
-					if (isAllOut || isOversDone) {
-						showInningsBreakDialog();
-					} else if (matchData.isOverFinished) {
-						setScoringButtonsEnabled(false);
-						launchNewBowlerActivity();
-					}
-				}
+				afterBallChecks();
 			}
 
 			updateScoreboardDisplay();
@@ -1259,24 +1242,53 @@ public class MainActivity extends Activity {
 			LiveScoreManager.getInstance().pushLiveScore(matchData, strikerName, nonStrikerName);
 		}
 		else if (resultCode == RESULT_CANCELED) {
-			if (requestCode == REQUEST_CODE_NEW_BATSMAN)
-				matchData.totalWickets -= 1;
-
 			setScoringButtonsEnabled(true);
+			if (requestCode == REQUEST_CODE_SECOND_INNINGS) {
+				// ২য় ইনিংসের খেলোয়াড় বাছাই না করে ফিরলে আবার ইনিংস বিরতি (Undo-ও সেখানে আছে)
+				showInningsBreakDialog();
+			} else if (requestCode == REQUEST_CODE_NEW_BOWLER) {
+				Toast.makeText(this, "Choose the next bowler to start the new over (or Undo the last ball)", Toast.LENGTH_LONG).show();
+			}
 		}
 	}
 
+    /** ICC: Wide-এর সাথে অন্য extra হয় না; Bye ও Leg-bye একসাথে হয় না; No-ball + Bye/Leg-bye হতে পারে। */
+    private boolean extrasComboInvalid(boolean isWd, boolean isNb, boolean isBye, boolean isLb) {
+        if (isWd && (isNb || isBye || isLb)) {
+            Toast.makeText(this, "A wide can't be combined with no-ball, bye or leg-bye", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        if (isBye && isLb) {
+            Toast.makeText(this, "Choose either Bye or Leg-bye, not both", Toast.LENGTH_LONG).show();
+            return true;
+        }
+        return false;
+    }
+
+    /** ইনিংস/ম্যাচ শেষ বা ওভার শেষে নতুন বোলার বাকি থাকলে বল নেওয়া যাবে না। */
+    private boolean blockedBeforeBall() {
+        boolean allOut = matchData.totalWickets >= matchData.maxWickets();
+        boolean oversDone = matchData.isInningsFinished();
+        if (!matchData.isSecondInnings && (allOut || oversDone)) { showInningsBreakDialog(); return true; }
+        if (matchData.isSecondInnings && (allOut || oversDone || matchData.totalRuns >= matchData.targetRuns)) { afterBallChecks(); return true; }
+        if (matchData.isOverFinished) {
+            Toast.makeText(this, "Over complete — choose the next bowler", Toast.LENGTH_SHORT).show();
+            setScoringButtonsEnabled(false);
+            launchNewBowlerActivity();
+            return true;
+        }
+        return false;
+    }
+
     private void recordScoringEvent(final int runs) {
+        if (blockedBeforeBall()) return;
         boolean isWkt = cbWicket.isChecked();
         if (isWkt) {
             boolean isWd = cbWide.isChecked();
             boolean isNb = cbNoBall.isChecked();
             boolean isBye = cbByes.isChecked();
             boolean isLb = cbLegByes.isChecked();
-            if ((isWd || isNb) && (isBye || isLb)) {
-                Toast.makeText(this, "Select only one type of Extra", Toast.LENGTH_LONG).show();
-                return;
-            }
+            if (extrasComboInvalid(isWd, isNb, isBye, isLb)) return;
 
             Intent intent = new Intent(MainActivity.this, FallOfWicketActivity.class);
             intent.putExtra("STRIKER_NAME", strikerName);
@@ -1292,7 +1304,7 @@ public class MainActivity extends Activity {
         }
 
         boolean isWd = cbWide.isChecked(); boolean isNb = cbNoBall.isChecked(); boolean isBye = cbByes.isChecked(); boolean isLb = cbLegByes.isChecked();
-        if ((isWd || isNb) && (isBye || isLb)) { Toast.makeText(this, "Select only one type of Extra", Toast.LENGTH_LONG).show(); return; }
+        if (extrasComboInvalid(isWd, isNb, isBye, isLb)) return;
 
         boolean isExtra = isWd || isNb || isBye || isLb; String extraType = ""; int finalRuns = runs; boolean needsStrikeChange = (runs % 2 != 0); 
         if (isWd) {
@@ -1319,6 +1331,8 @@ public class MainActivity extends Activity {
         }
 
         BallEvent event = new BallEvent(finalRuns, isWkt, isExtra, extraType, needsStrikeChange, false, matchData.currentBowlerName, strikerName);
+        // No-ball + Bye/Leg-bye: দৌড়ের রান byes/leg-byes হিসেবে (ব্যাটারের নয়)
+        if (isNb && (isBye || isLb)) event.nbRunType = isBye ? "BYE" : "LB";
         applyMatchRules(event, isWd, isNb);
         matchData.addEvent(event);
         updateScoreboardDisplay();
@@ -1331,18 +1345,21 @@ public class MainActivity extends Activity {
         // 🔥 LIVE SCORE: প্রতিটি বলের পরে Firebase-এ push করুন
         LiveScoreManager.getInstance().pushLiveScore(matchData, strikerName, nonStrikerName);
 
+        afterBallChecks();
+    }
+
+    /** প্রতিটি বল/উইকেট/পেনাল্টি/রিটায়ারের পরে: ম্যাচ জেতা, ইনিংস শেষ, বা ওভার শেষে নতুন বোলার। */
+    private void afterBallChecks() {
         boolean isAllOut = matchData.totalWickets >= matchData.maxWickets();
         boolean isOversDone = matchData.isInningsFinished();
 
         if (matchData.isSecondInnings) {
             if (matchData.totalRuns >= matchData.targetRuns) {
-                // 🔥 BUG FIX: wickets দিয়ে জয়ের margin
                 int wicketsLeft = matchData.maxWickets() - matchData.totalWickets;
                 String wicketWord = (wicketsLeft == 1) ? "wicket" : "wickets";
                 showMatchResultDialog(matchData.teamBattingSecond + " won by " + wicketsLeft + " " + wicketWord + "!");
             } else if (isOversDone || isAllOut) {
                 if (matchData.totalRuns < matchData.targetRuns - 1) {
-                    // 🔥 BUG FIX: runs দিয়ে জয়ের margin
                     int runsMargin = (matchData.targetRuns - 1) - matchData.totalRuns;
                     String runWord = (runsMargin == 1) ? "run" : "runs";
                     showMatchResultDialog(matchData.teamBattingFirst + " won by " + runsMargin + " " + runWord + "!");
@@ -1413,14 +1430,17 @@ public class MainActivity extends Activity {
         String extraType = isWd ? "WD" : (isNb ? "NB" : (isBye ? "BYE" : (isLb ? "LB" : "")));
         int totalRunsForBall = completedRuns + (isWd ? matchData.getWideRuns() : (isNb ? matchData.getNoBallRuns() : 0));
 
+        // batsmanName = যে বলটা খেলেছে (striker); আউট হওয়া জন Fall of Wickets-এ থাকে
         BallEvent event = new BallEvent(totalRunsForBall, true, isExtra, extraType,
-                false, isStrikerOut, matchData.currentBowlerName, outBat);
+                false, isStrikerOut, matchData.currentBowlerName, strikerName);
+        if (isNb && (isBye || isLb)) event.nbRunType = isBye ? "BYE" : "LB";
         applyMatchRules(event, isWd, isNb);
 
-        // ✅ FIX: Run Out-এ বোলারের wicket count বাড়বে না।
-        if (dismissalType != null && dismissalType.toLowerCase(java.util.Locale.ROOT).contains("run out")) {
-            event.creditBowlerForWicket = false;
-        }
+        // ICC: বোলারের উইকেট শুধু Bowled, Caught, LBW, Stumped, Hit wicket-এ।
+        // Run out, Obstructing the field, Hit the ball twice ইত্যাদি বোলারের নামে যায় না।
+        String dt = dismissalType == null ? "" : dismissalType.toLowerCase(java.util.Locale.ROOT);
+        event.creditBowlerForWicket = dt.startsWith("caught") || dt.startsWith("catch") || dt.equals("bowled")
+                || dt.equals("lbw") || dt.startsWith("stumped") || dt.startsWith("hit wicket");
 
         matchData.addEvent(event);
     }
@@ -1489,6 +1509,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         bLp.setMargins(0, dp(20), 0, 0);
         root.addView(btnStart, bLp);
+
+        // ভুল করে শেষ বল দিলে — ইনিংসে ফিরে গিয়ে ঠিক করা
+        TextView btnUndoLast = mdButton("Undo last ball", R.drawable.ic_ui_history, false);
+        btnUndoLast.setOnClickListener(v -> { dialog.dismiss(); performUndo(); });
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        uLp.setMargins(0, dp(10), 0, 0);
+        root.addView(btnUndoLast, uLp);
 
         mdShow(dialog, root);
     }
@@ -1733,6 +1760,22 @@ public class MainActivity extends Activity {
         dLp.setMargins(dp(6), 0, 0, 0);
         actions.addView(btnDone, dLp);
 
+        TextView btnUndoLast = mdButton("Undo last ball", R.drawable.ic_ui_history, false);
+        btnUndoLast.setOnClickListener(v -> {
+            resultDialog.dismiss();
+            revertMatchCompletion();
+            performUndo();
+            if (matchData.matchStatus == null || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("won")
+                    || matchData.matchStatus.toLowerCase(java.util.Locale.ROOT).contains("tie")) {
+                matchData.matchStatus = "Incomplete";
+            }
+            DataManager.saveMatchToHistory(MainActivity.this, matchData);
+        });
+        LinearLayout.LayoutParams uLp = mdFull();
+        uLp.height = dp(48);
+        uLp.setMargins(0, dp(10), 0, 0);
+        root.addView(btnUndoLast, uLp);
+
         mdShow(resultDialog, root);
     }
 
@@ -1792,54 +1835,142 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { /* রোস্টার সিঙ্ক ব্যর্থ হলেও স্কোরিং চলবে */ }
     }
 
+    /**
+     * ম্যাচ শেষে খেলোয়াড়দের প্রোফাইলে রান/উইকেট যোগ।
+     * আগে এখানে matchData-তে striker/non-striker ও বোলারকে আবার যোগ করা হতো — ফলে scorecard,
+     * Player Ranking ও Man of the Match-এ নট-আউট ব্যাটারের রান দুবার গোনা হতো, আর প্রোফাইলে নট-আউটকে
+     * আউট ধরা হতো। এখন matchData বদলায় না; আর একই ম্যাচ (Undo করে) আবার শেষ হলে আগের যোগ বিয়োগ করে নেয়।
+     */
     private void saveMatchDataToProfiles() {
-        if(matchData.strikerName != null) 
-            matchData.saveBatsman(matchData.strikerName, matchData.strikerRuns, matchData.strikerBalls, matchData.striker4s, matchData.striker6s);
-        if(matchData.nonStrikerName != null) 
-            matchData.saveBatsman(matchData.nonStrikerName, matchData.nonStrikerRuns, matchData.nonStrikerBalls, matchData.nonStriker4s, matchData.nonStriker6s);
-
-        matchData.saveBowler();
+        DataManager.revertProfileContribution(this, matchData.matchId);
+        JSONArray recBat = new JSONArray(), recBowl = new JSONArray();
 
         ArrayList<String[]> allBatsmen = new ArrayList<>();
-        if (matchData.batsmanHistory != null) allBatsmen.addAll(matchData.batsmanHistory);
-        if (matchData.batsmanHistoryInn1 != null) allBatsmen.addAll(matchData.batsmanHistoryInn1);
+        if (matchData.isSecondInnings && matchData.batsmanHistoryInn1 != null) allBatsmen.addAll(matchData.batsmanHistoryInn1);
+        allBatsmen.addAll(matchData.getAllBattingStats());
 
         for (String[] bat : allBatsmen) {
             try {
-                // bat[0] = "Name\nআউটের বিবরণ" — শুধু নামটা নেওয়া (আগে বিবরণসহ নাম সেভ হয়ে যেত)
-                String name = bat[0].split("\n", 2)[0].replace("*", "").trim();
-                if (name.contains("(")) name = name.substring(0, name.indexOf("(")).trim();
-
-                int runs = Integer.parseInt(bat[1]);
-                int balls = Integer.parseInt(bat[2]);
-                int fours = Integer.parseInt(bat[3]);
-                int sixes = Integer.parseInt(bat[4]);
-                boolean isOut = !bat[0].contains("*") && !bat[0].contains("Not Out");
-
+                String name = cleanPlayerName(bat[0]);
+                if (name.isEmpty() || name.equalsIgnoreCase("Striker") || name.equalsIgnoreCase("Non-Striker")) continue;
+                int runs = Integer.parseInt(bat[1].trim());
+                int balls = Integer.parseInt(bat[2].trim());
+                int fours = Integer.parseInt(bat[3].trim());
+                int sixes = Integer.parseInt(bat[4].trim());
+                boolean isOut = !bat[0].contains("*") && !bat[0].contains("Not Out") && !bat[0].contains("(Ret Hurt)");
                 DataManager.updateBatting(this, name, runs, balls, fours, sixes, isOut);
-            } catch (Exception e) {}
+                recBat.put(new JSONArray().put(name).put(runs).put(balls).put(fours).put(sixes).put(isOut ? 1 : 0));
+            } catch (Exception ignored) {}
         }
 
         ArrayList<String[]> allBowlers = new ArrayList<>();
-        if(matchData.bowlerHistory != null) allBowlers.addAll(matchData.getAllBowlingStats());
-        if(matchData.bowlerHistoryInn1 != null) allBowlers.addAll(matchData.bowlerHistoryInn1);
+        if (matchData.isSecondInnings && matchData.bowlerHistoryInn1 != null) allBowlers.addAll(matchData.bowlerHistoryInn1);
+        allBowlers.addAll(matchData.getAllBowlingStats());
 
         for (String[] bowl : allBowlers) {
             try {
                 String name = bowl[0].replace("*", "").trim();
+                if (name.isEmpty() || name.equalsIgnoreCase("Bowler")) continue;
                 double overs = 0.0;
-                try { overs = Double.parseDouble(bowl[1]); } catch(Exception e){}
-                int maidens = Integer.parseInt(bowl[2]);
-                int runs = Integer.parseInt(bowl[3]);
-                int wickets = Integer.parseInt(bowl[4]);
-
+                try { overs = Double.parseDouble(bowl[1]); } catch (Exception ignored) {}
+                int maidens = Integer.parseInt(bowl[2].trim());
+                int runs = Integer.parseInt(bowl[3].trim());
+                int wickets = Integer.parseInt(bowl[4].trim());
                 DataManager.updateBowling(this, name, overs, maidens, runs, wickets);
-            } catch (Exception e) {}
+                recBowl.put(new JSONArray().put(name).put(overs).put(maidens).put(runs).put(wickets));
+            } catch (Exception ignored) {}
         }
+        try {
+            JSONObject rec = new JSONObject();
+            rec.put("bat", recBat);
+            rec.put("bowl", recBowl);
+            DataManager.recordProfileContribution(this, matchData.matchId, rec);
+        } catch (Exception ignored) {}
         Toast.makeText(this, "Profiles Updated!", Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int val) { return Math.round(val * getResources().getDisplayMetrics().density); }
+
+    /** এক ধাপ Undo — বল, উইকেট, এক্সট্রা, swap, retire, penalty, বোলার বদল, ইনিংস বদল সব। সীমা নেই। */
+    private void performUndo() {
+        if (!matchData.canUndo()) {
+            Toast.makeText(this, "Nothing to undo.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        matchData.undoLastEvent();
+        strikerName = matchData.strikerName;
+        nonStrikerName = matchData.nonStrikerName;
+        tvStrikerName.setText(strikerName + " *");
+        tvNonStrikerName.setText(nonStrikerName);
+        tvBowlerName.setText(matchData.currentBowlerName);
+        cbWide.setChecked(false); cbNoBall.setChecked(false); cbByes.setChecked(false); cbLegByes.setChecked(false); cbWicket.setChecked(false);
+        setScoringButtonsEnabled(true);
+        updateScoreboardDisplay();
+        updateThisOverDisplay();
+        DataManager.saveMatchToHistory(this, matchData);
+        LiveScoreManager.getInstance().pushUndoUpdate(matchData, strikerName, nonStrikerName);
+        int remaining = matchData.getUndoCount();
+        Toast.makeText(MainActivity.this, "Undone (" + remaining + " more available)", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * শেষ হওয়া ম্যাচ Undo করলে: প্রোফাইল, টুর্নামেন্ট ফলাফল, র‍্যাংকিং ও পরের নকআউট স্লট থেকে
+     * এই ম্যাচের যোগ সরিয়ে নেওয়া — আবার শেষ হলে নতুন করে যোগ হবে।
+     */
+    private void revertMatchCompletion() {
+        DataManager.revertProfileContribution(this, matchData.matchId);
+        if (!matchData.isTournamentMatch || matchData.tournamentMatchId == null || matchData.tournamentMatchId.isEmpty()) return;
+        String id = matchData.tournamentMatchId;
+        String winner = determineWinner();
+        try {
+            SharedPreferences rp = getSharedPreferences("TournamentResult", MODE_PRIVATE);
+            JSONObject all = new JSONObject(rp.getString("RESULT_DATA", "{}"));
+            JSONObject r = all.optJSONObject(id);
+            if (r != null) {
+                if (r.optBoolean("mom_manual", false) && !r.optString("mom", "").isEmpty()) {
+                    JSONObject keep = new JSONObject();
+                    keep.put("mom", r.optString("mom"));
+                    keep.put("mom_manual", true);
+                    all.put(id, keep);
+                } else all.remove(id);
+                rp.edit().putString("RESULT_DATA", all.toString()).apply();
+            }
+        } catch (Exception ignored) {}
+        try {
+            SharedPreferences rk = getSharedPreferences("TournamentRankings", MODE_PRIVATE);
+            JSONObject contrib = new JSONObject(rk.getString("MATCH_CONTRIB", "{}"));
+            JSONObject prev = contrib.optJSONObject(id);
+            if (prev != null) {
+                JSONObject bat = new JSONObject(rk.getString("BATSMAN_STATS", "{}"));
+                JSONObject bowl = new JSONObject(rk.getString("BOWLER_STATS", "{}"));
+                mergeStats(bat, prev.optJSONObject("bat"), -1);
+                mergeStats(bowl, prev.optJSONObject("bowl"), -1);
+                contrib.remove(id);
+                rk.edit().putString("MATCH_CONTRIB", contrib.toString())
+                        .putString("BATSMAN_STATS", bat.toString())
+                        .putString("BOWLER_STATS", bowl.toString()).apply();
+            }
+        } catch (Exception ignored) {}
+        // QF/SF-এর বিজয়ীকে পরের পর্যায় থেকে সরানো
+        if (winner != null && (id.startsWith("QFMatch_") || id.startsWith("SFMatch_"))) {
+            try {
+                SharedPreferences tp = getSharedPreferences("TournamentData", MODE_PRIVATE);
+                JSONObject main = new JSONObject(tp.getString("ALL_DATA", "{}"));
+                java.util.List<String> teams = FixturesActivity.canonicalTeams(main);
+                int wi = teams.indexOf(winner);
+                JSONArray next = main.optJSONArray(id.startsWith("QFMatch_") ? "MatchesSF" : "MatchesFinal");
+                if (wi > 0 && next != null) {
+                    for (int k = 0; k < next.length(); k++) {
+                        JSONObject m = next.getJSONObject(k);
+                        for (int side = 1; side <= 2; side++) {
+                            if (m.optInt("team" + side + "_idx", 0) == wi) { m.put("team" + side + "_idx", 0); m.put("team" + side, ""); }
+                        }
+                    }
+                    tp.edit().putString("ALL_DATA", main.toString()).apply();
+                }
+            } catch (Exception ignored) {}
+        }
+    }
 
     private void showPremiumUndoDialog() {
         final Dialog dialog = new Dialog(this);
@@ -1855,11 +1986,7 @@ public class MainActivity extends Activity {
         bgShape.setCornerRadius(dpToPx(20));
         container.setBackground(bgShape);
 
-        TextView iconView = new TextView(this);
-        iconView.setText("↩️");
-        iconView.setTextSize(36);
-        iconView.setGravity(Gravity.CENTER);
-        container.addView(iconView);
+        container.addView(UiIcons.badge(this, R.drawable.ic_ui_history, Color.parseColor("#2563EB"), 60, 28, 18));
 
         TextView title = new TextView(this);
         title.setText("Confirm Undo");
@@ -1872,7 +1999,7 @@ public class MainActivity extends Activity {
 
         TextView message = new TextView(this);
         int count = matchData.getUndoCount();
-        message.setText("Are you sure you want to undo the last action? (" + count + " " + (count == 1 ? "step" : "steps") + " available in history)\nThis will revert all scores, balls, wickets, and stats.");
+        message.setText("Undo the last action? " + count + " " + (count == 1 ? "step" : "steps") + " can be undone (balls, wickets, extras, swaps, retirements, penalties, bowler changes).");
         message.setTextSize(13);
         message.setTextColor(Color.parseColor("#64748B"));
         message.setGravity(Gravity.CENTER);
@@ -1905,18 +2032,7 @@ public class MainActivity extends Activity {
 
         btnUndoAction.setOnClickListener(v -> {
             dialog.dismiss();
-            matchData.undoLastEvent();
-            strikerName = matchData.strikerName;
-            nonStrikerName = matchData.nonStrikerName;
-            tvStrikerName.setText(strikerName + " *");
-            tvNonStrikerName.setText(nonStrikerName);
-            tvBowlerName.setText(matchData.currentBowlerName);
-            setScoringButtonsEnabled(true);
-            updateScoreboardDisplay();
-            updateThisOverDisplay();
-            LiveScoreManager.getInstance().pushUndoUpdate(matchData, strikerName, nonStrikerName);
-            int remaining = matchData.getUndoCount();
-            Toast.makeText(MainActivity.this, "Undo successful! (" + remaining + " remaining)", Toast.LENGTH_SHORT).show();
+            performUndo();
         });
 
         btnLayout.addView(btnCancel);
@@ -2023,9 +2139,13 @@ public class MainActivity extends Activity {
     btnHurt.setOnClickListener(v -> {
         String name = etNewPlayer.getText().toString().trim();
         if (name.isEmpty()) { Toast.makeText(this, "Enter new batsman name", Toast.LENGTH_SHORT).show(); return; }
-        dialog.dismiss();
 
         // ✅ FIX: আসল retire logic — isHurt=true (wicket count বাড়ে না)
+        if (name.equalsIgnoreCase(retireStriker[0] ? strikerName : nonStrikerName)) {
+            Toast.makeText(this, "Enter the incoming batter's name, not the one retiring", Toast.LENGTH_SHORT).show(); return;
+        }
+        if (invalidIncomingBatter(name, retireStriker[0] ? nonStrikerName : strikerName)) return;
+        dialog.dismiss();
         if (retireStriker[0]) {
             matchData.retireStriker(true);
             strikerName = name;
@@ -2040,6 +2160,7 @@ public class MainActivity extends Activity {
             matchData.resetNonStrikerStats();
             tvNonStrikerName.setText(name);
         }
+        restoreRetiredHurt(name);
         updateScoreboardDisplay();
         Toast.makeText(this, name + " is in — Retired Hurt recorded", Toast.LENGTH_SHORT).show();
     });
@@ -2052,9 +2173,13 @@ public class MainActivity extends Activity {
     btnOut.setOnClickListener(v -> {
         String name = etNewPlayer.getText().toString().trim();
         if (name.isEmpty()) { Toast.makeText(this, "Enter new batsman name", Toast.LENGTH_SHORT).show(); return; }
-        dialog.dismiss();
 
         // ✅ FIX: আসল retire logic — isHurt=false (wicket count বাড়ে)
+        if (name.equalsIgnoreCase(retireStriker[0] ? strikerName : nonStrikerName)) {
+            Toast.makeText(this, "Enter the incoming batter's name, not the one retiring", Toast.LENGTH_SHORT).show(); return;
+        }
+        if (invalidIncomingBatter(name, retireStriker[0] ? nonStrikerName : strikerName)) return;
+        dialog.dismiss();
         if (retireStriker[0]) {
             matchData.retireStriker(false);
             strikerName = name;
@@ -2069,7 +2194,9 @@ public class MainActivity extends Activity {
             matchData.resetNonStrikerStats();
             tvNonStrikerName.setText(name);
         }
+        restoreRetiredHurt(name);
         updateScoreboardDisplay();
+        afterBallChecks();   // Retired out শেষ উইকেট হলে ইনিংস/ম্যাচ শেষ
         Toast.makeText(this, name + " is in — Retired Out recorded", Toast.LENGTH_SHORT).show();
     });
 
@@ -2142,6 +2269,7 @@ public class MainActivity extends Activity {
             matchData.addPenaltyRuns(5);
             updateScoreboardDisplay();
             Toast.makeText(MainActivity.this, "5 Penalty runs awarded to Batting Team", Toast.LENGTH_SHORT).show();
+            afterBallChecks();   // পেনাল্টিতে টার্গেট পূরণ হলে ম্যাচ শেষ
         });
         container.addView(btnBatting);
 
@@ -2256,6 +2384,32 @@ public class MainActivity extends Activity {
 }
 
 
+    /** Retired hurt ব্যাটার আবার নামলে তার আগের রান/বল/৪/৬ থেকে ইনিংস চলবে (ICC Law 25.4)। */
+    private void restoreRetiredHurt(String name) {
+        if (name == null) return;
+        int[] st = matchData.resumeRetiredHurt(name);
+        if (st == null) return;
+        if (name.equals(matchData.strikerName)) {
+            matchData.strikerRuns = st[0]; matchData.strikerBalls = st[1]; matchData.striker4s = st[2]; matchData.striker6s = st[3];
+        } else if (name.equals(matchData.nonStrikerName)) {
+            matchData.nonStrikerRuns = st[0]; matchData.nonStrikerBalls = st[1]; matchData.nonStriker4s = st[2]; matchData.nonStriker6s = st[3];
+        }
+        Toast.makeText(this, name + " resumes the innings on " + st[0] + " (" + st[1] + ")", Toast.LENGTH_LONG).show();
+    }
+
+    /** নতুন ব্যাটারের নাম ঠিক আছে কিনা: এখন ক্রিজে থাকা বা আগে আউট হওয়া কেউ নয়। */
+    private boolean invalidIncomingBatter(String name, String stayingBatter) {
+        if (name.equalsIgnoreCase(stayingBatter)) {
+            Toast.makeText(this, name + " is already batting", Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        if (matchData.isAlreadyOut(name)) {
+            Toast.makeText(this, name + " is already out in this innings", Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        return false;
+    }
+
     private void swapBatsmenNames() {
         String temp = strikerName; strikerName = nonStrikerName; nonStrikerName = temp;
         tvStrikerName.setText(strikerName + " *"); tvNonStrikerName.setText(nonStrikerName);
@@ -2312,41 +2466,20 @@ public class MainActivity extends Activity {
             ballView.setLayoutParams(params);
             ballView.setGravity(Gravity.CENTER);
             ballView.setTextSize(12);
-            String text = String.valueOf(event.runs);
+            // ডট বলে "0"; W, W+1, W+wd, wd+2, nb+4, nb+1b, 2lb …
+            String text = BallFeed.chip(event);
             int bgRes = R.drawable.bg_circle_green;
             int textColor = Color.parseColor("#00796B");
-            // ✅ FIX: আগে if/else if চেইনের কারণে wicket + extra (wide/no-ball)
-            // একসাথে হলে শুধু "W" দেখাতো, wd/nb তথ্য হারিয়ে যেত।
-            // এখন isWicket ও isExtra দুটোই আলাদাভাবে চেক করে combine করা হচ্ছে,
-            // যাতে "W+wd" বা "W+nb" এর মতো সঠিক তথ্য দেখানো যায়।
-            if (event.isWicket && event.isExtra) {
-                String extraTxt = "";
-                if (event.extraType.equals("WD")) extraTxt = "wd";
-                else if (event.extraType.equals("NB")) extraTxt = "nb";
-                else if (event.extraType.equals("BYE")) extraTxt = "b";
-                else if (event.extraType.equals("LB")) extraTxt = "lb";
-                text = "W+" + extraTxt;
+            if (event.isWicket) {
                 textColor = Color.RED;
-                ballView.setTextSize(9);
-            } else if (event.isWicket) {
-                text = "W"; textColor = Color.RED;
             } else if (event.isExtra) {
-                if (event.extraType.equals("WD")) {
-                    int bRuns = event.runs - event.getPenalty();
-                    text = bRuns > 0 ? "wd+" + bRuns : "wd";
-                } else if (event.extraType.equals("NB")) {
-                    int bRuns = event.runs - event.getPenalty();
-                    text = bRuns > 0 ? "nb+" + bRuns : "nb";
-                } else if (event.extraType.equals("BYE")) {
-                    text = event.runs > 1 ? event.runs + "b" : "1b";
-                } else if (event.extraType.equals("LB")) {
-                    text = event.runs > 1 ? event.runs + "lb" : "1lb";
-                }
+                textColor = Color.parseColor("#B45309");
             } else if (event.runs == 0) {
-                text = "•"; textColor = Color.GRAY;
+                textColor = Color.GRAY;
             } else if (event.runs == 4 || event.runs == 6) {
                 bgRes = R.drawable.bg_circle_green_solid; textColor = Color.WHITE;
             }
+            ballView.setTextSize(text.length() > 3 ? 9 : text.length() > 2 ? 10 : 12);
             ballView.setBackgroundResource(bgRes);
             ballView.setTextColor(textColor);
             ballView.setText(text);

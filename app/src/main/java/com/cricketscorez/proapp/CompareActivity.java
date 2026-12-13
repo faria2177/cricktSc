@@ -21,6 +21,7 @@ import java.util.ArrayList;
     // Scoring Breakdown stats
     private int t1Sixes, t1Fours, t1Dots, t1Extras;
     private int t2Sixes, t2Fours, t2Dots, t2Extras;
+    private int t1Balls = -1, t2Balls = -1;
 
     @Override
 		protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +59,8 @@ import java.util.ArrayList;
         t2Fours  = intent.getIntExtra("T2_FOURS", 0);
         t2Dots   = intent.getIntExtra("T2_DOTS", 0);
         t2Extras = intent.getIntExtra("T2_EXTRAS", 0);
+        t1Balls = intent.getIntExtra("T1_BALLS", -1);
+        t2Balls = intent.getIntExtra("T2_BALLS", -1);
 
 			if (team1 != null && team2 != null) {
 		tvHeader.setText(team1 + " vs " + team2);
@@ -144,6 +147,8 @@ i.putIntegerArrayListExtra("INN2_WICKET_DATA", inn2Wickets);
         i.putExtra("T2_FOURS", t2Fours);
         i.putExtra("T2_DOTS", t2Dots);
         i.putExtra("T2_EXTRAS", t2Extras);
+        i.putExtra("T1_BALLS", t1Balls);
+        i.putExtra("T2_BALLS", t2Balls);
 
         startActivity(i);
     }

@@ -133,6 +133,12 @@ public class FallOfWicketActivity extends Activity {
                 return;
             }
 
+            if (newBatsman.equalsIgnoreCase(strikerName) || newBatsman.equalsIgnoreCase(nonStrikerName)) {
+                Toast.makeText(FallOfWicketActivity.this, newBatsman + " is already at the crease — enter the incoming batter.", Toast.LENGTH_SHORT).show();
+                etNewBatsman.requestFocus();
+                return;
+            }
+
             int finalRuns = getEnteredRuns();
             String selectedType = spWicketType.getSelectedItem() != null ? spWicketType.getSelectedItem().toString() : "out";
 
@@ -183,22 +189,20 @@ public class FallOfWicketActivity extends Activity {
         if (isNoBall) {
             layoutExtraNotice.setVisibility(View.VISIBLE);
             tvExtraNoticeIcon.setText("⚠️");
-            tvExtraNoticeText.setText("No-Ball Delivery: By cricket laws, only Run Out / Obstructing Field is allowed.");
+            tvExtraNoticeText.setText("No-ball: only Run out, Obstructing the field or Hit the ball twice is possible.");
             availableWicketTypes.add("Run out striker");
             availableWicketTypes.add("Run out non-striker");
             availableWicketTypes.add("Obstructing the field");
-            availableWicketTypes.add("Handled the ball");
             availableWicketTypes.add("Hit the ball twice");
         } else if (isWide) {
             layoutExtraNotice.setVisibility(View.VISIBLE);
             tvExtraNoticeIcon.setText("⚠️");
-            tvExtraNoticeText.setText("Wide Delivery: By cricket laws, only Stumped, Run Out, or Hit Wicket is allowed.");
+            tvExtraNoticeText.setText("Wide: only Stumped, Run out, Hit wicket or Obstructing the field is possible.");
             availableWicketTypes.add("Stumped");
             availableWicketTypes.add("Run out striker");
             availableWicketTypes.add("Run out non-striker");
             availableWicketTypes.add("Hit wicket");
             availableWicketTypes.add("Obstructing the field");
-            availableWicketTypes.add("Handled the ball");
         } else if (isBye || isLegBye) {
             layoutExtraNotice.setVisibility(View.VISIBLE);
             tvExtraNoticeIcon.setText("ℹ️");
@@ -207,7 +211,6 @@ public class FallOfWicketActivity extends Activity {
             availableWicketTypes.add("Run out non-striker");
             availableWicketTypes.add("Hit wicket");
             availableWicketTypes.add("Obstructing the field");
-            availableWicketTypes.add("Handled the ball");
         } else {
             layoutExtraNotice.setVisibility(View.GONE);
             availableWicketTypes.add("Caught");
@@ -217,9 +220,7 @@ public class FallOfWicketActivity extends Activity {
             availableWicketTypes.add("Run out non-striker");
             availableWicketTypes.add("Stumped");
             availableWicketTypes.add("Hit wicket");
-            availableWicketTypes.add("Handled the ball");
             availableWicketTypes.add("Obstructing the field");
-            availableWicketTypes.add("Timed out");
         }
 
         ArrayAdapter<String> adapterWicketType = new ArrayAdapter<>(this,
