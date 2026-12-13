@@ -138,11 +138,11 @@ public class DataManager {
                 JSONObject base = new JSONObject();
                 base.put("matches", 0); base.put("innings", 0); base.put("runs", 0);
                 base.put("balls", 0); base.put("not_outs", 0); base.put("best_score", 0);
-                base.put("fours", 0); base.put("sixes", 0); base.put("hundreds", 0);
-                base.put("fifties", 0); base.put("thirties", 0); base.put("ducks", 0);
+                base.put("fours", 0); base.put("sixes", 0); base.put("100s", 0);
+                base.put("50s", 0); base.put("30s", 0); base.put("ducks", 0);
 
                 base.put("bowl_innings", 0); base.put("overs", 0.0); base.put("maidens", 0);
-                base.put("wickets", 0); base.put("bowl_runs", 0); base.put("four_w", 0); base.put("five_w", 0);
+                base.put("wickets", 0); base.put("bowl_runs", 0); base.put("4w", 0); base.put("5w", 0);
 
                 base.put("catches", 0); base.put("runouts", 0); base.put("stumpings", 0);
 
@@ -154,7 +154,15 @@ public class DataManager {
     public static JSONObject getPlayerStats(Context context, String player) {
         ensurePlayerStats(context, player);
         try {
-            return new JSONObject(prefs(context).getString("STATS_" + player, "{}"));
+            JSONObject st = new JSONObject(prefs(context).getString("STATS_" + player, "{}"));
+            // পুরোনো কী (fifties, hundreds …) প্রোফাইলের কীতে মেলানো — আগে প্রোফাইলে 50s/100s সবসময় ০ দেখাত
+            String[][] mig = {{"fifties", "50s"}, {"hundreds", "100s"}, {"thirties", "30s"}, {"four_w", "4w"}, {"five_w", "5w"}};
+            boolean changed = false;
+            for (String[] m : mig) {
+                if (st.has(m[0])) { st.put(m[1], st.optInt(m[1], 0) + st.optInt(m[0], 0)); st.remove(m[0]); changed = true; }
+            }
+            if (changed) savePlayerStats(context, player, st);
+            return st;
         } catch (Exception e) { return new JSONObject(); }
     }
 
@@ -172,9 +180,9 @@ public class DataManager {
 
             if (runs > s.optInt("best_score", 0)) s.put("best_score", runs);
 
-            if (runs >= 100) s.put("hundreds", s.optInt("hundreds", 0) + 1);
-            else if (runs >= 50) s.put("fifties", s.optInt("fifties", 0) + 1);
-            else if (runs >= 30) s.put("thirties", s.optInt("thirties", 0) + 1);
+            if (runs >= 100) s.put("100s", s.optInt("100s", 0) + 1);
+            else if (runs >= 50) s.put("50s", s.optInt("50s", 0) + 1);
+            else if (runs >= 30) s.put("30s", s.optInt("30s", 0) + 1);
 
             if (runs == 0 && isOut) s.put("ducks", s.optInt("ducks", 0) + 1);
 
@@ -191,8 +199,8 @@ public class DataManager {
             s.put("bowl_runs", s.optInt("bowl_runs", 0) + runs);
             s.put("wickets", s.optInt("wickets", 0) + wickets);
 
-            if (wickets >= 5) s.put("five_w", s.optInt("five_w", 0) + 1);
-            else if (wickets >= 4) s.put("four_w", s.optInt("four_w", 0) + 1);
+            if (wickets >= 5) s.put("5w", s.optInt("5w", 0) + 1);
+            else if (wickets >= 4) s.put("4w", s.optInt("4w", 0) + 1);
 
             savePlayerStats(c, p, s);
         } catch (Exception e) { e.printStackTrace(); }
@@ -232,9 +240,9 @@ public class DataManager {
                 dec(st, "runs", runs); dec(st, "balls", b.getInt(2));
                 dec(st, "fours", b.getInt(3)); dec(st, "sixes", b.getInt(4));
                 if (!isOut) dec(st, "not_outs", 1);
-                if (runs >= 100) dec(st, "hundreds", 1);
-                else if (runs >= 50) dec(st, "fifties", 1);
-                else if (runs >= 30) dec(st, "thirties", 1);
+                if (runs >= 100) dec(st, "100s", 1);
+                else if (runs >= 50) dec(st, "50s", 1);
+                else if (runs >= 30) dec(st, "30s", 1);
                 if (runs == 0 && isOut) dec(st, "ducks", 1);
                 savePlayerStats(c, p, st);
             }
@@ -247,7 +255,7 @@ public class DataManager {
                 dec(st, "bowl_innings", 1);
                 st.put("overs", Math.max(0, st.optDouble("overs", 0) - b.getDouble(1)));
                 dec(st, "maidens", b.getInt(2)); dec(st, "bowl_runs", b.getInt(3)); dec(st, "wickets", w);
-                if (w >= 5) dec(st, "five_w", 1); else if (w >= 4) dec(st, "four_w", 1);
+                if (w >= 5) dec(st, "5w", 1); else if (w >= 4) dec(st, "4w", 1);
                 savePlayerStats(c, p, st);
             }
         } catch (Exception e) { e.printStackTrace(); }

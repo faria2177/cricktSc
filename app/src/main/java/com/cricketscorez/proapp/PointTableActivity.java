@@ -124,353 +124,392 @@ public class PointTableActivity extends Activity {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
-    private void showGroupPickerForManual(JSONArray dynGroups) {
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+    // ── Manual Point Entry — আধুনিক ডিজাইন ───────────────────────────────
+    private GradientDrawable rnd(int color, float r, int stroke) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp((int) r));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
+        return g;
+    }
 
+    private TextView actionBtn(String text, boolean primary) {
+        TextView b = new TextView(this);
+        b.setText(text);
+        b.setGravity(Gravity.CENTER);
+        b.setTextSize(14.5f);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setTextColor(primary ? Color.WHITE : Color.parseColor("#334155"));
+        b.setBackground(rnd(Color.parseColor(primary ? "#2563EB" : "#F1F5F9"), 14, 0));
+        b.setClickable(true);
+        return b;
+    }
+
+    private LinearLayout dialogHeader(int icon, String title, String sub) {
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        View badge = UiIcons.badge(this, icon, Color.parseColor("#2563EB"), 42, 20, 13);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(42), dp(42));
+        bl.setMarginEnd(dp(12));
+        hdr.addView(badge, bl);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(18);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        t.setTextColor(Color.parseColor("#0F172A"));
+        col.addView(t);
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextSize(12.5f);
+        s.setTextColor(Color.parseColor("#64748B"));
+        col.addView(s);
+        hdr.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return hdr;
+    }
+
+    private int manualCount(JSONObject manualPT, String groupName) {
+        int n = 0;
+        java.util.Iterator<String> it = manualPT.keys();
+        while (it.hasNext()) if (it.next().startsWith(groupName + "__")) n++;
+        return n;
+    }
+
+    private void showGroupPickerForManual(JSONArray dynGroups) {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.WHITE); rootBg.setCornerRadius(dp(18));
-        root.setBackground(rootBg);
+        root.setBackground(rnd(Color.WHITE, 22, 0));
+        root.setPadding(dp(18), dp(18), dp(18), dp(14));
+        root.addView(dialogHeader(R.drawable.ic_ui_edit, "Manual point entry", "Choose a group to edit its table"));
 
-        // Header
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.VERTICAL); hdr.setGravity(Gravity.CENTER);
-        GradientDrawable hdrBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        hdrBg.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),0,0,0,0});
-        hdr.setBackground(hdrBg); hdr.setPadding(dp(20), dp(18), dp(20), dp(18));
-        TextView tvH = new TextView(this); tvH.setText("✏️  Manual Point Entry");
-        tvH.setTextSize(17); tvH.setTypeface(null, Typeface.BOLD);
-        tvH.setTextColor(Color.WHITE); tvH.setGravity(Gravity.CENTER);
-        TextView tvHSub = new TextView(this); tvHSub.setText("Select a group to edit");
-        tvHSub.setTextSize(11); tvHSub.setTextColor(Color.parseColor("#BFDBFE"));
-        tvHSub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.setMargins(0, dp(4), 0, 0); tvHSub.setLayoutParams(subLp);
-        hdr.addView(tvH); hdr.addView(tvHSub);
-        root.addView(hdr);
+        JSONObject manualPT;
+        try { manualPT = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}")); } catch (Exception e) { manualPT = new JSONObject(); }
 
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(14), dp(16), dp(16));
-
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
         try {
             for (int g = 0; g < dynGroups.length(); g++) {
-                final int gIdx = g;
-                JSONObject grp = dynGroups.getJSONObject(g);
-                final String gName = grp.optString("name", "Group " + (char)('A' + g));
-                JSONArray tArr = grp.getJSONArray("teams");
+                final JSONObject grp = dynGroups.getJSONObject(g);
+                final String gName = grp.optString("name", "Group " + (char) ('A' + g));
+                JSONArray tArr = grp.optJSONArray("teams");
+                int teams = tArr == null ? 0 : tArr.length();
+                int manual = manualCount(manualPT, gName);
 
-                LinearLayout grpBtn = new LinearLayout(this);
-                grpBtn.setOrientation(LinearLayout.HORIZONTAL);
-                grpBtn.setGravity(Gravity.CENTER_VERTICAL);
-                grpBtn.setClickable(true); grpBtn.setFocusable(true);
-                GradientDrawable grpBtnBg = new GradientDrawable();
-                grpBtnBg.setColor(Color.parseColor("#F0FDF4"));
-                grpBtnBg.setStroke(dp(1), Color.parseColor("#BBF7D0"));
-                grpBtnBg.setCornerRadius(dp(12)); grpBtn.setBackground(grpBtnBg);
-                grpBtn.setPadding(dp(14), dp(14), dp(14), dp(14));
-                LinearLayout.LayoutParams grpBtnLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                grpBtnLp.setMargins(0, 0, 0, dp(10)); grpBtn.setLayoutParams(grpBtnLp);
-
-                GradientDrawable grpIcoBg = new GradientDrawable();
-                grpIcoBg.setColor(Color.parseColor("#1D4ED8")); grpIcoBg.setCornerRadius(dp(8));
-                TextView tvGIco = new TextView(this); tvGIco.setText("📋");
-                tvGIco.setTextSize(16); tvGIco.setPadding(dp(6), dp(4), dp(6), dp(4));
-                tvGIco.setBackground(grpIcoBg);
-                LinearLayout.LayoutParams icoLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                icoLp.setMargins(0, 0, dp(12), 0); tvGIco.setLayoutParams(icoLp);
-                grpBtn.addView(tvGIco);
-
-                LinearLayout grpTextCol = new LinearLayout(this);
-                grpTextCol.setOrientation(LinearLayout.VERTICAL);
-                grpTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView tvGN = new TextView(this); tvGN.setText(gName);
-                tvGN.setTextSize(14); tvGN.setTypeface(null, Typeface.BOLD);
-                tvGN.setTextColor(Color.parseColor("#1D4ED8"));
-                TextView tvGSub = new TextView(this); tvGSub.setText(tArr.length() + " teams");
-                tvGSub.setTextSize(11); tvGSub.setTextColor(Color.parseColor("#64748B"));
-                grpTextCol.addView(tvGN); grpTextCol.addView(tvGSub);
-                grpBtn.addView(grpTextCol);
-
-                TextView tvArrow = new TextView(this); tvArrow.setText("›");
-                tvArrow.setTextSize(22); tvArrow.setTypeface(null, Typeface.BOLD);
-                tvArrow.setTextColor(Color.parseColor("#4CAF50"));
-                grpBtn.addView(tvArrow);
-
-                grpBtn.setOnClickListener(v -> {
-                    dialog.dismiss();
-                    showManualEntryForGroup(gName, grp);
-                });
-                body.addView(grpBtn);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setBackground(rnd(Color.parseColor("#F8FAFC"), 14, Color.parseColor("#E2E8F0")));
+                row.setPadding(dp(12), dp(12), dp(12), dp(12));
+                View ib = UiIcons.badge(this, R.drawable.ic_ui_users, Color.parseColor("#2563EB"), 36, 18, 11);
+                LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(36), dp(36));
+                il.setMarginEnd(dp(12));
+                row.addView(ib, il);
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                TextView n = new TextView(this);
+                n.setText(gName);
+                n.setTextSize(15);
+                n.setTypeface(null, Typeface.BOLD);
+                n.setTextColor(Color.parseColor("#0F172A"));
+                col.addView(n);
+                TextView s = new TextView(this);
+                s.setText(teams + (teams == 1 ? " team" : " teams") + (manual > 0 ? "  ·  manual values set" : "  ·  automatic"));
+                s.setTextSize(12);
+                s.setTextColor(manual > 0 ? Color.parseColor("#B45309") : Color.parseColor("#64748B"));
+                col.addView(s);
+                row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(UiIcons.image(this, R.drawable.ic_ui_chevron_right, Color.parseColor("#94A3B8"), 18));
+                row.setOnClickListener(v -> { dialog.dismiss(); showManualEntryForGroup(gName, grp); });
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rl.topMargin = dp(list.getChildCount() == 0 ? 0 : 8);
+                list.addView(row, rl);
             }
         } catch (Exception e) { e.printStackTrace(); }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(list);
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        svl.topMargin = dp(16);
+        root.addView(sv, svl);
 
-        Button btnClose = new Button(this);
-        btnClose.setText("Cancel"); btnClose.setAllCaps(false);
-        btnClose.setTextColor(Color.parseColor("#64748B"));
-        GradientDrawable closeBg = new GradientDrawable();
-        closeBg.setColor(Color.parseColor("#F1F5F9")); closeBg.setCornerRadius(dp(10));
-        btnClose.setBackground(closeBg);
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        closeLp.setMargins(dp(16), 0, dp(16), dp(16)); btnClose.setLayoutParams(closeLp);
-        btnClose.setOnClickListener(v -> dialog.dismiss());
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setPadding(0, dp(14), 0, 0);
+        TextView reset = actionBtn("Reset all to auto", false);
+        reset.setTextColor(Color.parseColor("#B91C1C"));
+        TextView close = actionBtn("Close", true);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, dp(46), 1.3f);
+        l1.setMarginEnd(dp(10));
+        btns.addView(reset, l1);
+        btns.addView(close, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        root.addView(btns);
+        reset.setOnClickListener(v -> {
+            tourPrefs.edit().remove("MANUAL_PT").apply();
+            Toast.makeText(this, "Point table is automatic again", Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+            loadPointTable();
+        });
+        close.setOnClickListener(v -> dialog.dismiss());
 
-        root.addView(body);
-        root.addView(btnClose);
-
-        ScrollView sv = new ScrollView(this); sv.addView(root);
-        dialog.setContentView(sv);
+        dialog.setContentView(root);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            dialog.getWindow().setLayout(
-                (int)(getResources().getDisplayMetrics().widthPixels * 0.90f),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.9f), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         dialog.show();
     }
 
-    private void showManualEntryForGroup(String groupName, JSONObject grpObj) {
-        Dialog dialog = new Dialog(this);
+    private void showManualEntryForGroup(final String groupName, JSONObject grpObj) {
+        final Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable rootBg = new GradientDrawable();
-        rootBg.setColor(Color.parseColor("#F8FAFC")); rootBg.setCornerRadius(dp(18));
-        root.setBackground(rootBg);
+        root.setBackground(rnd(Color.WHITE, 22, 0));
+        root.setPadding(dp(16), dp(18), dp(16), dp(14));
+        root.addView(dialogHeader(R.drawable.ic_ui_edit, groupName, "Edit each team's record — overrides the automatic table"));
 
-        // Header
-        LinearLayout hdr = new LinearLayout(this);
-        hdr.setOrientation(LinearLayout.VERTICAL); hdr.setGravity(Gravity.CENTER);
-        GradientDrawable hdrBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        hdrBg.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),0,0,0,0});
-        hdr.setBackground(hdrBg); hdr.setPadding(dp(20), dp(16), dp(20), dp(16));
-        TextView tvH = new TextView(this); tvH.setText("✏️  " + groupName + " — Manual Entry");
-        tvH.setTextSize(15); tvH.setTypeface(null, Typeface.BOLD);
-        tvH.setTextColor(Color.WHITE); tvH.setGravity(Gravity.CENTER);
-        TextView tvHSub = new TextView(this); tvHSub.setText("M · W · L · T · N/R · PTS · NRR");
-        tvHSub.setTextSize(10); tvHSub.setTextColor(Color.parseColor("#BFDBFE")); tvHSub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sLp.setMargins(0, dp(4), 0, 0); tvHSub.setLayoutParams(sLp);
-        hdr.addView(tvH); hdr.addView(tvHSub);
-        root.addView(hdr);
+        int winPts = 2, tiePts = 1;
+        try { winPts = Integer.parseInt(tourPrefs.getString("WIN_POINTS", "2").trim()); } catch (Exception ignored) {}
+        try { tiePts = Integer.parseInt(tourPrefs.getString("TIE_POINTS", "1").trim()); } catch (Exception ignored) {}
+        final int fWin = winPts, fTie = tiePts;
 
-        // Column labels row
-        LinearLayout colHdr = new LinearLayout(this);
-        colHdr.setOrientation(LinearLayout.HORIZONTAL);
-        colHdr.setGravity(Gravity.CENTER_VERTICAL);
-        colHdr.setBackgroundColor(Color.parseColor("#EFF6FF"));
-        colHdr.setPadding(dp(12), dp(8), dp(12), dp(8));
-        addColLabel(colHdr, "TEAM", 0, 1.8f);
-        addColLabel(colHdr, "M",   dp(34), 0);
-        addColLabel(colHdr, "W",   dp(34), 0);
-        addColLabel(colHdr, "L",   dp(34), 0);
-        addColLabel(colHdr, "T",   dp(30), 0);
-        addColLabel(colHdr, "N/R", dp(36), 0);
-        addColLabel(colHdr, "PTS", dp(36), 0);
-        addColLabel(colHdr, "NRR", dp(50), 0);
-        root.addView(colHdr);
+        TextView rule = new TextView(this);
+        UiIcons.setInline(rule, R.drawable.ic_ui_info, Color.parseColor("#1D4ED8"), 13,
+                "Points fill in automatically: win " + winPts + " · tie / no result " + tiePts + " · loss 0");
+        rule.setTextSize(12);
+        rule.setTextColor(Color.parseColor("#1E3A8A"));
+        rule.setBackground(rnd(Color.parseColor("#EFF6FF"), 12, 0));
+        rule.setPadding(dp(10), dp(8), dp(10), dp(8));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = dp(12);
+        root.addView(rule, rl);
 
-        // Team entry rows
+        final List<String> teamNames = new ArrayList<>();
+        final List<EditText[]> fieldsList = new ArrayList<>();
+        JSONObject manualPT;
+        try { manualPT = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}")); } catch (Exception e) { manualPT = new JSONObject(); }
+
+        // বর্তমান (অটো) টেবিল থেকে শুরুর মান — ম্যানুয়াল না থাকলে
+        java.util.Map<String, TeamRow> auto = new java.util.HashMap<>();
+        try {
+            JSONObject mainObj = new JSONObject(tourPrefs.getString("ALL_DATA", "{}"));
+            JSONObject results = new JSONObject(resultPrefs.getString("RESULT_DATA", "{}"));
+            java.util.LinkedHashMap<String, List<TeamRow>> table = computeTable(mainObj, results, new JSONObject());
+            List<TeamRow> rows = table.get(groupName);
+            if (rows != null) for (TeamRow r : rows) auto.put(r.name, r);
+        } catch (Exception ignored) {}
+
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(10), dp(8), dp(10), dp(8));
-
-        List<String> teamNames = new ArrayList<>();
-        List<EditText[]> fieldsList = new ArrayList<>();
-
-        JSONObject manualPT;
-        try {
-            manualPT = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}"));
-        } catch (Exception e) { manualPT = new JSONObject(); }
-        final JSONObject manualPTFinal = manualPT;
-
         try {
             JSONArray tArr = grpObj.getJSONArray("teams");
             for (int t = 0; t < tArr.length(); t++) {
                 String tName = tArr.getString(t);
                 teamNames.add(tName);
                 String key = groupName + "__" + tName;
-
-                int defM = 0, defW = 0, defL = 0, defT = 0, defNR = 0, defPts = 0;
-                double defNRR = 0.0;
-                if (manualPTFinal.has(key)) {
-                    JSONObject m = manualPTFinal.getJSONObject(key);
-                    defM = m.optInt("played", 0); defW = m.optInt("won", 0);
-                    defL = m.optInt("lost", 0); defT = m.optInt("tied", 0);
-                    defNR = m.optInt("nr", 0); defPts = m.optInt("pts", 0);
-                    defNRR = m.optDouble("nrr", 0.0);
+                int[] v = new int[6];
+                double nrr = 0;
+                boolean isManual = manualPT.has(key);
+                if (isManual) {
+                    JSONObject m = manualPT.getJSONObject(key);
+                    v = new int[]{m.optInt("played"), m.optInt("won"), m.optInt("lost"), m.optInt("tied"), m.optInt("nr"), m.optInt("pts")};
+                    nrr = m.optDouble("nrr", 0);
+                } else if (auto.containsKey(tName)) {
+                    TeamRow r = auto.get(tName);
+                    v = new int[]{r.played, r.won, r.lost, r.tied, r.nr, r.pts};
+                    nrr = r.getNRR();
                 }
 
-                LinearLayout teamEntryRow = new LinearLayout(this);
-                teamEntryRow.setOrientation(LinearLayout.HORIZONTAL);
-                teamEntryRow.setGravity(Gravity.CENTER_VERTICAL);
-                GradientDrawable rBg = new GradientDrawable();
-                rBg.setColor(t % 2 == 0 ? Color.WHITE : Color.parseColor("#FAFFFE"));
-                rBg.setStroke(dp(1), Color.parseColor("#E2F0E2")); rBg.setCornerRadius(dp(8));
-                teamEntryRow.setBackground(rBg);
-                teamEntryRow.setPadding(dp(8), dp(6), dp(8), dp(6));
-                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rLp.setMargins(0, dp(3), 0, dp(3)); teamEntryRow.setLayoutParams(rLp);
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(rnd(Color.parseColor("#F8FAFC"), 14, Color.parseColor("#E2E8F0")));
+                card.setPadding(dp(12), dp(10), dp(12), dp(12));
 
-                // Team name label
-                TextView tvTeam = new TextView(this); tvTeam.setText(tName);
-                tvTeam.setTextSize(11); tvTeam.setTypeface(null, Typeface.BOLD);
-                tvTeam.setTextColor(Color.parseColor("#1D4ED8"));
-                tvTeam.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.8f));
-                tvTeam.setMaxLines(2); tvTeam.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                teamEntryRow.addView(tvTeam);
+                LinearLayout top = new LinearLayout(this);
+                top.setOrientation(LinearLayout.HORIZONTAL);
+                top.setGravity(Gravity.CENTER_VERTICAL);
+                TextView av = new TextView(this);
+                av.setText(tName.isEmpty() ? "?" : tName.substring(0, 1).toUpperCase());
+                av.setTextSize(12);
+                av.setTypeface(null, Typeface.BOLD);
+                av.setTextColor(Color.parseColor("#1D4ED8"));
+                av.setGravity(Gravity.CENTER);
+                av.setBackground(rnd(Color.parseColor("#DBEAFE"), 13, 0));
+                LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(26), dp(26));
+                al.setMarginEnd(dp(10));
+                top.addView(av, al);
+                TextView name = new TextView(this);
+                name.setText(tName);
+                name.setTextSize(14.5f);
+                name.setTypeface(null, Typeface.BOLD);
+                name.setTextColor(Color.parseColor("#0F172A"));
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView tag = new TextView(this);
+                tag.setText(isManual ? "Manual" : "Auto");
+                tag.setTextSize(10.5f);
+                tag.setTypeface(null, Typeface.BOLD);
+                tag.setTextColor(Color.parseColor(isManual ? "#B45309" : "#475569"));
+                tag.setBackground(rnd(Color.parseColor(isManual ? "#FEF3C7" : "#E2E8F0"), 20, 0));
+                tag.setPadding(dp(8), dp(3), dp(8), dp(3));
+                top.addView(tag);
+                card.addView(top);
 
-                // 7 input fields: M, W, L, T, N/R, PTS, NRR
-                EditText[] fields = new EditText[7];
-                int[] defVals = {defM, defW, defL, defT, defNR, defPts};
-                int[] widths = {dp(34), dp(34), dp(34), dp(30), dp(36), dp(36)};
-                for (int f = 0; f < 6; f++) {
-                    fields[f] = makeSmallInput(String.valueOf(defVals[f]), false);
-                    fields[f].setLayoutParams(new LinearLayout.LayoutParams(widths[f], dp(34)));
-                    teamEntryRow.addView(fields[f]);
+                final EditText[] fs = new EditText[7];
+                String[] labels = {"P", "W", "L", "T", "NR", "PTS", "NRR"};
+                LinearLayout r1 = new LinearLayout(this);
+                r1.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout r2 = new LinearLayout(this);
+                r2.setOrientation(LinearLayout.HORIZONTAL);
+                for (int f = 0; f < 7; f++) {
+                    String val = f < 6 ? String.valueOf(v[f]) : String.format(java.util.Locale.US, "%+.3f", nrr);
+                    LinearLayout cell = statCell(labels[f], val, f == 6, f == 5);
+                    fs[f] = (EditText) cell.getChildAt(1);
+                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, f == 6 ? 2f : 1f);
+                    if (f != 0 && f != 5) cl.setMarginStart(dp(6));
+                    (f < 5 ? r1 : r2).addView(cell, cl);
                 }
-                // NRR — decimal
-                fields[6] = makeSmallInput(defNRR == 0.0 ? "0.000" : String.format("%+.3f", defNRR), true);
-                fields[6].setLayoutParams(new LinearLayout.LayoutParams(dp(50), dp(34)));
-                teamEntryRow.addView(fields[6]);
+                LinearLayout.LayoutParams r1l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                r1l.topMargin = dp(10);
+                card.addView(r1, r1l);
+                LinearLayout.LayoutParams r2l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                r2l.topMargin = dp(6);
+                card.addView(r2, r2l);
 
-                fieldsList.add(fields);
-                body.addView(teamEntryRow);
+                // W/T/NR বদলালে PTS ও P নিজে থেকে
+                android.text.TextWatcher w = new android.text.TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                    @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                    @Override public void afterTextChanged(android.text.Editable s) {
+                        int won = safeInt(fs[1]), lost = safeInt(fs[2]), tied = safeInt(fs[3]), nr = safeInt(fs[4]);
+                        String pts = String.valueOf(won * fWin + (tied + nr) * fTie);
+                        if (!pts.equals(fs[5].getText().toString())) fs[5].setText(pts);
+                        String played = String.valueOf(won + lost + tied + nr);
+                        if (!played.equals(fs[0].getText().toString())) fs[0].setText(played);
+                    }
+                };
+                for (int f = 1; f <= 4; f++) fs[f].addTextChangedListener(w);
+
+                fieldsList.add(fs);
+                LinearLayout.LayoutParams cardL = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cardL.topMargin = dp(body.getChildCount() == 0 ? 0 : 10);
+                body.addView(card, cardL);
             }
         } catch (Exception e) { e.printStackTrace(); }
 
-        ScrollView bodyScroll = new ScrollView(this);
-        bodyScroll.addView(body);
-        LinearLayout.LayoutParams bsLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bsLp.height = Math.min(dp(320), teamNames.size() * dp(52));
-        bodyScroll.setLayoutParams(bsLp);
-        root.addView(bodyScroll);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(body);
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        svl.topMargin = dp(12);
+        root.addView(sv, svl);
 
-        // Footer note
-        TextView tvNote = new TextView(this);
-        tvNote.setText("💡 M=Matches  W=Won  L=Lost  T=Tied  N/R=No Result  PTS=Points  NRR=Net Run Rate");
-        tvNote.setTextSize(9); tvNote.setTextColor(Color.parseColor("#94A3B8"));
-        tvNote.setPadding(dp(14), dp(8), dp(14), dp(4));
-        root.addView(tvNote);
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setPadding(0, dp(14), 0, 0);
+        TextView toAuto = actionBtn("Use auto", false);
+        TextView cancel = actionBtn("Cancel", false);
+        TextView save = actionBtn("Save", true);
+        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        b1.setMarginEnd(dp(8));
+        btns.addView(toAuto, b1);
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        b2.setMarginEnd(dp(8));
+        btns.addView(cancel, b2);
+        btns.addView(save, new LinearLayout.LayoutParams(0, dp(48), 1.2f));
+        root.addView(btns);
 
-        // Action buttons
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        brLp.setMargins(dp(12), dp(6), dp(12), dp(14)); btnRow.setLayoutParams(brLp);
-
-        Button btnCancel = new Button(this); btnCancel.setText("Cancel"); btnCancel.setAllCaps(false);
-        btnCancel.setTextColor(Color.parseColor("#64748B"));
-        GradientDrawable cancelBg = new GradientDrawable(); cancelBg.setColor(Color.parseColor("#F1F5F9")); cancelBg.setCornerRadius(dp(10));
-        btnCancel.setBackground(cancelBg);
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        cancelLp.setMargins(0, 0, dp(8), 0); btnCancel.setLayoutParams(cancelLp);
-        btnCancel.setOnClickListener(v -> dialog.dismiss());
-
-        final JSONObject manualPTSave = manualPT;
-        Button btnSave = new Button(this); btnSave.setText("💾  Save Table"); btnSave.setAllCaps(false);
-        btnSave.setTextColor(Color.WHITE); btnSave.setTypeface(null, Typeface.BOLD);
-        GradientDrawable saveBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#1D4ED8"), Color.parseColor("#3B82F6")});
-        saveBg.setCornerRadius(dp(10)); btnSave.setBackground(saveBg);
-        btnSave.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1.5f));
-        btnSave.setOnClickListener(v -> {
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        toAuto.setOnClickListener(v -> {
+            try {
+                JSONObject m = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}"));
+                for (String tName : teamNames) m.remove(groupName + "__" + tName);
+                tourPrefs.edit().putString("MANUAL_PT", m.toString()).apply();
+                Toast.makeText(this, groupName + " uses the automatic table again", Toast.LENGTH_SHORT).show();
+            } catch (Exception ignored) {}
+            dialog.dismiss();
+            loadPointTable();
+        });
+        save.setOnClickListener(v -> {
             try {
                 JSONObject newManual = new JSONObject(tourPrefs.getString("MANUAL_PT", "{}"));
                 java.util.List<JSONObject> ptRows = new java.util.ArrayList<>();
                 for (int i = 0; i < teamNames.size(); i++) {
                     String tName = teamNames.get(i);
-                    String key = groupName + "__" + tName;
                     EditText[] fs = fieldsList.get(i);
                     JSONObject entry = new JSONObject();
                     entry.put("played", safeInt(fs[0]));
-                    entry.put("won",    safeInt(fs[1]));
-                    entry.put("lost",   safeInt(fs[2]));
-                    entry.put("tied",   safeInt(fs[3]));
-                    entry.put("nr",     safeInt(fs[4]));
-                    entry.put("pts",    safeInt(fs[5]));
-                    entry.put("nrr",    safeDouble(fs[6]));
-                    newManual.put(key, entry);
+                    entry.put("won", safeInt(fs[1]));
+                    entry.put("lost", safeInt(fs[2]));
+                    entry.put("tied", safeInt(fs[3]));
+                    entry.put("nr", safeInt(fs[4]));
+                    entry.put("pts", safeInt(fs[5]));
+                    entry.put("nrr", safeDouble(fs[6]));
+                    newManual.put(groupName + "__" + tName, entry);
 
-                    // ☁️ SUPABASE: Point table row তৈরি হচ্ছে
                     JSONObject ptRow = new JSONObject();
                     ptRow.put("team_name", tName);
-                    ptRow.put("played",    safeInt(fs[0]));
-                    ptRow.put("won",       safeInt(fs[1]));
-                    ptRow.put("lost",      safeInt(fs[2]));
-                    ptRow.put("tied",      safeInt(fs[3]));
+                    ptRow.put("played", safeInt(fs[0]));
+                    ptRow.put("won", safeInt(fs[1]));
+                    ptRow.put("lost", safeInt(fs[2]));
+                    ptRow.put("tied", safeInt(fs[3]));
                     ptRow.put("no_result", safeInt(fs[4]));
-                    ptRow.put("points",    safeInt(fs[5]));
-                    ptRow.put("nrr",       safeDouble(fs[6]));
+                    ptRow.put("points", safeInt(fs[5]));
+                    ptRow.put("nrr", safeDouble(fs[6]));
                     ptRows.add(ptRow);
                 }
                 tourPrefs.edit().putString("MANUAL_PT", newManual.toString()).apply();
-
-                // ☁️ SUPABASE: Supabase এ point table sync করা হচ্ছে
                 String supaTournId = tourPrefs.getString("SUPABASE_TOURNAMENT_ID", "");
-                if (!supaTournId.isEmpty()) {
-                    FirebaseSync.upsertPointTable(supaTournId, ptRows);
-                }
-
-                Toast.makeText(this, "✅ Point table saved!", Toast.LENGTH_SHORT).show();
+                if (!supaTournId.isEmpty()) FirebaseSync.upsertPointTable(supaTournId, ptRows);
+                Toast.makeText(this, "Point table saved", Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
                 loadPointTable();
             } catch (Exception ex) { ex.printStackTrace(); }
         });
 
-        btnRow.addView(btnCancel); btnRow.addView(btnSave);
-        root.addView(btnRow);
-
-        ScrollView sv = new ScrollView(this); sv.addView(root);
-        dialog.setContentView(sv);
+        dialog.setContentView(root);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            int w = (int)(getResources().getDisplayMetrics().widthPixels * 0.96f);
-            dialog.getWindow().setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.85f));
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
     }
 
-    private EditText makeSmallInput(String defVal, boolean isDecimal) {
+    /** ছোট লেবেল + সংখ্যার ঘর (child 0 = label, child 1 = EditText)। */
+    private LinearLayout statCell(String label, String val, boolean decimal, boolean highlight) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setBackground(rnd(highlight ? Color.parseColor("#EFF6FF") : Color.WHITE, 10,
+                highlight ? Color.parseColor("#BFDBFE") : Color.parseColor("#E2E8F0")));
+        c.setPadding(dp(4), dp(5), dp(4), dp(2));
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextSize(10);
+        l.setTypeface(null, Typeface.BOLD);
+        l.setTextColor(Color.parseColor("#64748B"));
+        l.setGravity(Gravity.CENTER);
+        c.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         EditText et = new EditText(this);
-        et.setText(defVal); et.setTextSize(11); et.setGravity(Gravity.CENTER);
-        et.setInputType(isDecimal
-            ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED
-            : InputType.TYPE_CLASS_NUMBER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.WHITE); bg.setStroke(dp(1), Color.parseColor("#DCFCE7")); bg.setCornerRadius(dp(6));
-        et.setBackground(bg); et.setPadding(dp(2), dp(2), dp(2), dp(2));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-        lp.setMargins(dp(2), 0, dp(2), 0); et.setLayoutParams(lp);
-        return et;
-    }
-
-    private void addColLabel(LinearLayout parent, String text, int widthDp, float weight) {
-        TextView tv = new TextView(this); tv.setText(text);
-        tv.setTextSize(9); tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor("#1D4ED8")); tv.setGravity(Gravity.CENTER);
-        if (weight > 0) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-            lp.setMargins(dp(2), 0, dp(2), 0); tv.setLayoutParams(lp);
-        } else {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(widthDp, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(dp(2), 0, dp(2), 0); tv.setLayoutParams(lp);
-        }
-        parent.addView(tv);
+        et.setText(val);
+        et.setTextSize(15);
+        et.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        et.setTextColor(Color.parseColor(highlight ? "#1D4ED8" : "#0F172A"));
+        et.setGravity(Gravity.CENTER);
+        et.setBackground(null);
+        et.setPadding(0, 0, 0, dp(2));
+        et.setSingleLine(true);
+        et.setSelectAllOnFocus(true);
+        et.setInputType(decimal
+                ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED
+                : InputType.TYPE_CLASS_NUMBER);
+        c.addView(et, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return c;
     }
 
     private int safeInt(EditText et) {

@@ -197,6 +197,21 @@ public final class SettingsSheet {
         col.addView(e);
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        // Back — শিট বন্ধ করে হোমে ফেরা (Log out-এর বাঁয়ে)
+        ImageView back = new ImageView(a);
+        back.setImageResource(R.drawable.ic_ui_arrow_left);
+        back.setColorFilter(ink);
+        back.setContentDescription("Back");
+        GradientDrawable bb = new GradientDrawable();
+        bb.setColor(dark ? 0xFF1E293B : 0xFFF1F5F9);
+        bb.setCornerRadius(dp(a, 21));
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(0x220F172A), bb, null));
+        back.setPadding(dp(a, 11), dp(a, 11), dp(a, 11), dp(a, 11));
+        back.setOnClickListener(v -> d.dismiss());
+        LinearLayout.LayoutParams bkl = new LinearLayout.LayoutParams(dp(a, 42), dp(a, 42));
+        bkl.setMarginEnd(dp(a, 8));
+        row.addView(back, bkl);
+
         TextView btn = new TextView(a);
         btn.setText(u == null ? "Sign in" : "Log out");
         btn.setTextSize(14);

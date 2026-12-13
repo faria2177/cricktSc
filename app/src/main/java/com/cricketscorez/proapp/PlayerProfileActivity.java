@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.*;
 
 import org.json.JSONException;
@@ -239,106 +240,225 @@ public class PlayerProfileActivity extends Activity {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Edit Stats Dialog (ডায়নামিক ফর্ম)
+    //  Edit Stats — আধুনিক ফর্ম: Batting / Bowling / Fielding ট্যাব, দুই কলামের ঘর
     // ─────────────────────────────────────────────────────────────────────────
+    private static final String[][] EDIT_BAT = {
+            {"matches", "Matches"}, {"innings", "Innings"}, {"runs", "Runs"}, {"balls", "Balls faced"},
+            {"best_score", "Highest score"}, {"not_outs", "Not outs"}, {"fours", "Fours"}, {"sixes", "Sixes"},
+            {"30s", "30s"}, {"50s", "50s"}, {"100s", "100s"}, {"ducks", "Ducks"}};
+    private static final String[][] EDIT_BOWL = {
+            {"bowl_innings", "Innings"}, {"overs", "Overs"}, {"maidens", "Maidens"}, {"bowl_runs", "Runs conceded"},
+            {"wickets", "Wickets"}, {"4w", "4 wickets"}, {"5w", "5 wickets"}};
+    private static final String[][] EDIT_FIELD = {
+            {"catches", "Catches"}, {"stumpings", "Stumpings"}, {"runouts", "Run outs"}};
+
     private void showEditStatsDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("✏️ Edit Player Stats");
+        final android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
 
-        ScrollView scrollView = new ScrollView(this);
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40, 20, 40, 20);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(roundBg(Color.WHITE, 22, 0));
+        root.setPadding(dpx(18), dpx(18), dpx(18), dpx(14));
 
-        // Batting Inputs
-        addSectionTitle(layout, "Batting");
-        EditText etMatches = addField(layout, "Matches", stats.optString("matches", "0"));
-        EditText etInnings = addField(layout, "Innings", stats.optString("innings", "0"));
-        EditText etRuns    = addField(layout, "Runs", stats.optString("runs", "0"));
-        EditText etBalls   = addField(layout, "Balls Faced", stats.optString("balls", "0"));
-        EditText etBest    = addField(layout, "Highest Score", stats.optString("best_score", "0"));
-        EditText et50s     = addField(layout, "50s", stats.optString("50s", "0"));
-        EditText et100s    = addField(layout, "100s", stats.optString("100s", "0"));
+        // header
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        android.view.View badge = UiIcons.badge(this, R.drawable.ic_ui_edit, Color.parseColor("#2563EB"), 42, 20, 13);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dpx(42), dpx(42));
+        bl.setMarginEnd(dpx(12));
+        hdr.addView(badge, bl);
+        LinearLayout hc = new LinearLayout(this);
+        hc.setOrientation(LinearLayout.VERTICAL);
+        TextView ht = new TextView(this);
+        ht.setText("Edit stats");
+        ht.setTextSize(18);
+        ht.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        ht.setTextColor(Color.parseColor("#0F172A"));
+        hc.addView(ht);
+        TextView hs = new TextView(this);
+        hs.setText(playerName + " · career totals");
+        hs.setTextSize(12.5f);
+        hs.setTextColor(Color.parseColor("#64748B"));
+        hc.addView(hs);
+        hdr.addView(hc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(hdr);
 
-        // Bowling Inputs
-        addSectionTitle(layout, "Bowling");
-        EditText etOvers      = addField(layout, "Overs", stats.optString("overs", "0"));
-        EditText etWickets    = addField(layout, "Wickets", stats.optString("wickets", "0"));
-        EditText etBowlRuns   = addField(layout, "Runs Conceded", stats.optString("bowl_runs", "0"));
-        EditText etMaidens    = addField(layout, "Maidens", stats.optString("maidens", "0"));
+        // segmented tabs
+        LinearLayout seg = new LinearLayout(this);
+        seg.setOrientation(LinearLayout.HORIZONTAL);
+        seg.setBackground(roundBg(Color.parseColor("#F1F5F9"), 12, 0));
+        seg.setPadding(dpx(3), dpx(3), dpx(3), dpx(3));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.topMargin = dpx(16);
+        root.addView(seg, sl);
 
-        // Fielding Inputs
-        addSectionTitle(layout, "Fielding");
-        EditText etCatches   = addField(layout, "Catches", stats.optString("catches", "0"));
-        EditText etStumpings = addField(layout, "Stumpings", stats.optString("stumpings", "0"));
-        EditText etRunOuts   = addField(layout, "Run Outs", stats.optString("runouts", "0"));
+        final java.util.Map<String, EditText> fields = new java.util.LinkedHashMap<>();
+        final LinearLayout[] pages = {gridPage(EDIT_BAT, fields), gridPage(EDIT_BOWL, fields), gridPage(EDIT_FIELD, fields)};
+        final TextView[] tabs = new TextView[3];
+        String[] names = {"Batting", "Bowling", "Fielding"};
+        int[] icons = {R.drawable.ic_ui_cricket, R.drawable.ic_ui_target, R.drawable.ic_ui_shield};
+        final Runnable[] sel = new Runnable[1];
+        final int[] cur = {0};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            TextView t = new TextView(this);
+            t.setText(names[i]);
+            t.setTag(icons[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(13);
+            t.setTypeface(null, Typeface.BOLD);
+            t.setPadding(0, dpx(9), 0, dpx(9));
+            t.setOnClickListener(v -> { cur[0] = idx; sel[0].run(); });
+            tabs[i] = t;
+            seg.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
-        scrollView.addView(layout);
-        builder.setView(scrollView);
+        android.widget.FrameLayout holder = new android.widget.FrameLayout(this);
+        for (LinearLayout p : pages) holder.addView(p);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(holder);
+        LinearLayout.LayoutParams svl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        svl.topMargin = dpx(12);
+        root.addView(sv, svl);
 
-        builder.setPositiveButton("Save", (dialog, which) -> {
+        sel[0] = () -> {
+            for (int i = 0; i < 3; i++) {
+                boolean on = i == cur[0];
+                pages[i].setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
+                tabs[i].setTextColor(on ? Color.parseColor("#1D4ED8") : Color.parseColor("#64748B"));
+                tabs[i].setBackground(on ? roundBg(Color.WHITE, 10, 0) : null);
+                tabs[i].setElevation(on ? dpx(1) : 0);
+                UiIcons.setStart(tabs[i], (Integer) tabs[i].getTag(), on ? Color.parseColor("#1D4ED8") : Color.parseColor("#94A3B8"), 14, 5);
+            }
+        };
+        sel[0].run();
+
+        // buttons
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dpx(14), 0, 0);
+        TextView cancel = new TextView(this);
+        cancel.setText("Cancel");
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setTextSize(14.5f);
+        cancel.setTypeface(null, Typeface.BOLD);
+        cancel.setTextColor(Color.parseColor("#334155"));
+        cancel.setBackground(roundBg(Color.parseColor("#F1F5F9"), 14, 0));
+        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, dpx(48), 1f);
+        c1.setMarginEnd(dpx(10));
+        row.addView(cancel, c1);
+        TextView save = new TextView(this);
+        save.setGravity(Gravity.CENTER);
+        save.setTextSize(14.5f);
+        save.setTypeface(null, Typeface.BOLD);
+        save.setTextColor(Color.WHITE);
+        save.setBackground(roundBg(Color.parseColor("#2563EB"), 14, 0));
+        UiIcons.setInline(save, R.drawable.ic_ui_check, Color.WHITE, 16, "Save stats");
+        row.addView(save, new LinearLayout.LayoutParams(0, dpx(48), 1.5f));
+        root.addView(row);
+
+        cancel.setOnClickListener(v -> d.dismiss());
+        save.setOnClickListener(v -> {
             try {
-                // লোকাল JSON Object আপডেট করা
-                stats.put("matches", Integer.parseInt(etMatches.getText().toString().trim()));
-                stats.put("innings", Integer.parseInt(etInnings.getText().toString().trim()));
-                stats.put("runs", Integer.parseInt(etRuns.getText().toString().trim()));
-                stats.put("balls", Integer.parseInt(etBalls.getText().toString().trim()));
-                stats.put("best_score", Integer.parseInt(etBest.getText().toString().trim()));
-                stats.put("50s", Integer.parseInt(et50s.getText().toString().trim()));
-                stats.put("100s", Integer.parseInt(et100s.getText().toString().trim()));
-                
-                stats.put("overs", Double.parseDouble(etOvers.getText().toString().trim()));
-                stats.put("wickets", Integer.parseInt(etWickets.getText().toString().trim()));
-                stats.put("bowl_runs", Integer.parseInt(etBowlRuns.getText().toString().trim()));
-                stats.put("maidens", Integer.parseInt(etMaidens.getText().toString().trim()));
-
-                stats.put("catches", Integer.parseInt(etCatches.getText().toString().trim()));
-                stats.put("stumpings", Integer.parseInt(etStumpings.getText().toString().trim()));
-                stats.put("runouts", Integer.parseInt(etRunOuts.getText().toString().trim()));
-
-                // লোকাল ডাটাবেসে সেভ (DataManager-এর মাধ্যমে)
-                // (যদি আপনার DataManager-এ savePlayerStats নামে মেথড না থাকে, তবে সেটি তৈরি করে নেবেন)
+                for (java.util.Map.Entry<String, EditText> e : fields.entrySet()) {
+                    String txt = e.getValue().getText().toString().trim();
+                    if ("overs".equals(e.getKey())) {
+                        double ov = txt.isEmpty() ? 0 : Double.parseDouble(txt);
+                        int balls = (int) Math.round((ov - Math.floor(ov)) * 10);
+                        if (balls > 5) { Toast.makeText(this, "Overs: balls part must be 0–5 (e.g. 12.4)", Toast.LENGTH_LONG).show(); return; }
+                        stats.put("overs", ov);
+                    } else {
+                        stats.put(e.getKey(), txt.isEmpty() ? 0 : Integer.parseInt(txt));
+                    }
+                }
+                if (stats.optInt("innings", 0) > stats.optInt("matches", 0) && stats.optInt("matches", 0) > 0) {
+                    Toast.makeText(this, "Innings can't be more than matches", Toast.LENGTH_LONG).show();
+                    return;
+                }
                 DataManager.savePlayerStats(this, playerName, stats);
-
-                // ★ সার্ভারে (MySQL) আপডেট করার জন্য API কল
                 updateStatsToMySql(stats);
-
-                // UI রিফ্রেশ
                 loadBattingStats();
                 highlightTab(tabBat);
-                Toast.makeText(this, "✅ Stats Updated Successfully!", Toast.LENGTH_SHORT).show();
-
-            } catch (Exception e) {
-                Toast.makeText(this, "Error parsing numbers", Toast.LENGTH_SHORT).show();
+                d.dismiss();
+                Toast.makeText(this, "Stats updated", Toast.LENGTH_SHORT).show();
+            } catch (Exception ex) {
+                Toast.makeText(this, "Please enter valid numbers", Toast.LENGTH_SHORT).show();
             }
         });
 
-        builder.setNegativeButton("Cancel", null);
-        builder.show();
+        d.setContentView(root);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.78f));
+            d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        d.show();
     }
 
-    // ফর্ম তৈরি করার সহায়ক মেথড
-    private void addSectionTitle(LinearLayout layout, String title) {
-        TextView tv = new TextView(this);
-        tv.setText(title);
-        tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(Color.parseColor("#004D40"));
-        tv.setPadding(0, 30, 0, 10);
-        layout.addView(tv);
+    /** দুই কলামে ঘর: ছোট লেবেল + বড় সংখ্যা। */
+    private LinearLayout gridPage(String[][] spec, java.util.Map<String, EditText> fields) {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = null;
+        for (int i = 0; i < spec.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) rl.topMargin = dpx(10);
+                page.addView(row, rl);
+            }
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setBackground(roundBg(Color.parseColor("#F8FAFC"), 14, Color.parseColor("#E2E8F0")));
+            cell.setPadding(dpx(12), dpx(9), dpx(12), dpx(6));
+            TextView lab = new TextView(this);
+            lab.setText(spec[i][1].toUpperCase(java.util.Locale.ROOT));
+            lab.setTextSize(10.5f);
+            lab.setLetterSpacing(0.06f);
+            lab.setTypeface(null, Typeface.BOLD);
+            lab.setTextColor(Color.parseColor("#64748B"));
+            cell.addView(lab);
+            EditText et = new EditText(this);
+            String key = spec[i][0];
+            String val = "overs".equals(key) ? trimNum(stats.optDouble("overs", 0)) : String.valueOf(stats.optInt(key, 0));
+            et.setText(val);
+            et.setTextSize(20);
+            et.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            et.setTextColor(Color.parseColor("#0F172A"));
+            et.setBackground(null);
+            et.setPadding(0, dpx(2), 0, dpx(2));
+            et.setSingleLine(true);
+            et.setSelectAllOnFocus(true);
+            et.setInputType("overs".equals(key)
+                    ? android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                    : android.text.InputType.TYPE_CLASS_NUMBER);
+            cell.addView(et);
+            fields.put(key, et);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i % 2 == 1) cl.setMarginStart(dpx(10));
+            row.addView(cell, cl);
+        }
+        if (spec.length % 2 == 1 && row != null) row.addView(new android.view.View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        return page;
     }
 
-    private EditText addField(LinearLayout layout, String label, String value) {
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setPadding(0, 10, 0, 0);
-        layout.addView(tv);
-
-        EditText et = new EditText(this);
-        et.setText(value);
-        et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        layout.addView(et);
-        return et;
+    private static String trimNum(double v) {
+        return v == Math.floor(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 10) / 10.0);
     }
+
+    private android.graphics.drawable.GradientDrawable roundBg(int color, float r, int stroke) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dpx(r));
+        if (stroke != 0) g.setStroke(dpx(1), stroke);
+        return g;
+    }
+
+    private int dpx(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     // ─────────────────────────────────────────────────────────────────────────
     //  MySQL সার্ভারে Player Stats আপডেট করার মেথড (Retrofit)

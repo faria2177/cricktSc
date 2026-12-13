@@ -38,7 +38,8 @@ public class RankingActivity extends Activity {
     private static final String[] CAT_NAMES = {"Most Runs", "Most Wickets", "Best SR", "Best Econ", "Top MVP"};
     private static final int[] CAT_ICONS = {R.drawable.ic_ui_cricket, R.drawable.ic_ui_target,
             R.drawable.ic_ui_bolt, R.drawable.ic_ui_shield, R.drawable.ic_ui_star};
-    private static final String[] CAT_COLORS = {"#2563EB", "#DC2626", "#EA580C", "#059669", "#7C3AED"};
+    // এক রঙ (নীল) — সহজ ও পরিষ্কার
+    private static final String[] CAT_COLORS = {"#2563EB", "#2563EB", "#2563EB", "#2563EB", "#2563EB"};
 
     private LinearLayout chipRow, rankContainer;
     private SharedPreferences rankingPrefs;
@@ -230,7 +231,7 @@ public class RankingActivity extends Activity {
             c.setGravity(Gravity.CENTER_VERTICAL);
             c.setBackground(round(on ? col : Color.parseColor("#F1F5F9"), 20, on ? 0 : Color.parseColor("#E2E8F0")));
             c.setPadding(dp(12), dp(8), dp(14), dp(8));
-            UiIcons.setStart(c, CAT_ICONS[i], on ? Color.WHITE : col, 15, 6);
+            UiIcons.setStart(c, CAT_ICONS[i], on ? Color.WHITE : Color.parseColor("#64748B"), 15, 6);
             c.setOnClickListener(v -> { current = idx; buildChips(); render(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd(dp(8));
@@ -300,10 +301,7 @@ public class RankingActivity extends Activity {
     private View leaderCard(int cat, int col, P p) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{col, darker(col)});
-        bg.setCornerRadius(dp(20));
-        card.setBackground(bg);
+        card.setBackground(round(Color.WHITE, 18, Color.parseColor("#E2E8F0")));
         card.setPadding(dp(18), dp(16), dp(18), dp(18));
 
         LinearLayout top = new LinearLayout(this);
@@ -314,8 +312,8 @@ public class RankingActivity extends Activity {
         tag.setTextSize(10.5f);
         tag.setLetterSpacing(0.1f);
         tag.setTypeface(null, Typeface.BOLD);
-        tag.setTextColor(0xD9FFFFFF);
-        UiIcons.setStart(tag, R.drawable.ic_ui_crown, 0xD9FFFFFF, 14, 6);
+        tag.setTextColor(Color.parseColor("#64748B"));
+        UiIcons.setStart(tag, R.drawable.ic_ui_crown, Color.parseColor("#64748B"), 14, 6);
         top.addView(tag, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(top);
 
@@ -328,9 +326,9 @@ public class RankingActivity extends Activity {
         av.setText(initials(p.name));
         av.setTextSize(18);
         av.setTypeface(null, Typeface.BOLD);
-        av.setTextColor(Color.WHITE);
+        av.setTextColor(col);
         av.setGravity(Gravity.CENTER);
-        av.setBackground(round(0x33FFFFFF, 28, 0x66FFFFFF));
+        av.setBackground(round(Color.parseColor("#EFF6FF"), 28, 0));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(56), dp(56));
         al.setMarginEnd(dp(14));
         row.addView(av, al);
@@ -341,14 +339,14 @@ public class RankingActivity extends Activity {
         name.setText(p.name);
         name.setTextSize(19);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        name.setTextColor(Color.WHITE);
+        name.setTextColor(Color.parseColor("#0F172A"));
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         mid.addView(name);
         TextView det = new TextView(this);
         det.setText(detail(cat, p));
         det.setTextSize(12);
-        det.setTextColor(0xCCFFFFFF);
+        det.setTextColor(Color.parseColor("#64748B"));
         det.setMaxLines(2);
         det.setEllipsize(TextUtils.TruncateAt.END);
         mid.addView(det);
@@ -361,14 +359,14 @@ public class RankingActivity extends Activity {
         big.setText(value(cat, p));
         big.setTextSize(30);
         big.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        big.setTextColor(Color.WHITE);
+        big.setTextColor(col);
         big.setGravity(Gravity.END);
         val.addView(big);
         TextView u = new TextView(this);
         u.setText(unit(cat));
         u.setTextSize(11);
         u.setTypeface(null, Typeface.BOLD);
-        u.setTextColor(0xCCFFFFFF);
+        u.setTextColor(Color.parseColor("#94A3B8"));
         u.setGravity(Gravity.END);
         val.addView(u, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -384,7 +382,7 @@ public class RankingActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(10), dp(12), dp(10));
 
-        String[] medal = {"#F59E0B", "#94A3B8", "#B45309"};
+        String[] medal = {"#2563EB", "#60A5FA", "#93C5FD"};
         TextView r = new TextView(this);
         r.setText(String.valueOf(rank));
         r.setTextSize(13);
